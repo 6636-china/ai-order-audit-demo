@@ -123,7 +123,7 @@ def binding(order,prompt,task,*,state='return_pending',receipt=True,result=None)
  jid=store.job_enqueue(oid,fp,'manual',state=state)
  assert jid
  with zipfile.ZipFile(bundle,'w') as z:
-  z.writestr('job.json',json.dumps({'task_id':task,'order_id':oid,'model':cfg['model'],'category':engine,'prompt':prompt}))
+  z.writestr('job.json',json.dumps({'task_id':task,'order_id':oid,'model':cfg['model'],'category':order['category'],'prompt':prompt}))
   z.writestr('remote_job.py',b'# synthetic only\n')
   for stage,files in paths.items():
    for path in files:z.write(path,'photos/'+stage+'/'+path.name)
