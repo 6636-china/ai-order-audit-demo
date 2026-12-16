@@ -129,8 +129,8 @@ def audit_state(version: dict | None) -> str:
 
 def screening_view(order, latest, prior=None, active=None, *, historical=False):
     if order.get('category_conflict'):
-        return dict(result_format='', visual_status='', service_status='', process_status='',
-                    completion_status='', recipe='', processing='类别待确认', prior_success_no=None,
+        return dict(result_format='', visual_status='', process_status='', completion_status='',
+                    scene_status='', recipe='', processing='类别待确认', prior_success_no=None,
                     category_conflict=order.get('category_conflict_detail'), display_band=None)
     jobs=(active or {}).get(order['order_id'],{})
     pending=''
@@ -145,8 +145,8 @@ def screening_view(order, latest, prior=None, active=None, *, historical=False):
                     pending=jobs[old_fp]
                     break
     state=screening.PUBLIC_STATES.get(pending) or audit_state(latest)
-    out=dict(result_format='', visual_status='', service_status='', process_status='', completion_status='',
-             recipe=audit_core.recipe_label(order['category'],latest) if latest else '',
+    out=dict(result_format='', visual_status='', process_status='', completion_status='',
+             scene_status='', recipe=audit_core.recipe_label(order['category'],latest) if latest else '',
              processing=state, prior_success_no=None)
     if not order.get('elder_profile_complete', True):
         out['processing'] = '等待补档'
@@ -158,20 +158,30 @@ def screening_view(order, latest, prior=None, active=None, *, historical=False):
         out['processing']='等待材料'
     elif not pending and latest and latest['status']=='success':
         raw=screening.obj(latest.get('result'))
-        # Display exact model statements. Legacy payloads never acquire inferred labels.
-        process=screening.obj(raw.get('service_process'))
-        completion=screening.obj(raw.get('service_completion'))
-        by_category=(process and completion and raw.get('schema_version')==screening.VERSION
-                     and audit_core.category_version(order['category'],latest))
-        out.update(result_format='分项结果' if by_category else '旧版结果',
-                   visual_status=screening.text(raw.get('visual_screening_status')),
-                   service_status=screening.text(screening.obj(raw.get('service_evidence_sufficiency')).get('level')),
-                   scene_status=screening.text(screening.obj(raw.get('scene_relation')).get('level')),
-                   process_status=screening.text(process.get('level')),
-                   completion_status=screening.text(completion.get('level')))
+        if (raw.get('schema_version')==screening.VERSION and
+                audit_core.category_version(order['category'],latest)):
+            service=screening.obj(raw.get('service_assessment'))
+            completion=screening.obj(service.get('completion'))
+            scene=screening.obj(raw.get('scene_assessment'))
+            review=screening.obj(raw.get('review_summary'))
+            out.update(result_format='分项结果',
+                       visual_status=screening.text(review.get('status')),
+                       process_status=screening.text(service.get('level')),
+                       completion_status=screening.text(completion.get('level')),
+                       scene_status=screening.text(scene.get('relation_level')))
+        else:
+            # Historical audit.v4 receipts remain visible in their original read-only layout.
+            service=screening_v4_legacy.obj(raw.get('service_evidence_sufficiency'))
+            process=screening_v4_legacy.obj(raw.get('service_process'))
+            completion=screening_v4_legacy.obj(raw.get('service_completion'))
+            scene=screening_v4_legacy.obj(raw.get('scene_relation'))
+            out.update(result_format='旧版结果',
+                       visual_status=screening.text(raw.get('visual_screening_status')),
+                       process_status=screening.text(service.get('level') or process.get('level')),
+                       completion_status=screening.text(completion.get('level')),
+                       scene_status=screening.text(scene.get('level')))
     out['display_band']=home_summary.display_band(out)
     return out
-
 
 def summary(order: dict, latest: dict | None, review: dict | None, last_success: dict | None = None, active=None) -> dict:
     latest = batch_flow.visible(order, latest)
@@ -382,8 +392,8 @@ def detail(order_id: str, version: int | None = None):
         'ai': (current or {}).get('result'),
         'viewing_history': history,
         'screening': view,
-        'service_rule': audit_core.build_prompt(order['category']).split('【类别取证】',1)[1].strip().splitlines()[0]
-                        if not current or view.get('recipe')=='R3' else '',
+        'service_rule': audit_core.service_rule(order['category'])
+                        if not current or view.get('recipe')=='R3-统一' else '',
     }
     return payload
 
@@ -488,7 +498,7 @@ def export_reviews():
     active = store.active_for_screening()
     stream = io.StringIO(newline='')
     writer = csv.writer(stream)
-    writer.writerow(['订单编号', '服务类别', '老人姓名', '当前处理进度', '结果格式', 'AI照片视觉初筛', 'AI服务过程', 'AI全程核验依据', 'AI服务证据', '本次AI版本', '此前成功审次（非当前）', '人工复核结果', '人工备注', '保存时间'])
+    writer.writerow(['订单编号', '服务类别', '老人姓名', '当前处理进度', '结果格式', 'AI审核结论', 'AI服务证据', 'AI全程核验依据', '本次AI版本', '此前成功审次（非当前）', '人工复核结果', '人工备注', '保存时间'])
     for order_id, order in sorted(current_orders().items()):
         review, _, _ = current_review(order, latest.get(order_id))
         if not review:
@@ -497,7 +507,7 @@ def export_reviews():
         view=screening_view(order,version,success.get(order_id),active)
         values = [order_id, order['category'], order['elder_name'],
                   view['processing'], view['result_format'], view['visual_status'], view['process_status'], view['completion_status'],
-                  view['service_status'], (version or {}).get('version_no','') if view['processing'] not in screening.PUBLIC_STATES.values() else '',
+                  (version or {}).get('version_no','') if view['processing'] not in screening.PUBLIC_STATES.values() else '',
                   view['prior_success_no'] or '',
                   review['status'], review['note'], review['updated_at']]
         writer.writerow(["'" + v if isinstance(v, str) and v.lstrip().startswith(('=', '+', '-', '@', '\t', '\r')) else v
