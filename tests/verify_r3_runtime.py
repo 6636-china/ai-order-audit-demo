@@ -15,64 +15,63 @@ SEED=[
  '康复护理（社区养老）','日间托养（社区养老）','清洁卫生服务','高层建筑玻璃清洁']
 PHASES=('开始','结束')
 
-with tempfile.TemporaryDirectory(prefix='audit-v7-prompt-proof-') as td:
- tmp=Path(td).resolve()
- data=tmp/'datas';(data/'pending').mkdir(parents=True);(data/'processed').mkdir()
- os.environ.update(DEMO_ROOT=str(tmp),DEMO_BATCH_ROOT=str(data),DEMO_DB=str(tmp/'reviews.sqlite3'),
-                   DEMO_CONFIG=str(tmp/'config.json'),DEMO_ARCHIVE=str(tmp/'never'))
- import screening,screening_v4_legacy,contract_fixture,audit_core as core,app,worker,bridge_recovery as recover,batch_flow as batch,store
- from bridge.remote_job import model_payload
- assert store.DB.parent==tmp
- store.init()
+_tmpdir=tempfile.TemporaryDirectory(prefix='audit-v7-prompt-proof-')
+tmp=Path(_tmpdir.name).resolve()
+data=tmp/'datas';(data/'pending').mkdir(parents=True);(data/'processed').mkdir()
+os.environ.update(DEMO_ROOT=str(tmp),DEMO_BATCH_ROOT=str(data),DEMO_DB=str(tmp/'reviews.sqlite3'),
+                  DEMO_CONFIG=str(tmp/'config.json'),DEMO_ARCHIVE=str(tmp/'never'))
+import screening,screening_v4_legacy,contract_fixture,audit_core as core,app,worker,bridge_recovery as recover,batch_flow as batch,store
+from bridge.remote_job import model_payload
+assert store.DB.parent==tmp
+store.init()
 
- rules=json.loads((ROOT/'prompts'/'service_rules_v7.json').read_text('utf8'))
- assert set(rules)==set(core._SERVICE_RULES_REQUIRED) and len(rules)==12
- current_prompts={category:core.build_prompt(category) for category in SEED}
- assert len({sha(p) for p in current_prompts.values()})==12
- for category,prompt in current_prompts.items():
-  assert core.service_rule(category) in prompt
-  assert prompt.count('【类别取证】')==1
-  assert prompt.endswith(screening.output_template())
-  assert sha(prompt)[:16]==core.prompt_sha(category)
-  assert 'service_relevance' not in prompt and 'service_process' not in prompt
-  assert 'people_summary' not in prompt and 'rehabilitation_evidence' not in prompt
- engine='代购（社区居家）'
- current=core.build_prompt(engine)
- assert core.build_prompt('代购(社区居家)')==current
- assert core.build_prompt('高层玻璃清洁')==core.build_prompt('高层建筑玻璃清洁')
- assert core.build_prompt('清洁')==core.build_prompt('清洁卫生服务')
- assert core.build_prompt('未分类')==core.build_prompt('')
- assert core.recipe_label(engine,dict(source='manual',prompt_sha=core.prompt_sha(engine)))=='R3-统一'
- assert core.category_version(engine,dict(source='manual',prompt_sha=core.prompt_sha(engine)))
+rules=json.loads((ROOT/'prompts'/'service_rules_v7.json').read_text('utf8'))
+assert set(rules)==set(core._SERVICE_RULES_REQUIRED) and len(rules)==12
+current_prompts={category:core.build_prompt(category) for category in SEED}
+assert len({sha(p) for p in current_prompts.values()})==12
+for category,prompt in current_prompts.items():
+ assert core.service_rule(category) in prompt
+ assert prompt.count('【类别取证】')==1
+ assert prompt.endswith(screening.output_template())
+ assert sha(prompt)[:16]==core.prompt_sha(category)
+ assert 'service_relevance' not in prompt and 'service_process' not in prompt
+ assert 'people_summary' not in prompt and 'rehabilitation_evidence' not in prompt
+engine='代购（社区居家）'
+current=core.build_prompt(engine)
+assert core.build_prompt('代购(社区居家)')==current
+assert core.build_prompt('高层玻璃清洁')==core.build_prompt('高层建筑玻璃清洁')
+assert core.build_prompt('清洁')==core.build_prompt('清洁卫生服务')
+assert core.build_prompt('未分类')==core.build_prompt('')
+assert core.recipe_label(engine,dict(source='manual',prompt_sha=core.prompt_sha(engine)))=='R3-统一'
+assert core.category_version(engine,dict(source='manual',prompt_sha=core.prompt_sha(engine)))
 
- # The old 12 R3 prompt files are frozen historical audit.v4 receipts, not current runtime prompts.
- legacy_r3_prompts={}
-for_category=[]
+# The old 12 R3 prompt files are frozen historical audit.v4 receipts, not current runtime prompts.
+legacy_r3_prompts={}
 for category in SEED:
- filename,source_sha,runtime_sha=core._r3_recipe(category)
- raw=(core.R3_PROMPT_DIR/filename).read_text('utf8').strip()
- assert sha(raw)==source_sha
- body,sample=raw.rsplit(chr(10),1)
- assert sample==screening_v4_legacy.output_template()
- old_prompt=body+chr(10)+core.R3_CASE_GUARD+chr(10)+sample
- assert sha(old_prompt)==runtime_sha
- assert runtime_sha in core.previous_prompt_digests(category)
- assert core.aligned_prompt(category,runtime_sha[:16])
- assert core.recipe_label(category,dict(source='manual',prompt_sha=runtime_sha[:16]))=='R3'
- assert core.category_version(category,dict(source='manual',prompt_sha=runtime_sha[:16]))
- legacy_r3_prompts[category]=old_prompt
+filename,source_sha,runtime_sha=core._r3_recipe(category)
+raw=(core.R3_PROMPT_DIR/filename).read_text('utf8').strip()
+assert sha(raw)==source_sha
+body,sample=raw.rsplit(chr(10),1)
+assert sample==screening_v4_legacy.output_template()
+old_prompt=body+chr(10)+core.R3_CASE_GUARD+chr(10)+sample
+assert sha(old_prompt)==runtime_sha
+assert runtime_sha in core.previous_prompt_digests(category)
+assert core.aligned_prompt(category,runtime_sha[:16])
+assert core.recipe_label(category,dict(source='manual',prompt_sha=runtime_sha[:16]))=='R3'
+assert core.category_version(category,dict(source='manual',prompt_sha=runtime_sha[:16]))
+legacy_r3_prompts[category]=old_prompt
 
- # The frozen R2 digest is still recognized after the output contract moves to audit.v7.
+# The frozen R2 digest is still recognized after the output contract moves to audit.v7.
 def old_r2(category):
- key=core._category_key(category)
- return core.prompt_text().strip().replace('{service_rule}',core._RULES.get(key,core._OTHER))+chr(10)+screening_v4_legacy.output_template()
+key=core._category_key(category)
+return core.prompt_text().strip().replace('{service_rule}',core._RULES.get(key,core._OTHER))+chr(10)+screening_v4_legacy.output_template()
 for category in [*SEED,'','清洁']:
- prior=sha(old_r2(category))
- assert prior in core.previous_prompt_digests(category)
- assert core.r2_sha(category)==prior
- assert core.category_version(category,dict(source='manual',prompt_sha=prior[:16]))
- assert core.aligned_prompt(category,prior[:16])
- assert not core.category_version(category,dict(source='manual',prompt_sha='0'*16))
+prior=sha(old_r2(category))
+assert prior in core.previous_prompt_digests(category)
+assert core.r2_sha(category)==prior
+assert core.category_version(category,dict(source='manual',prompt_sha=prior[:16]))
+assert core.aligned_prompt(category,prior[:16])
+assert not core.category_version(category,dict(source='manual',prompt_sha='0'*16))
 
 # Current model calls still use the audit.v4 input manifest, while output is audit.v7.
 paths={phase:[tmp/(phase+'.jpg')] for phase in PHASES}
