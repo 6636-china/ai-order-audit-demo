@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 from bridge.remote_job import model_payload, parse_json_response
 import screening
 import screening_v4_legacy
@@ -283,6 +284,90 @@ def build_prompt(category: str) -> str:
     rule=rules.get(key,rules['其他服务'])
     prompt=common.replace('{service_rule}','【类别取证】\\n'+rule)
     return prompt+chr(10)+screening.output_template()
+
+def fingerprint(order: dict, photo_signature: list, config: dict, *, prompt_signature=None) -> str:
+    payload = {
+        'category': order['category'],
+        'order': [order['start_time'], order['end_time'], order['address'], order['staff'], order['elder_code']],
+        'photos': photo_signature,
+        'prompt': prompt_signature or prompt_sha(order['category']),
+        'model': config['model'],
+    }
+    raw = json.dumps(payload, ensure_ascii=False, sort_keys=True).encode('utf-8')
+    return hashlib.sha256(raw).hexdigest()[:16]
+
+
+def api_key(config: dict) -> str:
+    value = os.environ.get(config.get('api_key_env') or 'VLLM_API_KEY', '').strip()
+    if value:
+        return value
+    path = (config.get('api_key_file') or '').strip()
+    if path and Path(path).exists():
+        return Path(path).read_text(encoding='utf-8').strip().splitlines()[0].strip()
+    raise RuntimeError('未配置 GB10 API Key（环境变量或 api_key_file）')
+
+
+def api_reachable(config: dict, timeout: float = 1.0) -> bool:
+    parsed = urlparse(config['api_url'])
+    host = parsed.hostname
+    port = parsed.port or (443 if parsed.scheme == 'https' else 80)
+    if not host:
+        return False
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
+class RequestNotSentError(ConnectionError):
+    """传输状态可证明 HTTP 请求尚未到达模型服务。"""
+
+
+def parse_api_body(response: bytes) -> tuple[dict, str, dict]:
+    try:
+        body = json.loads(response.decode('utf-8'))
+        raw = body['choices'][0]['message']['content']
+    except (UnicodeDecodeError, json.JSONDecodeError, KeyError, IndexError, TypeError) as exc:
+        error = ValueError('模型 API 已返回，但响应封装不符合约定')
+        error.raw_text = response.decode('utf-8', 'replace')
+        raise error from exc
+    try:
+        result = parse_json_response(raw)
+    except (ValueError, TypeError) as exc:
+        error = ValueError('模型返回的 JSON 不符合约定')
+        error.raw_text = raw if isinstance(raw, str) else ''
+        raise error from exc
+    return result, raw, body.get('usage') or {}
+
+
+def call_api(config: dict, key: str, prompt: str, order_id: str, start: list[Path], end: list[Path], *,
+             category: str, on_stage=None, on_response=None) -> tuple[dict, str, dict]:
+    payload = model_payload(config, prompt, order_id, category, {'开始': start, '结束': end})
+    request = Request(
+        config['api_url'],
+        data=json.dumps(payload).encode('utf-8'),
+        headers={'Authorization': f'Bearer {key}', 'Content-Type': 'application/json'},
+    )
+    try:
+        if on_stage:
+            on_stage('prepared')
+            on_stage('sending')
+        with urlopen(request, timeout=float(config.get('request_timeout', 300))) as response:
+            raw_response = response.read()
+    except URLError as exc:
+        reason = exc.reason
+        if isinstance(reason, (socket.gaierror, ConnectionRefusedError)):
+            raise RequestNotSentError('连接未建立，请求未发送') from exc
+        raise
+    except (socket.gaierror, ConnectionRefusedError) as exc:
+        raise RequestNotSentError('连接未建立，请求未发送') from exc
+    if on_response:
+        on_response(raw_response)
+    if on_stage:
+        on_stage('response_received')
+    return parse_api_body(raw_response)
+
 
 def validate_round4(data: dict, counts: dict | None = None, *, aligned=False, expected_version=None) -> list[str]:
     if not isinstance(data, dict):

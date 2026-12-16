@@ -1296,12 +1296,14 @@ const DETAIL_AI_LABELS = {
   service: fixedLabels('可见具体服务操作','可见部分操作','仅见人员或工具','未见对应操作','无法判断'),
   serviceEvidence: fixedLabels('有明确服务证据','有部分服务线索','仅有弱关联线索','未见服务相关线索','无法判断'),
   authenticity: {...fixedLabels('发现可见篡改迹象'), '未见可见篡改迹象':'未见篡改现象', '无法判断':'无法确认'},
+  evidence: fixedLabels('有直接服务证据','有部分服务证据','缺少关键服务证据','无法核验'),
+  relevance: fixedLabels('明显相关','部分相关','无法核验','明显矛盾'),
 };
 function aiPanelBadge(field, value, legacy) {
-  const options = DETAIL_AI_LABELS[field];
-  const known = typeof value === 'string' && Object.hasOwn(options, value);
+  const options = DETAIL_AI_LABELS[field] || Object.create(null);
+  const known = typeof value === 'string' && Object.prototype.hasOwnProperty.call(options, value);
   const label = known ? options[value] : '未评估';
-  const tone = legacy ? '' : known ? aiTone(value) : 'ai-calm';
+  const tone = legacy ? '' : (field === 'evidence' || field === 'relevance') ? 'ai-calm' : known ? aiTone(value) : 'ai-calm';
   return `<span class="badge${tone ? ' ' + tone : ''}">${esc(label)}</span>`;
 }
 

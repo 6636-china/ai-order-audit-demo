@@ -43,7 +43,7 @@ assert core.build_prompt('高层玻璃清洁')==core.build_prompt('高层建筑�
 assert core.build_prompt('清洁')==core.build_prompt('清洁卫生服务')
 assert core.build_prompt('未分类')==core.build_prompt('')
 assert core.recipe_label(engine,dict(source='manual',prompt_sha=core.prompt_sha(engine)))=='R3-统一'
- assert core.expected_output_version(engine,core.prompt_sha(engine))=='audit.v7'
+assert core.expected_output_version(engine,core.prompt_sha(engine))=='audit.v7'
 assert core.category_version(engine,dict(source='manual',prompt_sha=core.prompt_sha(engine)))
 
 # The old 12 R3 prompt files are frozen historical audit.v4 receipts, not current runtime prompts.

@@ -328,9 +328,9 @@ def visible(order, version):
     if not version:
         return version
     if order.get('archive_integrity_missing'):
-        # 旧归档缺少基线，只接受由本批实际任务生成的 R3 审次。
+        # 旧归档缺少基线，只接受由本批实际任务生成的历史 R3 或当前 R3-统一审次。
         if (version.get('status') not in ('success','failed') or
-                audit_core.recipe_label(order['category'],version) != 'R3' or
+                audit_core.recipe_label(order['category'],version) not in ('R3','R3-统一') or
                 not store.version_has_job(order['order_id'],version['version_no'],version['input_fingerprint'],
                                           'succeeded' if version['status']=='success' else 'failed')):
             return None
