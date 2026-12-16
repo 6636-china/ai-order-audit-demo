@@ -7,7 +7,7 @@ sys.path[:0]=[str(src),str(here)]
 import screening,audit_core,screening_legacy
 from contract_fixture import v7_example,example
 
-schema=json.loads((src/'contracts'/'Output.schema.json').read_text('utf-8'))
+schema=json.loads((src/'contracts'/'output.schema.json').read_text('utf-8'))
 assert schema['title']=='audit.v7 Output'
 assert set(schema['required'])==set(screening.FIELDS)
 assert set(schema['properties'])==set(screening.FIELDS)
