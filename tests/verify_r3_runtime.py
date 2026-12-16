@@ -74,7 +74,7 @@ paths={phase:[tmp/(phase+'.jpg')] for phase in PHASES}
 for phase in PHASES:paths[phase][0].write_bytes(('synthetic '+phase).encode())
 cfg=dict(core.DEFAULT_CONFIG,model='SYNTH',executor='bridge')
 cfg['bridge']=dict(enabled=True,workspace='mock-workspace',device='mock',remote_dir='/tmp/mock',api_key_file='mock-key-reference')
-order={'order_id':'SYNTH-R3','batch_id':'SYNTH','category':engine,'photo_count':2,'photos_ready':True,
+order={'order_id':'SYNTH-R3','batch_id':'SYNTH','category':order['category'],'photo_count':2,'photos_ready':True,
        'image_paths':paths,'input_row':'mock-order'}
 api=model_payload({'model':'SYNTH'},current,order['order_id'],engine,paths)
 wire=json.loads(api['messages'][1]['content'][0]['text'])
