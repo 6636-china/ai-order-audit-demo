@@ -25,32 +25,39 @@ import worker as worker_mod
 import intake
 import openpyxl
 from PIL import Image
-from contract_fixture import example
+from contract_fixture import v7_example
 
 
 def result_for(band):
-    value=example()
-    value['service_relevance'].update(
-        level='无法核验' if band=='limited' else '明显相关',
-        basis='仅按本单照片线索判断服务相关性',
-        photo_ids=[] if band=='limited' else ['结束第1张'])
-    value['scene_relation'].update(evidence=['开始和结束照片可供人工对照'])
-    value['service_completion'].update(level='无法核验全程',basis='静态照片不覆盖全部服务过程',photo_ids=[])
-    value['service_evidence_sufficiency'].update(
-        level='缺少关键服务证据' if band=='limited' else '有直接服务证据',
-        basis='按本次照片中的可见服务线索判断',
-        photo_ids=[] if band=='limited' else ['结束第1张'])
+    value=v7_example()
+    service=value['service_assessment']
+    service.update(level='有明确服务证据' if band=='clear' else '有部分服务线索',
+                   basis='按本次照片中的可见服务线索判断',
+                   photo_ids=['开始第1张','结束第1张'])
+    service['completion'].update(level='无法核验全程',
+        basis='静态照片不覆盖全部服务过程',photo_ids=[])
+    value['scene_assessment'].update(
+        relation_level='无法确认',change_level='缺乏直接对照',
+        visual_anchors=[],comparisons=[],
+        basis='开始和结束照片没有可比固定锚点。',photo_ids=[])
+    review=value['review_summary']
     if band=='limited':
-        value['visual_screening_status']='证据不足'
-        value['potential_flags']=[]
+        service.update(level='有部分服务线索',photo_ids=['结束第1张'])
+        review.update(status='证据不足',findings=[],
+            evidence_gaps=['缺少与本次服务直接关联的可核对线索。'],
+            recommendation='请补充本次服务的关联记录。',
+            recommendation_reference={'kind':'补充材料','photo_ids':[]})
     elif band=='issue':
-        value['visual_screening_status']='发现疑点，建议人工复核'
-        value['potential_flags']=[{
-            'type':'合成可复核矛盾','photo_evidence':['结束第1张'],
-            'objective_basis':'结束阶段照片呈现与订单直接冲突的合成事实','confidence':'中'}]
+        service.update(level='有部分服务线索',photo_ids=['结束第1张'])
+        review.update(status='发现疑点，建议人工复核',
+            findings=[{'type':'合成可复核矛盾','photo_evidence':['结束第1张'],
+                'objective_basis':'结束阶段照片呈现与订单直接冲突的合成事实。','confidence':'中'}],
+            evidence_gaps=[],
+            recommendation='请核对结束阶段照片与本单约定内容。',
+            recommendation_reference={'kind':'照片观察','photo_ids':['结束第1张']})
     else:
-        value['visual_screening_status']='暂未发现明显疑点'
-        value['potential_flags']=[]
+        review.update(status='暂未发现明显疑点',findings=[],evidence_gaps=[],
+            recommendation='',recommendation_reference=None)
     return value
 
 
@@ -159,7 +166,7 @@ def test_order_to_dashboard_review_and_reaudit(root):
     counts,grouped=app._overview()
     assert row['display_band']=='limited' and detail['screening']['display_band']=='limited'
     assert grouped.values['证据不足']==1 and counts['pending_review']==1
-    assert detail['review'] is None and detail['version']['result']['visual_screening_status']=='证据不足'
+    assert detail['review'] is None and detail['version']['result']['review_summary']['status']=='证据不足'
 
     save=app.save_review('SYN-001',app.ReviewInput(
         status='需要补充材料',note='F2 复核备注',version_no=2,expected_latest_version_no=2,
@@ -172,7 +179,7 @@ def test_order_to_dashboard_review_and_reaudit(root):
     assert history[1]['version_no']==1
 
     partial=result_for('limited')
-    partial['service_completion']['photo_ids']=[]
+    partial['service_assessment']['completion']['photo_ids']=[]
     assert not audit_core.validate_round4(partial,{'开始':1,'结束':1},aligned=True)
 
     issue=result_for('issue')
