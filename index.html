@@ -1,0 +1,2342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>养老审单 · R3</title>
+<style>
+  :root {
+    --bg: #f4f6fa; --card: #fff; --line: #e3e8f0; --text: #16202e; --muted: #6b7789;
+    --brand: #1f6feb; --brand-soft: #e8f0ff; --warn: #b45309; --warn-soft: #fff4e0;
+    --danger: #b42318; --danger-soft: #feeceb; --ok: #127a4b; --ok-soft: #e6f6ee;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.65 "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif; }
+  a { color: var(--brand); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .app-shell { min-height: 100vh; }
+  .sidebar { position: fixed; inset: 0 auto 0 0; width: 218px; padding: 18px 12px 14px; display: flex; flex-direction: column; background: #0f1c2e; color: #c7d3e4; z-index: 30; }
+  .brand { padding: 5px 10px 24px; color: #fff; font-size: 16px; font-weight: 700; line-height: 1.45; }
+  .sidebar-nav { display: grid; gap: 5px; }
+  .sidebar-nav a { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; color: #c7d3e4; font-size: 15px; white-space: nowrap; }
+  .sidebar-nav a:hover { background: #1b2c45; color: #fff; text-decoration: none; }
+  .sidebar-nav a.active { background: #24395a; color: #fff; }
+  .nav-icon { width: 20px; text-align: center; color: #a9bedb; }
+  .sidebar-tools { margin-top: auto; display: grid; gap: 9px; }
+  .sidebar-tools .switch { padding: 8px 7px; color: #dbe6f5; }
+  .sidebar-tools .btn { width: 100%; justify-content: flex-start; }
+  .workspace { min-width: 0; margin-left: 218px; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: #fff; color: var(--text); padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 14px; font-family: inherit; white-space: nowrap; }
+  .btn:hover { border-color: #c3cede; background: #f8fafc; }
+  .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .btn.primary:hover { background: #1a5fd0; }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+  .btn.ghost-dark { background: transparent; border-color: #33496b; color: #dbe6f5; }
+  .btn.ghost-dark:hover { background: #1b2c45; }
+  .btn.small { padding: 5px 10px; font-size: 13px; }
+  .switch { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #c7d3e4; cursor: pointer; user-select: none; }
+  .switch input { display: none; }
+  .track { width: 38px; height: 21px; border-radius: 999px; background: #3a4c68; position: relative; transition: background .15s; }
+  .track::after { content: ""; position: absolute; width: 17px; height: 17px; border-radius: 50%; background: #fff; top: 2px; left: 2px; transition: left .15s; }
+  .switch input:checked + .track { background: #2ea56f; }
+  .switch input:checked + .track::after { left: 19px; }
+  .badge-count { background: #e8b04b; color: #1b1505; border-radius: 999px; font-size: 12px; padding: 0 6px; margin-left: 5px; font-weight: 700; }
+  main { width: 100%; max-width: 1500px; margin: 0 auto; padding: 18px 22px 30px; }
+  h1 { font-size: 23px; margin: 0 0 6px; }
+  h2 { font-size: 17px; margin: 0 0 14px; }
+  .sub { color: var(--muted); font-size: 14px; }
+  .grid { display: grid; gap: 12px; }
+  .cards4 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .cards2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 13px 15px; }
+  .stat { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-height: 58px; padding: 10px 12px; }
+  .stat .label { color: var(--muted); font-size: 13px; }
+  .stat .value { font-size: 23px; font-weight: 700; line-height: 1.1; }
+  .stat .hint { color: var(--muted); font-size: 12px; }
+  .section { margin-top: 12px; }
+  .stats-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+  .home-status { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; padding: 10px 12px; background: #fff; border: 1px solid var(--line); border-radius: 9px; font-size: 13px; }
+  .home-title, .section-title { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .home-title { display: grid; grid-template-columns: minmax(165px, 1fr) minmax(0, auto); }
+  .home-title > .home-heading { grid-column: 1; grid-row: 1; justify-self: start; min-width: 0; text-align: left; }
+  .home-title > .home-actions { grid-column: 2; grid-row: 1; display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .home-title .home-actions > .btn { flex: 0 0 auto; justify-self: end; align-self: center; justify-content: center; line-height: 1.25; }
+  .home-title .home-status { min-width: 0; gap: 4px 12px; padding: 7px 9px; }
+  @media (max-width: 1120px) {
+    .home-title { grid-template-columns: minmax(0, 1fr) auto; }
+    .home-title > .home-actions { display: contents; }
+    .home-title .home-actions > .btn { grid-column: 2; grid-row: 1; }
+    .home-title .home-status { grid-column: 1 / -1; grid-row: 2; }
+  }
+  .home-title .sub { margin-top: 2px; }
+  .stats-strip .stat { flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 4px; line-height: 1.25; }
+  .home-status { justify-content: flex-start; text-align: left; }
+  .visual-tile { text-align: center; }
+  .home-title h1, .home-bottom .section-title h2 { color: var(--text); font-weight: 750; }
+  .stats-strip .stat .value, .home-bottom .category-item b, .home-bottom .evidence-count strong { color: var(--text); font-weight: 750; }
+  .home-insight-stack .visual-tile strong { font-weight: 750; }
+  @media (max-width: 430px) {
+    .home-title { gap: 8px; }
+    .home-title .home-actions > .btn { max-width: 100%; }
+  }
+  .section-title h2 { margin: 0; }
+  .home-status .status-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; line-height: 1.25; }
+  .home-bottom { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 12px; margin-top: 12px; align-items: start; }
+  .home-bottom > .card, .home-insight-stack, .home-insight-stack > .card { min-width: 0; }
+  .home-insight-stack { display: grid; gap: 10px; }
+  @media (min-width: 1121px) {
+    .home-bottom { align-items: stretch; }
+    .home-bottom > .card, .home-insight-stack > .card { display: flex; flex-direction: column; }
+    .home-bottom > .card { container-type: inline-size; }
+    .home-bottom > .card .category-grid { flex: 1; align-content: space-evenly; }
+    .home-insight-stack { grid-template-rows: auto auto; align-content: stretch; }
+    .home-insight-stack #visualSummary, .home-insight-stack #homeEvidenceBody {
+      display: flex; flex-direction: column; justify-content: flex-start;
+    }
+    .home-insight-stack .evidence-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .home-bottom .section-title { align-items: center; flex-wrap: wrap; column-gap: 12px; row-gap: 4px; line-height: 1.25; }
+  .home-caption { margin: 9px 0 0; line-height: 1.45; }
+  .home-analysis { flex: 1; margin-top: 10px; padding: 11px 14px; background: #f5f9fd; border-radius: 9px; }
+  .home-analysis[hidden] { display: none; }
+  .home-analysis header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 5px 12px; margin-bottom: 5px; }
+  .home-analysis h3 { margin: 0; font-size: 15px; line-height: 1.4; }
+  .home-analysis p { margin: 0; color: #374b63; font-size: 14px; line-height: 1.65; white-space: normal; overflow-wrap: anywhere; }
+  .home-analysis-meta { color: var(--muted); font-size: 12px; }
+
+  .category-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; margin-top: 9px; }
+  .category-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(20px, 1fr) 4px; align-items: center; gap: 3px 10px; padding: 5px 0; font-size: 13px; line-height: 1.25; }
+  .category-item span { min-width: 0; text-align: left; overflow-wrap: anywhere; }
+  .category-item b { justify-self: end; text-align: right; font-size: 15px; font-variant-numeric: tabular-nums; }
+  @container (min-width: 654px) { .home-bottom .category-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .category-meter { grid-column: 1 / -1; height: 4px; background: #eef2f7; border-radius: 4px; overflow: hidden; }
+  .category-meter i { display: block; height: 100%; background: #83a8d4; border-radius: inherit; }
+  .status-summary { display: grid; gap: 8px; margin-top: 10px; }
+  .visual-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr)); gap: 7px; }
+  .visual-tile { --tone: #62758c; --tint: #f3f6fa; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 7px 9px; background: var(--tint); border-radius: 7px; min-width: 0; min-height: 56px; }
+  .visual-tile strong { color: var(--tone); font-size: 22px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .visual-tile span { display: block; color: #475569; font-size: 12px; line-height: 1.25; margin-top: 4px; overflow-wrap: anywhere; }
+  .visual-tile.issue, .visual-band .issue { --tone: #a33d37; --tint: #fcf1ef; }
+  .visual-tile.limited, .visual-band .limited { --tone: #966011; --tint: #fdf7eb; }
+  .visual-tile.clear, .visual-band .clear { --tone: #276864; --tint: #ebf6f3; }
+  #visualSummary .visual-vacant { display: grid; place-items: center; min-height: 64px; }
+  .visual-band { flex: none; height: 7px; border-radius: 4px; background: linear-gradient(90deg, #f3c6c2 0%, #f6dbac 50%, #bce3d6 100%); }
+  .evidence-parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 9px 18px; margin-top: 8px; }
+  .evidence-part { min-width: 0; font-size: 13px; }
+  .evidence-count { display: flex; justify-content: space-between; align-items: center; gap: 8px; line-height: 1.25; }
+  .evidence-count strong { font-size: 17px; font-variant-numeric: tabular-nums; }
+  .evidence-track { margin-top: 5px; background: #edf1f6; border-radius: 6px; overflow: hidden; }
+  .evidence-track i { display: block; height: 5px; border-radius: inherit; background: #6389bd; }
+  .evidence-cross { margin: 12px 0 0; padding-top: 8px; border-top: 1px solid var(--line); overflow-wrap: anywhere; font-size: 13px; color: #475569; }
+  .evidence-cross strong { margin-right: 3px; color: #854d0e; }
+  /* Home typography: keep larger text local to the dashboard. */
+  .home-title h1, .orders-screen .order-title h1 { font-size: 26px; line-height: 1.22; }
+  .home-title .home-actions > .btn, .home-title .sub, .home-bottom .sub { font-size: 16px; line-height: 1.4; }
+  .home-bottom .section-title h2 { font-size: 20px; line-height: 1.27; }
+  .stats-strip .stat .label, .home-status .status-item, .category-item,
+  .visual-tile span, .evidence-part { font-size: 15px; line-height: 1.4; }
+  .visual-tile span { font-weight: 700; white-space: nowrap; }
+  .evidence-count > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+  .evidence-count > span:last-child { flex-shrink: 0; }
+  @media (max-width: 430px) {
+    .home-status .status-item { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+    .home-status .status-item .dot { flex-shrink: 0; }
+    .home-bottom .category-item span { display: block; }
+  }
+  .home-review-preview { margin-top: 12px; }
+  .home-review-preview h3 { margin: 0 0 3px; font-size: 14px; color: var(--text); }
+  .home-review-preview a, .home-review-preview .priority-head { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, .9fr) minmax(0, 1fr); align-items: start; gap: 8px; padding: 5px 0; font-size: 14px; }
+  .home-review-preview a { color: var(--brand); text-decoration: none; }
+  .home-review-preview .priority-head { color: var(--muted); border-bottom: 1px solid var(--line); font-weight: 600; }
+  .home-review-preview .priority-label { display: none; }
+  .home-review-preview a:hover, .home-review-preview a:focus-visible { text-decoration: underline; }
+  .home-review-preview a span { min-width: 0; overflow-wrap: anywhere; }
+  .home-review-preview a > span:not(:first-child) { color: #475569; }
+  .home-review-preview[hidden] { display: none; }
+  @media (max-width: 780px) {
+    .home-review-preview .priority-head { display: none; }
+    .home-review-preview a { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+    .home-review-preview .priority-label { display: inline; color: var(--muted); }
+  }
+  @media (max-width: 430px) { .home-review-preview a { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+  .detail-ai-panel .version-bar { gap: 10px; padding: 10px 14px; }
+  .detail-ai-panel .analysis-summary { gap: 7px; padding: 10px 11px; margin: 8px 0; }
+  /* A standard desktop dashboard uses the current viewport, not a page-long scroll. */
+  @media (min-width: 1121px) and (min-height: 650px) and (orientation: landscape) {
+    main:has(> .home-screen) { padding-bottom: 16px; }
+    .home-screen { display: flex; flex-direction: column; height: calc(100vh - 34px); height: calc(100dvh - 34px); min-height: 0; }
+    .home-screen .home-head { flex: 0 0 auto; max-height: 37dvh; overflow: auto; }
+    .home-screen .stats-strip { margin-top: 9px; }
+    .home-screen .stats-strip .stat { min-height: 54px; padding-block: 8px; }
+    .home-screen .home-status { padding-block: 7px; }
+    .home-screen .home-bottom { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); margin-top: 10px; }
+    .home-screen .home-bottom > .card, .home-screen .home-insight-stack,
+    .home-screen .home-insight-stack > .card { min-height: 0; }
+    .home-screen .home-insight-stack { grid-template-rows: minmax(0, 1fr) clamp(144px, 18dvh, 174px); }
+    .home-screen .home-insight-stack > .card:first-child { padding-block: 11px; }
+    .home-screen .home-insight-stack #visualSummary { gap: 6px; margin-top: 8px; }
+    .home-screen .home-insight-stack .visual-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); min-height: 64px; }
+    .home-screen .home-insight-stack .visual-tile { min-height: 64px; }
+    .home-screen .home-insight-stack .visual-tile span { white-space: normal; }
+    .home-screen .home-insight-stack .home-analysis, .home-screen .home-insight-stack #visualSummary { flex-shrink: 0; }
+    .home-screen .home-insight-stack .home-caption { margin-top: 6px; }
+    .home-screen .home-bottom > .card { contain: size; overflow: auto; overscroll-behavior: contain; }
+    .home-screen .home-insight-stack > .card { overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+    .home-screen .home-review-preview:not([hidden]) { display: flex; flex-direction: column; flex: 0 0 clamp(136px, 18dvh, 196px); min-height: 0; margin-top: 10px; }
+    .home-screen .priority-scroll { flex: 1 1 0; scrollbar-gutter: stable; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+    .home-screen .priority-scroll .priority-head { position: sticky; top: 0; z-index: 1; background: var(--card); }
+  }
+  .bar-row { display: grid; grid-template-columns: 190px 1fr 52px; gap: 12px; align-items: center; margin-bottom: 9px; font-size: 14px; }
+  .bar-track { background: #eef2f7; border-radius: 6px; height: 10px; overflow: hidden; }
+  .bar-fill { background: linear-gradient(90deg, #4f8ef7, #1f6feb); height: 100%; border-radius: 6px; }
+  .bar-row .num { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+  .filters select, .filters input { font-family: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--text); }
+  .filters input { width: 250px; }
+  .filter-field { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 12px; }
+  .filter-field input, .filter-field select { min-width: 150px; }
+  .filter-field input { min-width: 220px; }
+  .order-title { display: flex; justify-content: space-between; align-items: end; gap: 12px; margin-bottom: 10px; }
+  .order-filter-card { padding: 11px 13px; }
+  .filter-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 13px; }
+  #tableWrap { overflow: auto; }
+  .orders-screen { display: flex; flex-direction: column; gap: 10px; height: calc(100vh - 48px); height: calc(100dvh - 48px); min-height: 0; }
+  .orders-screen .order-title { flex: 0 0 auto; margin-bottom: 0; }
+  .orders-screen .order-filter-card { display: flex; flex-direction: column; min-height: 0; min-width: 0; flex: 1 1 auto; }
+  .orders-screen .filter-heading, .orders-screen .filters { flex: 0 0 auto; }
+  .orders-screen .filter-heading .toolbar { flex-wrap: wrap; justify-content: end; }
+  .orders-screen #tableWrap { flex: 1 1 auto; min-height: 0; min-width: 0; margin-top: 9px; overscroll-behavior: contain; }
+  .orders-screen #tableWrap { scrollbar-gutter: stable; }
+  .orders-screen #tableWrap table { table-layout: fixed; min-width: 1060px; border-collapse: separate; border-spacing: 0; }
+  .orders-screen[data-batch-mode="1"] #tableWrap table { min-width: 1104px; }
+  .orders-screen #tableWrap tbody td { overflow-wrap: anywhere; }
+  .orders-screen #tableWrap td.order-id, .orders-screen #tableWrap td.order-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .orders-screen #tableWrap td.order-time, .orders-screen #tableWrap td.order-age { white-space: nowrap; }
+  .orders-screen #tableWrap .badge { max-width: 100%; white-space: normal; }
+  .orders-screen #tableWrap .empty { cursor: default; }
+  .orders-screen #tableWrap thead th { position: sticky; top: 0; z-index: 2; background: #fafbfd; }
+  .orders-screen #tableWrap:focus-visible { outline: 2px solid #cfe0ff; outline-offset: 2px; }
+  @media (max-width: 780px) {
+    .orders-screen { height: calc(100vh - 110px); height: calc(100dvh - 110px); }
+  }
+  /* Keep controls and at least some rows reachable on short landscape displays. */
+  @media (max-height: 560px) {
+    .orders-screen { height: auto; }
+    .orders-screen #tableWrap { min-height: 94px; max-height: 60vh; max-height: 60dvh; }
+  }
+  table { width: 100%; border-collapse: collapse; background: #fff; }
+  thead th { text-align: left; font-size: 13px; color: var(--muted); font-weight: 600; padding: 11px 12px; border-bottom: 1px solid var(--line); background: #fafbfd; white-space: nowrap; }
+  #tableWrap thead th { text-align: center; }
+  #tableWrap tbody td.list-center { text-align: center; }
+  tbody td { padding: 12px; border-bottom: 1px solid #eef2f7; vertical-align: top; }
+  #tableWrap tbody td, #tableWrap tbody .rowCheck { vertical-align: middle; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: #f7faff; }
+  tbody tr.selected { background: #f0f6ff; }
+  .mono { font-family: Consolas, "Courier New", monospace; font-size: 13.5px; }
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 13px; line-height: 1.7; white-space: nowrap; background: #eef2f7; color: #3d4a5c; }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); }
+  .badge.danger { background: var(--danger-soft); color: var(--danger); }
+  .badge.info { background: var(--brand-soft); color: var(--brand); }
+  .badge.run { background: #e8f0ff; color: #1a5fd0; }
+  .empty { color: var(--muted); padding: 28px; text-align: center; }
+  .crumb { font-size: 14px; color: var(--muted); margin-bottom: 12px; }
+  .detail-head { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+  .meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 28px; margin-top: 10px; font-size: 14px; }
+  .meta div span:first-child { color: var(--muted); margin-right: 8px; }
+  .photos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .photo-main { background: #edf0f3; border-radius: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center; height: 210px; }
+  .photo-main img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+  .thumbs { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .thumbs button { padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; cursor: pointer; background: none; line-height: 0; }
+  .thumbs button.active { border-color: var(--brand); }
+  .thumbs img { width: 74px; height: 56px; object-fit: cover; display: block; }
+  .photo-empty { color: #526174; font-size: 14px; }
+  .kv { margin-bottom: 10px; }
+  .kv .k { color: var(--muted); font-size: 13px; margin-bottom: 2px; }
+  ul.clean { margin: 4px 0 0; padding-left: 18px; }
+  ul.clean li { margin-bottom: 4px; }
+  .ai-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+  .analysis-summary { display: grid; gap: 8px; padding: 11px 12px; margin-bottom: 10px; background: #f7f9fc; border: 1px solid var(--line); border-radius: 9px; }
+  .summary-conclusion { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .analysis-recommendation { color: #334155; font-size: 14px; line-height: 1.55; }
+  .analysis-report { display: flex; flex-direction: column; gap: 10px; }
+  .analysis-status-list { border-top: 1px solid var(--line); }
+  .analysis-status-row { display: grid; grid-template-columns: 82px 128px minmax(0, 1fr); align-items: start; column-gap: 14px; padding: 8px 2px; border-bottom: 1px solid #eef2f7; }
+  .analysis-status-row > .badge { display: inline-flex; width: 128px; min-width: 128px; justify-content: center; text-align: center; white-space: nowrap; }
+  .analysis-status-label { color: var(--muted); font-size: 13px; font-weight: 600; }
+  .analysis-status-detail { min-width: 0; color: #475569; font-size: 13px; line-height: 1.5; }
+  .analysis-toggle-line { font-size: 14px; display: grid; grid-template-columns: minmax(0, 1fr) 16px; align-items: start; gap: 8px; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
+  .analysis-triangle { justify-self: end; color: #718096; font-size: 15px; font-weight: 700; line-height: 1.2; }
+  .analysis-one-line { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .analysis-toggle-line[aria-expanded="true"] .analysis-one-line { overflow: visible; white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
+  .analysis-focus-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  .analysis-focus-block { min-width: 0; overflow-wrap: anywhere; padding: 10px 12px; background: #f8fafc; border-radius: 8px; }
+  .analysis-focus-block .flag-title { display: block; font-weight: 700; }
+  .analysis-focus-block .flag-basis { overflow-wrap: anywhere; font-weight: 400; }
+  .analysis-focus-block .flag-meta { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 2px; font-size: 13px; color: #475569; }
+  .analysis-focus-block .flag-meta > span { min-width: 0; overflow-wrap: anywhere; }
+  .analysis-focus-block:first-child { padding-block: 6px; }
+  .analysis-focus-block h3, .analysis-detail-group h3 { margin: 0 0 6px; font-size: 13px; }
+  .analysis-details { border: 1px solid var(--line); border-radius: 8px; padding: 0 11px; }
+  .analysis-details summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; cursor: pointer; font-size: 13px; font-weight: 600; list-style: none; }
+  .analysis-details summary::-webkit-details-marker { display: none; }
+  .analysis-details summary::after { content: "+"; color: var(--muted); font-size: 17px; }
+  .analysis-details[open] summary::after { content: "−"; }
+  .analysis-detail-group { padding: 9px 0; border-top: 1px solid #eef2f7; }
+  .analysis-detail-group p { margin: 4px 0; color: #475569; font-size: 13px; line-height: 1.5; }
+  .analysis-observation { padding: 8px 0; border-top: 1px solid #eef2f7; }
+  .ai-state { padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+  .ai-state h3 { margin: 0 0 9px; font-size: 15px; }
+  .analysis-people-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 12px; color: #475569; font-size: 13px; }
+  .detail-board { display: grid; grid-template-rows: 260px minmax(0, 1fr); gap: 12px; height: calc(100vh - 66px); min-height: 0; }
+  .detail-top { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; min-height: 0; height: 100%; padding: 11px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+  .detail-bottom { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; min-height: 0; }
+  .detail-panel { min-width: 0; min-height: 0; height: 100%; overflow: hidden; }
+  .detail-basic, .detail-human { min-width: 0; height: 100%; }
+  .detail-basic { display: flex; flex-direction: column; justify-content: flex-start; gap: 7px; padding-right: 16px; }
+  .detail-basic .crumb { margin: 0; }
+  .detail-basic .meta { flex: 1; align-content: space-between; gap: 8px 20px; margin-top: 0; font-size: 16px; line-height: 1.48; }
+  .detail-basic .meta div span:first-child { font-size: 15px; }
+  .detail-basic .toolbar .badge { padding: 6px 10px; font-size: 14px; }
+  .detail-basic h1 { font-size: 26px; }
+  .detail-basic h1 .sub { font-size: 16px; }
+  .detail-human { display: flex; flex-direction: column; overflow: hidden; padding: 0 0 0 16px; }
+  .panel-title { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .panel-title h2 { margin: 0; }
+  .detail-human .panel-title { flex: 0 0 auto; margin-bottom: 5px; }
+  .review-actions { display: flex; align-items: center; gap: 8px; }
+  .detail-photo-panel, .detail-ai-panel { display: flex; flex-direction: column; }
+  .ai-fixed-head { flex: 0 0 auto; margin-bottom: 7px; padding-bottom: 7px; border-bottom: 1px solid var(--line); }
+  .detail-ai-panel > .panel-title { flex: 0 0 auto; }
+  .ai-panel-content { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; }
+  .photo-viewer { display: flex; flex: 1; min-height: 0; flex-direction: column; gap: 8px; }
+  .photo-main-viewer { position: relative; flex: 1; min-height: 0; height: auto; }
+  .photo-main-viewer img { width: 100%; height: 100%; object-fit: contain; transform: scale(1); transform-origin: center; cursor: grab; user-select: none; }
+  .photo-main-viewer.panning, .photo-main-viewer.panning img { cursor: grabbing; }
+  .photo-main-viewer img[hidden] { display: none; }
+  .photo-zoom-controls { position: absolute; top: 9px; right: 9px; z-index: 2; display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 8px; background: rgba(15, 28, 46, .78); color: #fff; }
+  .photo-zoom-controls .btn { min-width: 28px; height: 27px; padding: 2px 6px; border-color: rgba(255,255,255,.25); background: rgba(255,255,255,.12); color: #fff; }
+  .photo-zoom-controls .btn:disabled { opacity: .45; cursor: default; }
+  .photo-zoom-level { min-width: 38px; text-align: center; font-size: 12px; color: #fff; }
+  .photo-name-line { flex: 0 0 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .photo-selectors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; flex: 0 0 auto; }
+  .photo-thumb-group { min-width: 0; }
+  .photo-thumb-title { margin-bottom: 4px; font-size: 12px; font-weight: 600; color: #526176; }
+  .photo-thumb-group .thumbs { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; margin-top: 0; padding-bottom: 3px; }
+  .photo-thumb-group .thumbs button { flex: 0 0 auto; }
+  .photo-thumb-group .thumbs img { width: 50px; height: 38px; object-fit: cover; }
+  .photo-thumb-empty { align-self: center; }
+  .review-form { display: flex; flex: 1 1 auto; min-height: 0; flex-direction: column; gap: 4px; overflow: auto; }
+  .review-form .review-options { margin: 0; gap: 5px; }
+  .review-form .review-options label { min-height: 30px; padding: 3px 7px; }
+  .review-form textarea { flex: 1 0 84px; min-height: 84px; margin: 0; resize: none; }
+  .detail-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .photo-block .thumbs img { width: 54px; height: 42px; }
+  .photo-name { margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .analysis-summary { display: grid; gap: 8px; margin: 10px 0; }
+  .summary-conclusion { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ai-grid .card h3 { font-size: 15px; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+  .note-box { background: #f8fafc; border-left: 3px solid #cbd5e1; padding: 8px 12px; border-radius: 0 6px 6px 0; color: #3d4a5c; font-size: 14px; }
+  details.card summary { cursor: pointer; font-weight: 600; font-size: 15px; list-style: none; }
+  details.card summary::-webkit-details-marker { display: none; }
+  details.card summary::before { content: "▸"; display: inline-block; margin-right: 8px; color: var(--muted); transition: transform .15s; }
+  details.card[open] summary::before { transform: rotate(90deg); }
+  .review-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+  .review-options label { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; cursor: pointer; display: flex; gap: 9px; align-items: flex-start; font-size: 14px; }
+  .review-options label:hover { border-color: #b9c8dd; background: #fafcff; }
+  .review-options label.checked { border-color: var(--brand); background: var(--brand-soft); }
+  .review-options input { margin-top: 3px; accent-color: var(--brand); }
+  textarea { width: 100%; min-height: 92px; resize: vertical; font-family: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); }
+  textarea:focus, .filters input:focus, .filters select:focus { outline: 2px solid #cfe0ff; outline-offset: 1px; }
+  .review-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+  .saved { color: var(--ok); font-size: 14px; }
+  .saved.err { color: var(--danger); }
+  .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .version-bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .version-bar select { font-family: inherit; font-size: 14px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: #fff; max-width: 420px; }
+  .banner { border-radius: 10px; padding: 10px 14px; font-size: 14px; margin-top: 12px; }
+  .banner.warn { background: var(--warn-soft); color: var(--warn); }
+  .banner.danger { background: var(--danger-soft); color: var(--danger); }
+  .drawer { position: fixed; top: 0; right: 0; width: 430px; max-width: 92vw; height: 100vh; background: #fff; border-left: 1px solid var(--line); box-shadow: -12px 0 30px rgba(15,28,46,.12); transform: translateX(105%); transition: transform .2s; z-index: 40; display: flex; flex-direction: column; }
+  .drawer.open { transform: none; }
+  .drawer-head { padding: 16px 18px; border-bottom: 1px solid var(--line); }
+  .drawer-title-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  #drawerHint { display: flex; flex-wrap: wrap; column-gap: 11px; row-gap: 3px; margin-top: 6px; }
+  #drawerHint:empty { display: none; }
+  #drawerHint > span { white-space: nowrap; }
+  .drawer-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  .drawer-tabs .btn { display: flex; align-items: center; justify-content: center; width: 100%; padding: 7px 4px; text-align: center; }
+  .drawer-tabs .btn.active { color: var(--brand); border-color: #b6ccf2; background: #f3f7ff; }
+  .drawer-actions { padding: 8px 16px 0; text-align: right; }
+  .drawer-body { overflow: auto; padding: 12px 16px 30px; }
+  .stop-batch-row { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; padding:8px; border:1px solid var(--line); border-radius:8px; overflow-wrap:anywhere; }
+  .stop-batch-row button { flex:none; }
+  #stopBatchNotice:not(:empty) { margin:0 0 8px; }
+  .review-actions { flex-wrap: wrap; justify-content: flex-end; }
+  .review-actions .btn { display: inline-flex; flex: 0 0 96px; width: 96px; justify-content: center; padding-right: 3px; padding-left: 3px; text-align: center; white-space: nowrap; }
+  .review-history-overlay { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 18px; background: rgba(15, 28, 46, .42); }
+  .review-history-overlay[hidden] { display: none; }
+  .review-history-dialog { display: flex; flex-direction: column; width: min(660px, 94vw); max-height: 82vh; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: 0 20px 60px rgba(15, 28, 46, .24); }
+  .review-history-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  .review-history-head h2 { margin: 0; font-size: 17px; }
+  .review-history-list { overflow-y: auto; padding: 12px 18px 18px; }
+  .review-history-entry { padding: 11px 12px; margin-bottom: 9px; border: 1px solid var(--line); border-radius: 9px; }
+  .review-history-entry-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .review-history-note { margin-top: 8px; color: #475569; font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .job { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; font-size: 14px; }
+  .job .row { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .job .msg { color: var(--muted); font-size: 13px; margin-top: 4px; word-break: break-all; }
+  .job .msg.err { color: var(--danger); }
+  .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: #16202e; color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 60; }
+  .toast.show { opacity: .95; }
+  .sysline { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: #b6c1d1; }
+  .dot.on { background: #2ea56f; }
+  .dot.err { background: #d92d20; }
+  .review-meta { color: var(--muted); font-size: 13px; }
+
+  /* Use weight for headings, a current choice or a short warning, not the surrounding copy. */
+  h1, h2, .summary-conclusion > .sub + .badge { font-weight: 700; }
+  .sidebar-nav a.active, .drawer-tabs .btn.active, .btn.primary:not(:disabled),
+  .review-options input:checked + span, #tableWrap .badge.danger, #tableWrap .badge.warn,
+  .job .badge.run, .job .badge.warn, .job .badge.danger, #auditConflict { font-weight: 600; }
+  .category-item b, .detail-basic h1 .sub, .analysis-people-grid b,
+  .analysis-detail-group p > b { font-weight: 400; }
+
+  .detail-ai-panel .summary-conclusion > .sub,
+  .detail-ai-panel .analysis-status-label,
+  .detail-ai-panel .ai-caption { color: #0f172a; font-weight: 700; }
+  .detail-ai-panel .ai-issue { color: #991b1b; font-weight: 700; }
+  .detail-ai-panel .badge.ai-issue { background: #fee2e2; }
+  .detail-ai-panel .ai-limited { color: #854d0e; font-weight: 700; }
+  .detail-ai-panel .badge.ai-limited { background: #fef3c7; }
+  .detail-ai-panel .ai-missing { color: #9a3412; font-weight: 700; }
+  .detail-ai-panel .badge.ai-missing { background: #fed7aa; font-weight: 400; }
+  .detail-ai-panel .badge.ai-partial { color: #1e3a8a; background: #dbeafe; }
+  .detail-ai-panel .ai-clear { color: #166534; }
+  .detail-ai-panel .badge.ai-clear { background: #dcfce7; }
+  .detail-ai-panel .badge.ai-calm { color: #334155; background: #eef2f7; font-weight: 400; }
+  @media (max-width: 1120px) {
+    .stats-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .home-bottom { grid-template-columns: 1fr; }
+    .category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .detail-board { grid-template-rows: 270px minmax(0, 1fr); }
+    .filter-field input { min-width: 180px; }
+  }
+  @media (max-width: 780px) {
+    .app-shell { display: block; }
+    .sidebar { position: sticky; inset: 0 0 auto; width: 100%; height: auto; padding: 7px 10px; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .brand { display: none; }
+    .sidebar-nav { display: flex; flex: 1; gap: 3px; min-width: 0; }
+    .sidebar-nav a { padding: 8px 9px; font-size: 13px; }
+    .nav-icon { display: none; }
+    .sidebar-tools { display: flex; align-items: center; justify-content: space-between; gap: 5px; width: 100%; margin-top: 2px; }
+    .sidebar-tools .switch { padding: 4px; font-size: 12px; }
+    .sidebar-tools .btn { width: auto; padding: 5px 8px; font-size: 12px; }
+    .workspace { margin-left: 0; }
+    main { padding: 12px 10px 24px; }
+    .stats-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .home-bottom, .detail-top, .detail-bottom { grid-template-columns: 1fr; }
+    .detail-board { height: auto; grid-template-rows: auto auto; }
+    .detail-panel { height: auto; }
+    .detail-basic, .detail-human { max-height: none; }
+    .photo-viewer { height: 60vh; min-height: 340px; }
+    .ai-panel-content { max-height: 60vh; }
+    .ai-grid, .photos, .cards2, .review-options { grid-template-columns: 1fr; }
+    .analysis-status-row { grid-template-columns: 78px max-content minmax(0, 1fr); }
+    .bar-row { grid-template-columns: 120px 1fr 44px; }
+    .order-title { align-items: flex-start; }
+    .filter-field, .filter-field input, .filter-field select { width: 100%; min-width: 0; }
+    .filters { display: grid; grid-template-columns: 1fr 1fr; }
+    .filter-field:first-child { grid-column: 1 / -1; }
+    .category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 430px) {
+    .home-bottom .category-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  /* Detail layout only: keep the current order, photo and review sources. */
+  @media (min-width: 1001px) {
+    .detail-board { grid-template-rows: auto minmax(330px, 1fr); min-height: calc(100vh - 66px); height: auto; }
+    .detail-top { height: auto; padding: 9px 12px; }
+    .detail-basic, .detail-human { height: auto; }
+    .detail-basic h1 { font-size: 22px; line-height: 1.3; }
+    .detail-basic .meta { align-content: start; gap: 5px 16px; }
+    .detail-human, .review-form { overflow: visible; }
+    .review-form textarea { flex-basis: 54px; min-height: 54px; }
+    .detail-bottom { height: clamp(330px, calc(100vh - 250px), 780px); }
+  }
+  /* 竖屏只重排详情区域，不旋转照片或重建当前订单。 */
+  @media (orientation: portrait) {
+    .detail-board { height: auto; min-height: 0; grid-template-rows: auto auto; }
+    .detail-top, .detail-basic, .detail-human { height: auto; }
+    .detail-bottom { grid-template-columns: minmax(0, 1fr); height: auto; }
+    .detail-photo-panel { height: clamp(460px, 58vh, 900px); }
+    .photo-viewer { min-height: 0; height: auto; }
+    .detail-ai-panel { height: auto; }
+    .ai-panel-content { flex: 0 1 auto; max-height: 48vh; }
+  }
+  @media (orientation: landscape) and (min-width: 781px) and (max-width: 1000px) {
+    .detail-board { min-height: 690px; }
+  }
+  /* Detail desktop: the page has a fixed viewport budget; only its content areas can scroll. */
+  @media (min-width: 1001px) and (min-height: 690px) and (orientation: landscape) {
+    .detail-board { height: calc(100vh - 48px); height: calc(100dvh - 48px); min-height: 0; grid-template-rows: auto minmax(0, 1fr); }
+    .detail-top { height: auto; max-height: min(44dvh, 345px); align-items: stretch; }
+    .detail-top > .detail-basic, .detail-top > .detail-human { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+    .detail-bottom { height: auto; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+    .detail-ai-panel, .detail-photo-panel, .detail-photo-panel .photo-viewer, .detail-photo-panel .photo-main-viewer { min-height: 0; }
+    .detail-photo-panel .photo-viewer { overflow-y: auto; }
+    .detail-photo-panel .photo-main-viewer { flex: 1 0 95px; }
+    .detail-photo-panel .photo-name-line, .detail-photo-panel .photo-selectors { flex-shrink: 0; }
+    .detail-ai-panel .ai-panel-content { flex: 1 1 auto; min-height: 0; max-height: none; overflow: auto; overscroll-behavior: contain; }
+    .detail-ai-panel .ai-fixed-head { flex-shrink: 0; min-width: 0; }
+  }
+  .detail-basic .toolbar .badge { max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
+  .detail-ai-panel .version-bar select { min-width: 0; max-width: 100%; }
+  .detail-ai-panel .analysis-status-detail, .detail-ai-panel #resultWrap .banner { overflow-wrap: anywhere; }
+  @media (max-width: 1000px), (max-height: 689px), (orientation: portrait) {
+    .detail-board { height: auto; min-height: 0; grid-template-rows: auto auto; }
+    .detail-top, .detail-bottom, .detail-ai-panel, .detail-basic, .detail-human { height: auto; }
+    .detail-ai-panel, .detail-human, .detail-ai-panel .ai-panel-content { overflow: visible; }
+    .detail-ai-panel .ai-panel-content { flex: 0 1 auto; max-height: none; }
+    .detail-photo-panel { height: clamp(260px, 54dvh, 580px); }
+    .detail-photo-panel .photo-viewer { min-height: 0; height: auto; }
+  }
+  @media (max-width: 430px) {
+    .detail-ai-panel .analysis-status-row { grid-template-columns: 1fr; row-gap: 3px; }
+    .detail-ai-panel .analysis-status-row > .badge { width: max-content; min-width: 0; max-width: 100%; white-space: normal; }
+  }
+  .detail-ai-panel .analysis-summary-split { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; column-gap: 12px; }
+  .detail-ai-panel .analysis-summary-split > * { min-width: 0; }
+  .detail-ai-panel .summary-photo-count { text-align: right; overflow-wrap: anywhere; }
+  @media (max-width: 430px) {
+    .detail-ai-panel .analysis-summary-split { grid-template-columns: minmax(0, 1fr); row-gap: 4px; }
+    .detail-ai-panel .summary-photo-count { text-align: left; }
+  }
+  .detail-version-loading { margin: 6px 0 0; padding: 6px 9px; color: #415873; background: #f2f7fc; border-radius: 6px; }
+  .detail-version-loading[hidden] { display: none; }
+  .detail-board[data-version-pending="1"] #resultWrap,
+  .detail-board[data-version-pending="1"] #analysisArea { visibility: hidden; }
+  #app[aria-busy="true"] > :not(.empty) { visibility: hidden; }
+  #app[aria-busy="true"]:not(:has(> .empty))::before { content: "加载中…"; position:absolute; inset:40% 0 auto; text-align:center; color:var(--muted); }
+  .switch:has(#autoSwitch:disabled) { visibility:hidden; }
+  .switch:has(#autoSwitch:disabled) .track, .switch:has(#autoSwitch:disabled) .track::after { transition:none; }
+  /* 首页按内容分配高度，避免卡片内部滚动遮住文字。 */
+  @media (min-width: 1121px) and (min-height: 650px) and (orientation: landscape) {
+    .home-screen { height: auto; min-height: calc(100dvh - 34px); }
+    .home-screen .home-head { max-height: none; overflow: visible; }
+    .home-screen .home-bottom { flex: 0 0 auto; grid-template-rows: auto; }
+    .home-screen .home-bottom > .card { contain: none; overflow: visible; }
+    .home-screen .home-bottom > .card .category-grid { flex: 0 0 auto; align-content: start; gap: 7px 18px; }
+    .home-screen .home-insight-stack { grid-template-rows: auto auto; align-content: start; }
+    .home-screen .home-insight-stack > .card { overflow: visible; }
+    .home-screen .home-insight-stack .home-analysis { flex: 0 0 auto; }
+    .home-screen #visualSummary .visual-vacant { min-height: 30px; }
+    .home-screen .home-review-preview:not([hidden]) { flex: 1 0 auto; }
+  }
+  .edition { background: #d3f5ec; color: #095e58; border-radius: 6px; font-size: 12px; padding: 3px 7px; vertical-align: middle; }
+  .demo-label { display:none; }
+  .offline-demo .demo-label { display:block; font-size:13px; color:#b6e9e3; padding:6px 10px 12px; }
+  .offline-demo .brand { padding-bottom:0; }
+  .offline-demo .switch, .offline-demo .home-status .status-item:not(:first-child) { display:none; }
+  .rule-note { background:#eff7f8; padding:8px 12px; margin-bottom:10px; font-size:14px; color:#294e58; border-radius:8px; }
+  .rule-note summary { cursor:pointer; font-weight:600; }
+  .rule-note p { margin:6px 0 0; }
+  .home-review-preview .priority-scroll { max-height:260px; overflow:auto; }
+  .home-review-preview .priority-head span:last-child, .home-review-preview a > span:last-child { text-align:center; }
+  @media (max-width:780px) {
+    .offline-demo .demo-label { color:#b6e9e3; padding:0 6px; font-size:12px; }
+    .home-review-preview a > span:last-child { text-align:left; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand">养老审单 <span class="edition">R3</span></div>
+    <div class="demo-label">离线演示 · 合成数据</div>
+    <nav class="sidebar-nav">
+      <a href="#/" data-nav="home"><span class="nav-icon">⌂</span><span>首页</span></a>
+      <a href="#/orders" data-nav="orders"><span class="nav-icon">▤</span><span>订单处理</span></a>
+    </nav>
+    <div class="sidebar-tools">
+      <label class="switch" title="开启后，新订单或照片更新且稳定时自动创建审核任务">
+        <input type="checkbox" id="autoSwitch" disabled><span class="track"></span><span>自动审核</span>
+      </label>
+      <button class="btn ghost-dark" id="tasksBtn">审核任务<span class="badge-count" id="jobBadge" style="display:none">0</span></button>
+      <button class="btn ghost-dark" id="exportBtn">导出复核 CSV</button>
+    </div>
+  </aside>
+  <div class="workspace">
+    <main id="app"><div class="empty" role="status">加载中…</div></main>
+  </div>
+</div>
+
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <div class="drawer-title-row"><b>审核任务</b><div><button class="btn small" id="queuePause" disabled>暂停队列</button> <button class="btn small" id="drawerClose">关闭</button></div></div>
+    <div class="sub" id="drawerHint"></div>
+  </div>
+  <div class="drawer-tabs">
+    <button class="btn small active" id="liveJobsTab">当前任务</button>
+    <button class="btn small" id="completedJobsTab">已完成</button>
+    <button class="btn small" id="archivedJobsTab">归档记录</button>
+  </div>
+  <div class="drawer-actions" id="archiveJobsAction" style="display:none"><label class="sub">任务状态 <select id="completedJobFilter"><option value="">全部</option><option value="succeeded">已完成</option><option value="failed">失败</option><option value="cancelled">已停止</option><option value="waiting_material">等待材料</option><option value="resubmitted">已重新提交</option></select></label> <button class="btn small" id="archiveJobsBtn">清理已完成记录</button></div>
+  <div class="drawer-body" id="drawerBody"><div id="stopBatchNotice" class="sub" role="status"></div><div id="stopBatches" hidden></div><div id="liveJobRows"></div></div>
+  <div class="drawer-body" id="completedBody" style="display:none"></div>
+  <div class="drawer-body" id="archiveBody" style="display:none"></div>
+</aside>
+<div class="review-history-overlay" id="reviewHistoryModal" hidden>
+  <section class="review-history-dialog" role="dialog" aria-modal="true" aria-labelledby="reviewHistoryTitle">
+    <div class="review-history-head">
+      <div><h2 id="reviewHistoryTitle">人工复核记录</h2><span class="sub" id="reviewHistoryOrder"></span></div>
+      <button class="btn small" id="closeReviewHistory">关闭</button>
+    </div>
+    <div class="review-history-list" id="reviewHistoryList"></div>
+  </section>
+</div>
+<div class="review-history-overlay" id="directRestoreModal" hidden>
+  <section class="review-history-dialog" role="dialog" aria-modal="true" aria-labelledby="directRestoreTitle">
+    <div class="review-history-head">
+      <div><h2 id="directRestoreTitle">恢复直连原始回执</h2><span class="sub">只提交已核实属于本任务的 GB10 原始响应，不会重新调用模型。</span></div>
+      <button class="btn small" type="button" id="closeDirectRestore">关闭</button>
+    </div>
+    <form id="directRestoreForm" class="review-history-list">
+      <label class="filter-field"><span>核实依据</span><input id="directRestoreEvidence" required minlength="12" maxlength="1000" placeholder="说明如何确认该响应属于此任务"></label>
+      <label class="filter-field"><span>原始响应 JSON</span><textarea id="directRestoreBody" required rows="12" style="width:100%;font-family:monospace" placeholder="粘贴 GB10 模型接口完整 JSON 响应"></textarea></label>
+      <div class="toolbar" style="justify-content:flex-end"><span id="directRestoreHint" class="sub"></span><button class="btn primary" id="submitDirectRestore">提交回执</button></div>
+    </form>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const app = document.getElementById('app');
+const toastEl = document.getElementById('toast');
+const REVIEW_STATUSES = ['审核通过', '确认存在异常', '需要补充材料', '其他问题'];
+const SOURCE_LABEL = { initial: '原始归档', manual: '单笔重审', batch: '批量重审', auto: '自动审核' };
+const STATE_LABEL = { queued: '排队中', running: '执行中', succeeded: '已完成', failed: '失败', waiting_material: '等待材料', resubmitted: '已重新提交', dispatch_unknown: '远端状态待核', return_pending: '回传待核', cancelled: '已停止' };
+const STATE_CLASS = { queued: 'info', running: 'run', succeeded: 'ok', failed: 'danger', waiting_material: 'warn', dispatch_unknown: 'warn', return_pending: 'warn', cancelled: 'muted' };
+const bridgeHold = state => state === 'dispatch_unknown' || state === 'return_pending';
+let ordersCache = null;
+let statsCache = null;
+let queuePauseBusy = false;
+let selectedPhoto = { phase: '开始', index: 0 };
+let activeJobTab = 'live';
+let currentDetail = null;
+let viewingVersion = null;
+let jobWatch = null;
+
+function esc(v) {
+  return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastEl._t);
+  toastEl._t = setTimeout(() => toastEl.classList.remove('show'), 2400);
+}
+function statusClass(status) {
+  if (status === '审核通过') return 'ok';
+  if (status === '确认存在异常') return 'danger';
+  if (status === '需要补充材料') return 'warn';
+  return '';
+}
+function statusBadge(status, label = status) { return status ? `<span class="badge ${statusClass(status)}">${esc(label)}</span>` : ''; }
+function reviewLabel(status) { return status; } // Never relabel a historical decision as a new one.
+function reviewBadge(status) { return statusBadge(status, reviewLabel(status)); }
+function progressLabel(state) {
+  if (state === '回传待取') return STATE_LABEL.return_pending;
+  return state === '远端状态待核' ? STATE_LABEL.dispatch_unknown : state;
+}
+function jobHint(job) {
+  const msg = job?.message || '';
+  if (job?.state === 'resubmitted') return '已另建审核任务，原始回执保留。';
+  if (job?.direct_retry) return '系统确认请求未发送，可安全重新提交同一任务。';
+  if (job?.direct_verify_retry) return '请求可能已送达；只有核实远端未受理并记录依据后才能重试。';
+  if (job?.can_resubmit) return '原任务已暂停自动恢复，可手动重新提交。';
+  if (job?.state !== 'dispatch_unknown') return msg;
+  const note = msg.replace(/^远端状态待核[：:]?/, '');
+  if (/停止自动恢复|缺少可验证回执编号|无可自动追索/.test(note)) return note;
+  const id = note.match(/[a-f0-9]{32}/i);
+  return '请勿重复提交，系统按原任务核对。' + (id ? '（' + id[0] + '）' : '');
+}
+function auditBadge(state) {
+  const cls = { '已审核': 'ok', '未审核': '', '证据不足': 'warn', '类别待确认': 'warn', '审核失败': 'danger' }[state] || '';
+  return `<span class="badge ${cls}">${esc(progressLabel(state) || '未审核')}</span>`;
+}
+function stateBadge(state) { return `<span class="badge ${STATE_CLASS[state] || ''}">${esc(STATE_LABEL[state] || state)}</span>`; }
+function fmtTime(v) { return v && v !== 'None' ? esc(v) : '—'; }
+function list(items) {
+  if (!items || !items.length) return '<div class="note-box">无</div>';
+  return `<ul class="clean">${items.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+}
+function flagList(items) {
+  const entries = Array.isArray(items) ? items : (items ? [items] : []);
+  const rows = entries.map(f => {
+    if (!f) return '';
+    if (typeof f === 'string') return `<li>${esc(f)}</li>`;
+    const title = f.type ? `<b class="flag-title">${esc(f.type)}</b>` : '';
+    const basis = f.objective_basis ? `<div class="flag-basis">${esc(f.objective_basis)}</div>` : '';
+    const refs = (Array.isArray(f.photo_evidence) ? f.photo_evidence : [f.photo_evidence]).filter(Boolean);
+    const photos = refs.length ? `<span>照片：${refs.map(esc).join('、')}</span>` : '';
+    const confidence = f.confidence ? `<span>置信度：${esc(f.confidence)}</span>` : '';
+    const meta = photos || confidence ? `<div class="flag-meta">${photos}${confidence}</div>` : '';
+    const content = title + basis + meta || (Object.keys(f).length ? esc(JSON.stringify(f)) : '');
+    return content ? `<li>${content}</li>` : '';
+  }).join('');
+  return rows ? `<ul class="clean">${rows}</ul>` : '<div class="note-box">无</div>';
+}
+
+async function api(url, options) {
+  const res = await fetch(url, options);
+  if (!res.ok) {
+    let detail = '请求失败';
+    try { detail = (await res.json()).detail || detail; } catch (e) {}
+    throw new Error(detail);
+  }
+  return res.json();
+}
+async function getOrders(force) {
+  if (!ordersCache || force) ordersCache = await api('/api/orders');
+  return ordersCache;
+}
+function setNav(key) {
+  document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.toggle('active', a.dataset.nav === key));
+}
+
+/* ---------- 顶栏状态 ---------- */
+function setText(el, value) {
+  if (el && el.textContent !== String(value)) el.textContent = String(value);
+}
+const renderedMarkup = new WeakMap();
+function setMarkup(el, html) {
+  if (!el || renderedMarkup.get(el) === html) return;
+  const prior = el.querySelector('.priority-scroll') || el;
+  const top = prior.scrollTop, left = prior.scrollLeft;
+  el.innerHTML = html;
+  renderedMarkup.set(el, html);
+  const next = el.querySelector('.priority-scroll') || el;
+  if (top) next.scrollTop = top;
+  if (left) next.scrollLeft = left;
+}
+function applyChrome(stats) {
+  statsCache = stats;
+  const pause = document.getElementById('queuePause');
+  if (pause) {
+    pause.textContent = stats.queue_paused ? '继续队列' : '暂停队列';
+    pause.disabled = queuePauseBusy;
+    pause.title = stats.queue_paused ? '允许领取排队任务' : '暂停领取新任务，已执行的任务继续完成';
+  }
+  const counts = stats.jobs || {};
+  const active = (counts.queued || 0) + (counts.running || 0) +
+    (counts.return_pending || 0) + (counts.dispatch_unknown || 0);
+  const badge = document.getElementById('jobBadge');
+  const display = active ? 'inline-block' : 'none';
+  if (badge.style.display !== display) badge.style.display = display;
+  setText(badge, active);
+  const toggle = document.getElementById('autoSwitch');
+  if (toggle.checked !== !!stats.auto_enabled) toggle.checked = !!stats.auto_enabled;
+  if (toggle.disabled) toggle.disabled = false;
+}
+let chromeBusy = false;
+async function refreshChrome() {
+  if (chromeBusy || app.inert) return;
+  chromeBusy = true;
+  const request = ++homeSummaryRequest, routeAtStart = location.hash;
+  const home = app.querySelector('.home-screen');
+  try {
+    let stats = await api('/api/stats'), frame;
+    if (request !== homeSummaryRequest || routeAtStart !== location.hash) return;
+    if (home && homeSnapshotKey(stats) !== lastHomeKey) {
+      ({stats, frame} = await readHomeFrame(stats));
+    }
+    if (request !== homeSummaryRequest || routeAtStart !== location.hash || (home && !home.isConnected)) return;
+    applyChrome(stats);
+    if (home) renderHomeStats(stats, frame, request);
+    else await app.querySelector('.orders-screen')?.syncIntake?.(stats.intake);
+  } catch (e) { /* 保留上一个完整画面，下一轮重试。 */ }
+  finally { chromeBusy = false; }
+}
+
+/* ---------- 首页 ---------- */
+let homeSummaryRequest = 0;
+let homeSummaryLatest = {request: -1, hash: '', state: 'empty', text: '', meta: ''};
+function summaryDate(value) {
+  if (typeof value !== 'string' || !/T.*(?:Z|[+-][0-9]{2}:[0-9]{2})$/i.test(value)) return null;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? date : null;
+}
+function summaryTime(date) {
+  return new Intl.DateTimeFormat('zh-CN', {month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',
+    hourCycle:'h23',timeZoneName:'short'}).format(date);
+}
+
+function showHomeSummary(raw, request, counts) {
+  if (request < homeSummaryLatest.request) return;
+  const card = document.getElementById('homeAnalysis');
+  if (!card) return;
+  const hash = raw?.aggregate_hash || '';
+  const ready = raw?.state === 'ready' && hash && typeof raw.text === 'string' && raw.text.trim();
+  const due = summaryDate(raw?.next_due_at);
+  const recent = summaryDate(raw?.generated_at);
+  let text = '暂无订单';
+  let meta = '';
+  if (ready) {
+    text = raw.text.replace(/[\r\n]+/g, '');
+    meta = recent ? '更新于 ' + summaryTime(recent) : '';
+  } else if (counts?.订单总数) {
+    const pending = raw?.state === 'pending';
+    meta = pending && due && due.getTime() > Date.now() ? '预计 ' + summaryTime(due) + ' 更新' : '';
+    text = pending ? (meta ? '本批订单有变化，正在等待下一次分析。' : '正在分析全量订单的证据缺口和复核重点…') : '本次分析暂不可用。';
+  }
+  homeSummaryLatest = {request, hash};
+  card.dataset.aggregate = hash;
+  card.dataset.state = raw?.state || 'empty';
+  const paragraph = document.getElementById('homeAnalysisText');
+  if (paragraph.textContent !== text) paragraph.textContent = text;
+  paragraph.title = ready ? text : '';
+  document.getElementById('homeAnalysisTiming').textContent = meta;
+}
+
+let homeListRenderSerial = 0;
+async function renderHome() {
+  const homeRoute = location.hash;
+  const ticket = ++homeListRenderSerial;
+  const summaryRequest = ++homeSummaryRequest;
+  setNav('home');
+  const [system, snapshot] = await Promise.all([api('/api/system'), readHomeFrame()]);
+  if (location.hash !== homeRoute || ticket !== homeListRenderSerial || summaryRequest !== homeSummaryRequest) return;
+  const {stats, frame} = snapshot;
+  applyChrome(stats);
+  const worker = system.worker || {};
+  const counts = stats.jobs || {};
+  const queueTotal = (counts.queued || 0) + (counts.running || 0);
+
+  app.innerHTML = `
+    <div class="home-screen">
+    <div class="home-head">
+    <div class="home-title"><div class="home-heading"><h1>订单审核总览</h1><div class="sub">${system.offline_demo ? '12 类服务示例 · 重审使用预设回执' : 'AI 辅助筛查，人工复核后确认'}</div></div>
+      <div class="home-actions">
+    <div class="home-status" aria-label="系统状态">
+      <span class="status-item"><span class="dot ${system.offline_demo || worker.api_reachable || worker.bridge_enabled ? 'on' : 'err'}"></span>${system.offline_demo ? '离线演示' : worker.api_reachable ? '直连' : (worker.bridge_enabled ? 'rdterm 桥接' : '未连接')}</span>
+      <span class="status-item">${esc(system.model)}</span>
+      <span class="status-item" id="homeAuto">自动审核 ${stats.auto_enabled ? '开' : '关'}</span>
+      <span class="status-item">扫描 ${esc(system.scan_seconds)}s · 稳定 ${esc(system.quiet_seconds)}s</span>
+      <span class="status-item" id="homeWaiting">等待材料 ${counts.waiting_material || 0}</span>
+    </div>
+        <a class="btn small" href="#/orders">进入订单处理</a>
+      </div>
+    </div>
+    <div class="stats-strip" id="homeStats">
+      <div class="card stat"><span class="label">订单总数</span><b class="value" id="statTotal">${stats.total}</b></div>
+      <div class="card stat"><span class="label">审核历史</span><b class="value" id="statVersions">${stats.versions}</b></div>
+      <div class="card stat"><span class="label">AI 已审核</span><b class="value" id="statAudited">${stats.audited}</b></div>
+      <div class="card stat"><span class="label">待人工复核</span><b class="value" id="statPending">${stats.pending_review}</b></div>
+      <div class="card stat"><span class="label">排队 / 执行</span><b class="value" id="statQueue">${queueTotal}</b></div>
+    </div>
+
+
+    ${worker.last_error ? `<div class="banner danger">最近一次执行错误：${esc(worker.last_error)}</div>` : ''}
+    </div>
+
+    <div class="home-bottom">
+      <section class="card">
+        <div class="section-title"><h2>服务类别</h2><span class="sub" id="categoryCount">${stats.total} 笔订单</span></div>
+        <div class="category-grid" id="categoryGrid"></div>
+      </section>
+      <div class="home-insight-stack">
+        <section class="card" aria-labelledby="homeVisualTitle">
+          <div class="section-title"><h2 id="homeVisualTitle">AI 审核结果</h2></div>
+          <div class="status-summary" id="visualSummary"></div>
+          <section id="homeAnalysis" class="home-analysis" aria-labelledby="homeAnalysisTitle">
+            <header><h3 id="homeAnalysisTitle">AI 全部订单分析</h3><span id="homeAnalysisTiming" class="home-analysis-meta"></span></header>
+            <p id="homeAnalysisText" role="status"></p>
+          </section>
+        </section>
+        <section class="card" aria-labelledby="homeEvidenceTitle">
+          <div class="section-title"><h2 id="homeEvidenceTitle">AI 服务证据</h2><span class="sub">按分项口径统计</span></div>
+          <div id="homeEvidenceBody"></div>
+        </section>
+      </div>
+    </div>
+    <section class="card home-review-preview" id="homeReviewPreview" aria-label="优先复核" hidden></section>
+    </div>`;
+  renderHomeStats(stats, frame, summaryRequest);
+}
+
+// Display grouping only. Never change the order record or the model category.
+const CATEGORY_ORDER = [
+  '代购（社区居家）', '高层建筑玻璃清洁', '健康监测（社区居家）', '康复护理（社区养老）',
+  '其他服务（社区养老）', '清洁卫生服务', '区补清洁卫生服务', '全日托养（社区养老）',
+  '日间托养（社区养老）', '上门探访（社区居家）', '信息采集（社区居家）', '助洁服务（社区居家）'
+];
+function categoryGroup(raw) {
+  return typeof raw !== 'string' || !raw.trim() ? '未分类' : raw.trim();
+}
+const CATEGORY_RANK = new Map(CATEGORY_ORDER.map((raw,i) => [raw,i]));
+function compareCategory(a,b) {
+  const rank = raw => CATEGORY_RANK.get(raw) ?? CATEGORY_ORDER.length;
+  return rank(a)-rank(b) || a.localeCompare(b,'zh-CN');
+}
+function categoryOptions(orders,prior) {
+  const values = new Set([...CATEGORY_ORDER, ...orders.map(o => categoryGroup(o.category))]);
+  if (prior) values.add(categoryGroup(prior));
+  return [...values].sort(compareCategory);
+}
+function categoryCounts(orders) {
+  const grouped = new Map();
+  for (const order of orders) {
+    const key = categoryGroup(order.category);
+    grouped.set(key, (grouped.get(key) || 0) + 1);
+  }
+  return [...grouped].sort((a,b) => compareCategory(a[0],b[0]));
+}
+const HOME_RESULT_LABELS = [
+  ['有明确疑点', 'issue'],
+  ['证据不足', 'limited'],
+  ['暂未发现疑点', 'clear'],
+];
+const HOME_EVIDENCE_LEVELS = ['有直接服务证据','有部分服务证据','缺少关键服务证据','无法核验'];
+function auditRowBand(row) {
+  if (row.audit_state !== '已审核') return null;
+  return Object.hasOwn(ORDER_AI_LABEL, row.display_band) ? row.display_band : 'ungrouped';
+}
+
+const ORDER_AI_FILTERS = [...HOME_RESULT_LABELS.map(([label, key]) => [key, label]),
+  ['legacy', '旧口径'], ['ungrouped', '暂未归类']];
+const ORDER_AI_LABEL = Object.fromEntries(ORDER_AI_FILTERS);
+const ORDER_AI_COLOR = {issue:'danger', limited:'warn', clear:'ok'};
+
+function orderAuditBadge(order) {
+  const key = auditRowBand(order);
+  if (!key) return auditBadge(order.audit_state);
+  if (key === 'legacy') return `<span class="badge">旧口径 ${esc(order.recipe || '')}</span>`;
+  return `<span class="badge ${ORDER_AI_COLOR[key] || ''}">${ORDER_AI_LABEL[key]}</span>`;
+}
+
+function homeAuditTotals(rows) {
+  const result = {issue: 0, limited: 0, clear: 0, legacy: 0, ungrouped: 0, evidence: new Map(HOME_EVIDENCE_LEVELS.map(s => [s, 0]))};
+  const current = new Map();
+  for (const row of rows) {
+    if (typeof row.order_id !== 'string' || !row.order_id) continue;
+    if (!current.has(row.order_id) || Number(row.version_no || 0) > Number(current.get(row.order_id).version_no || 0)) current.set(row.order_id, row);
+  }
+  for (const row of current.values()) {
+    const band = auditRowBand(row);
+    if (!band) continue;
+    result[band]++;
+    if (band !== 'legacy' && band !== 'ungrouped' && result.evidence.has(row.service_status)) {
+      result.evidence.set(row.service_status, result.evidence.get(row.service_status) + 1);
+    }
+  }
+  return result;
+}
+
+function evidenceOverview(totals) {
+  const total = [...totals.evidence.values()].reduce((sum, n) => sum + n, 0);
+  const parts = [...totals.evidence].map(([label,n]) => `<div class="evidence-part">
+    <div class="evidence-count"><span>${esc(label)}</span><span><strong>${n}</strong> 笔</span></div>
+    <div class="evidence-track" aria-hidden="true"><i style="width:${total ? n * 100 / total : 0}%"></i></div>
+  </div>`).join('');
+  return `<div class="evidence-parts">${parts}</div>` + (total ? '' : '<p class="sub home-caption">暂无分项口径的服务证据结果。</p>');
+}
+
+function summaryBadges(totals) {
+  const items = HOME_RESULT_LABELS.map(([name, tone]) => [name, tone, totals[tone]]);
+  const total = items.reduce((sum, [, , n]) => sum + n, 0);
+  if (!total) return '<span class="sub visual-vacant">暂无可分类的分项口径结果</span><div class="visual-band" aria-hidden="true"></div>';
+  const tiles = items.map(([name, tone, n]) =>
+    `<div class="visual-tile ${tone}"><strong>${esc(n)}</strong><span>${esc(name)}</span></div>`
+  ).join('');
+  const band = '<div class="visual-band" aria-hidden="true"></div>';
+  return `<div class="visual-tiles">${tiles}</div>${band}`;
+}
+
+function homePriorityPreview(rows) {
+  const take = new Map([['issue', new Map()], ['limited', new Map()]]);
+  for (const row of rows) {
+    const band = auditRowBand(row);
+    if (!take.has(band) || row.review?.status || !row.order_id) continue;
+    take.get(band).set(row.order_id, row);
+  }
+  const groups = [
+    ['issue', '明确异常线索'],
+    ['limited', '证据不足，待人工核实'],
+  ].map(([band, label]) => {
+    const picks = [...take.get(band).values()].sort((a,b) => String(b.version_at || '').localeCompare(String(a.version_at || '')));
+    return picks.map(row =>
+      `<a href="#/order/${encodeURIComponent(row.order_id)}"><span class="mono">${esc(row.order_id)}</span><span>${esc(categoryGroup(row.category))}</span><span>${fmtTime(row.start_time)}</span><span><span class="badge ${ORDER_AI_COLOR[band]}">${label}</span></span></a>`
+    ).join('');
+  }).join('');
+  return '<h3>优先复核</h3><div class="priority-scroll" role="region" aria-label="待复核订单" tabindex="0"><div class="priority-head"><span>订单编号</span><span>服务类别</span><span>服务时间</span><span>复核原因</span></div>' +
+    (groups || '<div class="empty" style="padding:6px">暂无优先复核订单</div>') + '</div>';
+}
+
+// Read the two endpoints together. Never publish new counters with old charts.
+let lastHomeKey = '';
+function homeSnapshotKey(s) {
+  return JSON.stringify([s.total,s.audited,s.versions,s.pending_review,s.legacy_results,s.ai_statuses,s.categories,s.home_summary?.aggregate_hash]);
+}
+function alignedHomeCounts(stats, rows) {
+  if (!Array.isArray(rows)) return false;
+  if (stats.home_counts) {
+    const t = homeAuditTotals(rows);
+    const focus = rows.filter(r => !r.review && auditRowBand(r) === 'issue').length;
+    const groups = {'有明确疑点':t.issue, '待复核疑点':focus, '证据不足':t.limited,
+                    '暂未发现疑点':t.clear, '暂未归类':t.ungrouped, ...Object.fromEntries(t.evidence)};
+    if (Object.entries(groups).some(([k,n]) => stats.home_counts[k] !== n)) return false;
+  }
+  return rows.length === stats.total &&
+    rows.filter(r => r.visual_status).length === stats.audited &&
+    rows.filter(r => !r.review).length === stats.pending_review &&
+    rows.filter(r => r.result_format === '旧版结果').length === stats.legacy_results;
+}
+async function readHomeFrame(knownStats) {
+  let [stats, rows] = await Promise.all([knownStats || api('/api/stats'), api('/api/orders')]);
+  if (!alignedHomeCounts(stats, rows)) {
+    stats = await api('/api/stats');
+    if (!alignedHomeCounts(stats, rows)) rows = await api('/api/orders');
+    if (!alignedHomeCounts(stats, rows)) throw new Error('订单数据正在更新，请稍后刷新');
+  }
+  const totals = homeAuditTotals(rows);
+  const catEntries = categoryCounts(rows);
+  const catMax = Math.max(1, ...catEntries.map(([, n]) => Number(n) || 0));
+  const categories = catEntries.map(([name, count]) => `<div class="category-item" title="${esc(name)}"><span>${esc(name)}</span><b>${esc(count)}</b><div class="category-meter" aria-hidden="true"><i style="width:${Math.max(0, Number(count) || 0) * 100 / catMax}%"></i></div></div>`).join('');
+  const frame = {categories, summary:summaryBadges(totals),
+    evidence:evidenceOverview(totals), preview:homePriorityPreview(rows)};
+  return {stats, frame};
+}
+function renderHomeStats(stats, frame, request) {
+  const counts = stats.jobs || {};
+  const item = id => document.getElementById(id);
+  setText(item('statTotal'), stats.total);
+  setText(item('statVersions'), stats.versions);
+  setText(item('statAudited'), stats.audited);
+  setText(item('statPending'), stats.pending_review);
+  setText(item('statQueue'), (counts.queued || 0) + (counts.running || 0));
+  setText(item('homeAuto'), '自动审核 ' + (stats.auto_enabled ? '开' : '关'));
+  setText(item('homeWaiting'), '等待材料 ' + (counts.waiting_material || 0));
+  setText(item('categoryCount'), stats.total + ' 笔订单');
+  if (frame) {
+    setMarkup(item('categoryGrid'), frame.categories);
+    setMarkup(item('visualSummary'), frame.summary);
+    setMarkup(item('homeEvidenceBody'), frame.evidence);
+    const preview = item('homeReviewPreview');
+    setMarkup(preview, frame.preview);
+    if (preview.hidden !== !frame.preview) preview.hidden = !frame.preview;
+    lastHomeKey = homeSnapshotKey(stats);
+  }
+  showHomeSummary(stats.home_summary, request, stats.home_counts);
+}
+
+/* ---------- 列表 ---------- */
+function captureOrderListView(screen, route) {
+  const empty = {top: 0, left: 0, selected: [], batchMode: false, busy: false};
+  if (!screen || screen.dataset.route !== route) return empty;
+  const wrap = screen.querySelector('#tableWrap');
+  if (!wrap) return empty;
+  return {
+    top: wrap.scrollTop, left: wrap.scrollLeft,
+    selected: [...wrap.querySelectorAll('.rowCheck:checked:not(:disabled)')].map(cb => cb.dataset.id),
+    batchMode: screen.dataset.batchMode === '1', busy: screen.dataset.busy === '1'
+  };
+}
+
+async function renderList(initialReview = '') {
+  setNav('orders');
+  const listRoute = location.hash;
+  const ticket = ++homeListRenderSerial;
+
+  let intakeVersion = statsCache?.intake?.revision;
+  let orders = await getOrders(true);
+  if (location.hash !== listRoute || ticket !== homeListRenderSerial) return;
+  const priorView = captureOrderListView(app.querySelector('.orders-screen'), listRoute);
+  if (priorView.busy) return;
+  let selected = new Set(priorView.selected);
+  // Keep available choices independent from the number of matches in this snapshot.
+  const keys = ['fCategory','fState','fAi','fReview','fSearch'];
+  const old = document.getElementById('fCategory');
+  const prior = old && old.dataset.route === location.hash
+    ? Object.fromEntries(keys.map(id => [id,document.getElementById(id).value])) : {};
+  const options = (known,values) => [...new Set([...known,...values].filter(x => typeof x === 'string' && x.trim()))];
+  if (prior.fCategory) prior.fCategory=categoryGroup(prior.fCategory);
+  const categories = categoryOptions(orders,prior.fCategory);
+  const states = options(['未审核','等待补档','等待材料','类别待确认','排队中','执行中','远端状态待核','回传待取','已审核','证据不足','审核失败'],
+    [...orders.map(o => o.audit_state),prior.fState]);
+  // Keep all supported audit choices, even when their current result count is zero.
+  const aiStates = ORDER_AI_FILTERS;
+  const oldAiFilter = {'发现疑点，建议人工复核':'issue','证据不足':'limited','暂未发现明显疑点':'clear'};
+  if (prior.fAi && !Object.hasOwn(ORDER_AI_LABEL, prior.fAi)) prior.fAi = oldAiFilter[prior.fAi] || '';
+  const reviewStates = REVIEW_STATUSES;
+  if (prior.fReview && prior.fReview !== 'needs-review' && !reviewStates.includes(prior.fReview)) prior.fReview='';
+
+  app.innerHTML = `
+    <div class="orders-screen">
+    <div class="order-title"><div><h1>订单处理</h1><div class="sub" id="intakeHint" role="status">筛选订单后进入详情，查看基础信息与 AI 分析</div></div><span class="sub" id="countHint"></span></div>
+    <div class="card order-filter-card">
+      <div class="filter-heading"><b>筛选</b><div class="toolbar"><button class="btn primary small" id="batchAudit">批量重审</button><button class="btn small" id="batchCancel" style="display:none">取消</button><button class="btn small" id="resetFilters">重置筛选</button></div></div>
+      <div class="filters">
+        <label class="filter-field"><span>关键词</span><input id="fSearch" placeholder="订单编号或老人姓名"></label>
+        <label class="filter-field"><span>服务类别</span><select id="fCategory"><option value="">全部类别</option>${categories.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select></label>
+        <label class="filter-field"><span>AI 处理进度</span><select id="fState"><option value="">全部进度</option>${states.map(s => `<option value="${esc(s)}">${esc(progressLabel(s))}</option>`).join('')}</select></label>
+        <label class="filter-field"><span>AI 审核结果</span><select id="fAi"><option value="">全部结论</option>${aiStates.map(([value, label]) => `<option value="${esc(value)}">${esc(label)}</option>`).join('')}</select></label>
+        <label class="filter-field"><span>人工复核</span><select id="fReview"><option value="">全部状态</option><option value="needs-review" ${initialReview === 'needs-review' ? 'selected' : ''}>待人工复核</option>${reviewStates.map(s => `<option value="${esc(s)}">${esc(reviewLabel(s))}</option>`).join('')}</select></label>
+      </div>
+      <div id="tableWrap" role="region" aria-label="订单表格，区域内滚动" tabindex="0"></div>
+    </div>
+    </div>`;
+
+  const screen = app.querySelector('.orders-screen');
+  screen.dataset.route = listRoute;
+  document.getElementById('fCategory').dataset.route = listRoute;
+  for (const [id,value] of Object.entries(prior)) document.getElementById(id).value = value;
+  const batchBtn = document.getElementById('batchAudit');
+  const cancelBatch = document.getElementById('batchCancel');
+  let batchMode = priorView.batchMode, batchBusy = false;
+  const selectable = o => o.selection_token && o.photos_ready && !o.category_conflict &&
+    !['等待材料','排队中','执行中','远端状态待核','回传待取'].includes(o.audit_state);
+  const draw = (resetScroll = false, heldScroll = null) => {
+    const c = document.getElementById('fCategory').value;
+    const s = document.getElementById('fState').value;
+    const ai = document.getElementById('fAi').value;
+    const r = document.getElementById('fReview').value;
+    const q = document.getElementById('fSearch').value.trim().toLowerCase();
+    const rows = orders.filter(o =>
+      (!c || categoryGroup(o.category) === c) && (!s || o.audit_state === s) &&
+      (!ai || auditRowBand(o) === ai) &&
+      (!r || (r === 'needs-review' ? !o.review : (o.review && o.review.status === r))) &&
+      (!q || o.order_id.toLowerCase().includes(q) || o.elder_name.toLowerCase().includes(q))
+    ).sort((x, y) => (y.start_time || '').localeCompare(x.start_time || ''));
+    selected = new Set([...selected].filter(id => rows.some(o => o.order_id === id)));
+    document.getElementById('countHint').textContent = `显示 ${rows.length} / ${orders.length} 笔`;
+    const wrap = document.getElementById('tableWrap');
+    const offset = heldScroll || {top: wrap.scrollTop, left: wrap.scrollLeft};
+    wrap.innerHTML = `<table><colgroup>
+      ${batchMode ? '<col style="width:44px">' : ''}
+      <col style="width:288px"><col style="width:118px"><col style="width:62px"><col>
+      <col style="width:192px"><col style="width:158px"><col style="width:132px">
+      </colgroup><thead><tr>
+      ${batchMode ? `<th><input type="checkbox" id="checkAll" title="全选当前结果"></th>` : ''}
+      <th>订单编号</th><th>姓名</th><th>年龄</th><th>服务类别</th><th>服务时间</th><th>AI 审核结果</th><th>人工复核</th></tr></thead><tbody>
+      ${rows.length ? rows.map(o => `<tr data-id="${esc(o.order_id)}" class="${selected.has(o.order_id) ? 'selected' : ''}">
+        ${batchMode ? `<td><input type="checkbox" class="rowCheck" ${selectable(o) ? '' : 'disabled title="材料未就绪、已有任务或请刷新页面"'} data-id="${esc(o.order_id)}" ${selected.has(o.order_id) ? 'checked' : ''}></td>` : ''}
+        <td class="mono order-id" title="${esc(o.order_id)}">${esc(o.order_id)}</td>
+        <td class="list-center order-name" title="${esc(o.elder_name)}">${esc(o.elder_name)}</td>
+        <td class="list-center order-age">${o.elder_age ? esc(o.elder_age) + '岁' : ''}</td>
+        <td class="list-center">${esc(categoryGroup(o.category))}</td>
+        <td class="mono list-center order-time">${fmtTime(o.start_time)}</td>
+        <td class="list-center">${orderAuditBadge(o)}${o.display_band !== 'legacy' && o.service_status ? `<br><span class="sub">${esc(o.service_status)}</span>` : ''}${o.prior_success_no ? `<br><span class="sub">此前成功：第${esc(o.prior_success_no)}次</span>` : ''}</td>
+        <td class="list-center">${o.review ? reviewBadge(o.review.status) : (o.has_historical_review ? '<span class="badge warn" title="历史人工复核不适用于当前材料">旧复核记录</span>' : '<span class="badge">未复核</span>')}</td></tr>`).join('') :
+        `<tr><td class="empty" colspan="${batchMode ? 8 : 7}">没有符合条件的订单</td></tr>`}
+      </tbody></table>`;
+    wrap.scrollTop = resetScroll ? 0 : offset.top;
+    wrap.scrollLeft = offset.left;
+
+    wrap.querySelectorAll('tr[data-id]').forEach(tr => {
+      if (!batchMode) {
+        tr.onclick = ev => { if (ev.target.type !== 'checkbox') location.hash = '#/order/' + encodeURIComponent(tr.dataset.id); };
+        return;
+      }
+      const cb = tr.querySelector('.rowCheck:not(:disabled)');
+      if (cb) tr.tabIndex = 0;
+      else tr.style.cursor = 'default';
+      tr.onclick = ev => {
+        if (ev.target.closest('input[type="checkbox"]')) return;
+        ev.preventDefault();
+        if (cb) cb.click();
+      };
+      tr.onkeydown = ev => {
+        if (ev.target !== tr || (ev.key !== 'Enter' && ev.key !== ' ')) return;
+        ev.preventDefault();
+        if (cb && !ev.repeat) cb.click();
+      };
+    });
+    wrap.querySelectorAll('.rowCheck:not(:disabled)').forEach(cb => {
+      cb.onclick = ev => {
+        ev.stopPropagation();
+        if (cb.checked) selected.add(cb.dataset.id); else selected.delete(cb.dataset.id);
+        cb.closest('tr').classList.toggle('selected', cb.checked);
+        updateBatchBar();
+      };
+    });
+    const all = batchMode && document.getElementById('checkAll');
+    if (all) all.onclick = () => {
+      wrap.querySelectorAll('.rowCheck:not(:disabled)').forEach(cb => {
+        cb.checked = all.checked;
+        if (all.checked) selected.add(cb.dataset.id); else selected.delete(cb.dataset.id);
+        cb.closest('tr').classList.toggle('selected', all.checked);
+      });
+      updateBatchBar();
+    };
+    updateBatchBar();
+  };
+
+  function updateBatchBar() {
+    screen.dataset.batchMode = batchMode ? '1' : '0';
+    screen.dataset.busy = batchBusy ? '1' : '0';
+    batchBtn.textContent = batchBusy ? '提交中…' : batchMode ? '开始重审（' + selected.size + '）' : '批量重审';
+    batchBtn.disabled = batchBusy || (batchMode && (!selected.size || selected.size > 200));
+    batchBtn.title = selected.size > 200 ? '一次至多选择 200 笔' : '只重审当前勾选的订单';
+    cancelBatch.style.display = batchMode ? '' : 'none';
+    cancelBatch.disabled = batchBusy;
+    const all = batchMode && document.getElementById('checkAll');
+    if (all) {
+      const available = document.getElementById('tableWrap').querySelectorAll('.rowCheck:not(:disabled)').length;
+      all.checked = available > 0 && selected.size === available;
+      all.indeterminate = selected.size > 0 && selected.size < available;
+      all.disabled = batchBusy || !available;
+    }
+  }
+
+  ['fCategory', 'fState', 'fAi', 'fReview'].forEach(id => document.getElementById(id).onchange = () => draw(true));
+  document.getElementById('fSearch').oninput = () => draw(true);
+  document.getElementById('resetFilters').onclick = () => {
+    ['fCategory','fState','fAi','fReview'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('fSearch').value = '';
+    selected.clear();
+    draw(true);
+  };
+  cancelBatch.onclick = () => {
+    if (batchBusy) return;
+    batchMode = false;
+    selected.clear();
+    draw();
+  };
+  batchBtn.onclick = async () => {
+    if (batchBusy || batchBtn.disabled) return;
+    if (!batchMode) {
+      batchMode = true;
+      selected.clear();
+      draw();
+      return;
+    }
+    const checked = new Set([...document.getElementById('tableWrap').querySelectorAll('.rowCheck:checked:not(:disabled)')].map(cb => cb.dataset.id));
+    const selection = Object.fromEntries(orders.filter(o => selectable(o) && selected.has(o.order_id) && checked.has(o.order_id))
+      .map(o => [o.order_id, o.selection_token]));
+    const count = Object.keys(selection).length;
+    if (!count || count > 200 || !confirm(`确认重审当前勾选的 ${count} 笔订单？保留原有审核结果。`)) return;
+    batchBusy = true;
+    updateBatchBar();
+    try {
+      const res = await api('/api/audit/review-selected', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({selection}),
+      });
+      const text = `已入队 ${res.queued} 笔，跳过 ${res.skipped.length} 笔`;
+      if (res.skipped.length) alert([text, ...res.skipped.map(x => x.order_id + '：' + x.reason)].join('\n'));
+      else toast(text);
+      if (res.queued) openDrawer();
+    } catch {
+      alert('未能确认提交结果，请先核对任务列表，勿重复提交。');
+    } finally {
+      ordersCache = null;
+      if (document.getElementById('batchAudit') === batchBtn) {
+        batchMode = false;
+        batchBusy = false;
+        selected.clear();
+        draw();
+        try { await renderList(initialReview); }
+        catch {
+          batchBusy = false;
+          updateBatchBar();
+          toast('列表刷新失败，请刷新页面后核对任务。');
+        }
+      }
+    }
+  };
+  function showIntake(info) {
+    const messages = (info?.notices || []).map(x => x.batch + '：' + x.reason);
+    if (info?.local_only) messages.unshift(info.local_only + ' 笔仅本地导入，需单笔或勾选审核');
+    setText(document.getElementById('intakeHint'), messages.join('；') || '筛选订单后进入详情，查看基础信息与 AI 分析');
+  }
+  showIntake(statsCache?.intake);
+  screen.syncIntake = async info => {
+    showIntake(info);
+    if (!info?.revision || intakeVersion === info.revision || batchBusy) return;
+    const updated = await getOrders(true);
+    if (!screen.isConnected || batchBusy || listRoute !== location.hash) return;
+    intakeVersion = info.revision;
+    if (JSON.stringify(orders) === JSON.stringify(updated)) return;
+    const retained = new Map(orders.filter(o => selected.has(o.order_id)).map(o => [o.order_id, o.selection_token]));
+    orders = updated;
+    selected = new Set(orders.filter(o => selectable(o) && retained.get(o.order_id) === o.selection_token).map(o => o.order_id));
+    const category = document.getElementById('fCategory'), value = category.value;
+    category.replaceChildren(new Option('全部类别', ''), ...categoryOptions(orders,value).map(c => new Option(c,c)));
+    category.value = value;
+    draw();
+  };
+  draw(false, priorView);
+}
+
+/* ---------- 详情 ---------- */
+function photoThumbGroup(phase, images) {
+  const photos = images || [];
+  return `<div class="photo-thumb-group">
+    <div class="photo-thumb-title">${phase}照片（${photos.length} 张）</div>
+    <div class="thumbs">${photos.length ? photos.map((im, i) => `<button type="button" data-phase="${phase}" data-index="${i}" class="${selectedPhoto.phase === phase && selectedPhoto.index === i ? 'active' : ''}" title="${esc(im.name)}" aria-label="查看${phase}照片第 ${i + 1} 张"><img src="${esc(im.url)}" alt=""></button>`).join('') : '<span class="sub photo-thumb-empty">暂无照片</span>'}</div>
+  </div>`;
+}
+
+function photoViewer(images) {
+  const phases = { '开始': images['开始'] || [], '结束': images['结束'] || [] };
+  const current = phases[selectedPhoto.phase][selectedPhoto.index];
+  const initial = current || null;
+  return `<div class="photo-viewer">
+    <div class="photo-main photo-main-viewer" id="photoMain">
+      <img id="photoLarge" src="${initial ? esc(initial.url) : ''}" alt="${initial ? selectedPhoto.phase : '开始'}照片" ${initial ? '' : 'hidden'}>
+      <span class="photo-empty" id="photoEmpty" ${initial ? 'hidden' : ''}>开始阶段没有照片</span>
+      <div class="photo-zoom-controls" aria-label="照片缩放控制">
+        <button type="button" class="btn small" data-photo-zoom="out" aria-label="缩小照片" title="缩小" ${initial ? '' : 'disabled'}>−</button>
+        <span class="photo-zoom-level" id="photoZoomLevel">100%</span>
+        <button type="button" class="btn small" data-photo-zoom="in" aria-label="放大照片" title="放大" ${initial ? '' : 'disabled'}>+</button>
+        <button type="button" class="btn small" data-photo-zoom="reset" aria-label="恢复照片大小" title="恢复" ${initial ? '' : 'disabled'}>复位</button>
+      </div>
+    </div>
+    <div class="sub photo-name-line" id="photoName">${initial ? esc(initial.name) : '默认显示开始阶段第一张照片'}</div>
+    <div class="photo-selectors">${photoThumbGroup('开始', phases['开始'])}${photoThumbGroup('结束', phases['结束'])}</div>
+  </div>`;
+}
+
+function aiTone(value) {
+  // Presentation only: exact model labels, never inferred from the explanation.
+  if (['发现疑点，建议人工复核','发现疑点','存在明确不一致','发现可见篡改迹象','明显矛盾','存在明显场景差异'].includes(value)) return 'ai-issue';
+  if (value === '缺少关键服务证据') return 'ai-missing';
+  if (['有部分服务证据','部分相关','可能同一住所'].includes(value)) return 'ai-partial';
+  if (['已验证','有直接服务证据','同一可识别区域','明显相关','未见可见篡改迹象','暂未发现明显疑点'].includes(value)) return 'ai-clear';
+  return 'ai-calm';
+}
+const fixedLabels = (...values) => Object.fromEntries(values.map(v => [v, v]));
+const DETAIL_AI_LABELS = {
+  identity: {'无法验证':'无法确认', '已验证':'身份一致', '存在明确不一致':'身份不一致'},
+  scene: fixedLabels('同一可识别区域','可能同一住所','存在明显场景差异','无法确认'),
+  evidence: {...fixedLabels('有直接服务证据','有部分服务证据','缺少关键服务证据'), '无法核验':'无法确认'},
+  relevance: {...fixedLabels('明显相关','部分相关','明显矛盾'), '无法核验':'无法确认'},
+  authenticity: {...fixedLabels('发现可见篡改迹象'), '未见可见篡改迹象':'未见篡改现象', '无法判断':'无法确认'},
+};
+function aiPanelBadge(field, value, legacy) {
+  const options = DETAIL_AI_LABELS[field];
+  const known = typeof value === 'string' && Object.hasOwn(options, value);
+  const label = known ? options[value] : '未评估';
+  const tone = legacy ? '' : known ? aiTone(value) : 'ai-calm';
+  return `<span class="badge${tone ? ' ' + tone : ''}">${esc(label)}</span>`;
+}
+
+function aiSection(ai, note = '', legacy = false) {
+  const identity = ai.elder_identity || {};
+  const relevance = ai.service_relevance || {};
+  const auth = ai.photo_authenticity || {};
+  const scene = ai.scene_relation || {};
+  const evidence = ai.service_evidence_sufficiency || {};
+  const gaps = ai.evidence_gaps;
+  const needsMaterial = !legacy && Array.isArray(gaps) && gaps.some(x => typeof x === 'string' && x.trim()) &&
+    (evidence.level === '缺少关键服务证据' || ai.recommendation_reference?.kind === '补充材料');
+  const people = ai.people_summary || {};
+  const staff = ai.staff_presence || {};
+  const changes = ai.observable_changes || {};
+  const rehab = ai.rehabilitation_evidence || {};
+  const observations = ai.photo_observations || [];
+  const peopleLabels = {
+    start_people_visible: '开始阶段可见人员', end_people_visible: '结束阶段可见人员',
+    start_suspected_older_adult: '开始阶段疑似老人', end_suspected_older_adult: '结束阶段疑似老人',
+    start_face_visibility: '开始阶段人脸清晰度', end_face_visibility: '结束阶段人脸清晰度',
+    identity_comparison: '身份比对结论',
+  };
+  const statusRow = (field, label, status, detail, refs) => `<div class="analysis-status-row">
+    <span class="analysis-status-label">${label}</span>${aiPanelBadge(field, status, legacy)}
+    <div class="analysis-status-detail">
+      <button type="button" class="analysis-toggle-line" aria-expanded="false" data-detail-label="${esc(label)}" aria-label="展开${esc(label)}详情">
+        <span class="analysis-one-line">${esc(detail || '未提供独立依据')}${detail && Array.isArray(refs) && refs.length ? '（' + esc(refs.join('、')) + '）' : ''}</span><span class="analysis-triangle">+</span>
+      </button>
+    </div>
+  </div>`;
+  const first = (items) => items && items.length ? items[0] : '';
+  return `
+    <div class="analysis-report">
+      <div class="analysis-status-list">
+        ${statusRow('identity', '老人身份', identity.status, identity.basis, identity.photo_ids)}
+        ${statusRow('scene', '场景关联', scene.level, first(scene.evidence), scene.photo_ids)}
+        ${statusRow('evidence', '服务证据', evidence.level, evidence.basis, evidence.photo_ids)}
+        ${statusRow('relevance', '服务相关性', relevance.level, relevance.basis, relevance.photo_ids)}
+        ${statusRow('authenticity', '可见篡改迹象', auth.status, auth.basis, auth.photo_ids)}
+      </div>
+      ${note}
+      <div class="analysis-focus-grid">
+        <section class="analysis-focus-block"><h3>可见线索</h3>${list(relevance.visible_evidence)}</section>
+        <section class="analysis-focus-block"><h3>需留意</h3>
+          <div class="k sub">疑点或异常</div>${flagList(ai.potential_flags)}
+          <div class="k sub${needsMaterial ? ' ai-missing' : ''}" style="margin-top:8px">证据缺失</div>${list(gaps)}
+        </section>
+      </div>
+      <details class="analysis-details">
+        <summary>查看逐项分析与照片观察（${observations.length} 条）</summary>
+        <div class="analysis-detail-group"><h3>相关性与场景依据</h3>
+          <p><b>相关性局限：</b>${esc((relevance.limitations || []).join('；') || '—')}</p>
+          <p><b>场景锚点：</b>${esc((scene.visual_anchors || []).join('；') || '—')}</p>
+          <p><b>场景依据：</b>${esc((scene.evidence || []).join('；') || '—')}</p>
+        </div>
+        <div class="analysis-detail-group"><h3>人员与变化</h3>
+          <div class="analysis-people-grid">${Object.entries(peopleLabels).map(([key, label]) => `<div>${label}：<b>${esc(people[key] || '—')}</b></div>`).join('')}</div>
+          <p><b>服务人员是否出镜：</b>开始 ${esc(staff.start || '—')} · 结束 ${esc(staff.end || '—')}</p>
+          ${staff.interpretation ? `<p>${esc(staff.interpretation)}</p>` : ''}
+          <p><b>可观察变化${changes.level ? `（${esc(changes.level)}）` : ''}：</b>${esc((changes.comparisons || []).join('；') || '—')}</p>
+        </div>
+        ${[rehab.visible_activities,rehab.visible_equipment,rehab.cannot_verify].some(a => a?.length) ? `<div class="analysis-detail-group"><h3>康复护理证据</h3>
+          <p><b>可见活动：</b>${esc((rehab.visible_activities || []).join('；') || '—')}</p>
+          <p><b>可见设备：</b>${esc((rehab.visible_equipment || []).join('；') || '—')}</p>
+          <p><b>无法核实：</b>${esc((rehab.cannot_verify || []).join('；') || '—')}</p>
+        </div>
+        ` : ''}
+            <div class="analysis-detail-group"><h3>逐张照片观察</h3>
+          ${observations.map(p => `<div class="analysis-observation">
+            <b>${esc(p.photo_id || '')}</b> <span class="badge">${esc(p.stage || '')}</span>
+            <p>人员：${esc(p.people_visible || '—')} · 疑似老人：${esc(p.suspected_older_adult || '—')} · 人脸：${esc(p.face_visibility || '—')}</p>
+            ${p.visible_activity && p.visible_activity.length ? `<p><b>活动：</b>${esc(p.visible_activity.join('；'))}</p>` : ''}
+            ${Array.isArray(p.evidence) && p.evidence.length ? `<p>观察依据：${esc(p.evidence.join('；'))}</p>` : ''}
+                ${p.scene_description && p.scene_description.length ? `<p><b>场景：</b>${esc(p.scene_description.join('；'))}</p>` : ''}
+          </div>`).join('') || '<p>无逐张观察记录</p>'}
+        </div>
+      </details>
+    </div>`;
+}
+
+function versionPanel(detail, viewKey) {
+  const versions = detail.versions || [];
+  if (!versions.length) {
+    return `<div class="version-bar"><span class="badge">未审核</span>
+      <span class="sub">该订单还没有审核版本</span>
+      <button class="btn primary" id="auditBtn">开始审核</button></div>`;
+  }
+  const options = versions.map(v => {
+    const outcome = v.status === 'success' ? '成功' : (v.status === 'insufficient' ? '证据不足' : '失败');
+    const label = `审次 ${String(v.version_no).padStart(2, '0')} · ${SOURCE_LABEL[v.source] || v.source} · ${outcome} · ${v.created_at}`;
+    return `<option value="${v.version_no}" ${String(v.version_no) === viewKey ? 'selected' : ''}>${esc(label)}</option>`;
+  }).join('');
+  return `<div class="version-bar">
+    <b>审核历史</b>
+    <select id="versionSelect" aria-label="选择审核历史版本"><option value="" ${viewKey === 'latest' ? 'selected' : ''}>当前 / 最新审核</option>${options}</select>
+    <span style="flex:1"></span>
+    <button class="btn primary" id="auditBtn">重新审核</button>
+  </div>
+  ${detail.viewing_history ? '<div class="banner warn">历史审次只读，切回当前审次后可复核。</div>' : ''}`;
+}
+
+function resultBody(detail) {
+  const version = detail.version;
+  const screen = detail.screening;
+  const previous = screen?.prior_success_no ? `<div class="sub">此前第${esc(screen.prior_success_no)}次成功，仅供历史查阅，不是本次结论。</div>` : '';
+  if (screen && (!version || ['排队中','执行中','等待补档','等待材料','类别待确认','远端状态待核','回传待取'].includes(screen.processing))) {
+    return `<div class="analysis-summary"><div class="summary-conclusion">${esc(progressLabel(screen.processing))}</div>
+      <div class="sub">${screen.processing === '类别待确认' ? esc(screen.category_conflict || '订单类别与照片目录类别冲突，已暂停审核，请人工确认。') : '本次尚无 AI 结果。'}${screen.processing === '远端状态待核' && detail.jobs?.[0]?.state === 'dispatch_unknown' ? esc(jobHint(detail.jobs[0])) : ''}</div>${previous}</div>`;
+  }
+  if (!version) {
+    return `<div class="analysis-summary"><div class="analysis-recommendation">尚无 AI 审核结果。可在审核历史栏开始首次审核。</div></div>`;
+  }
+  if (version.status === 'insufficient') {
+    return `<div class="analysis-summary ai-state"><h3>证据不足 / 等待材料</h3>${previous}
+      <div class="banner warn">${esc(version.error || '缺少开始或结束照片，未执行模型审核。')}</div>
+      <div class="sub" style="margin-top:8px">该记录不会生成 AI 结论，也不会被当作异常或通过。补齐照片后可重新审核。</div></div>`;
+  }
+  if (version.status === 'failed') {
+    return `<div class="analysis-summary ai-state"><h3>审核失败</h3>${previous}
+      <div class="banner danger">${esc(version.error || '模型调用或结果校验失败。')}</div>
+      <div class="sub" style="margin-top:8px">失败原因已记录在任务与版本中，可检查执行通道后重新审核。</div></div>`;
+  }
+  const band = auditRowBand({...screen, audit_state: screen?.processing});
+  const legacy = band === 'legacy';
+  const badgeText = ORDER_AI_LABEL[band] || '暂未归类';
+  const tone = {issue:'ai-issue',limited:'ai-limited',clear:'ai-clear'}[band] || 'ai-calm';
+  if (legacy) return `<div class="analysis-summary"><span class="badge">旧口径 ${esc(screen.recipe || '')}</span></div>`;
+  const summaryBadge = `<span class="badge ${tone}">${esc(badgeText)}</span>`;
+  return `<div class="analysis-summary${version.photo_counts ? ' analysis-summary-split' : ''}">
+      <div class="summary-conclusion"><span class="sub">${detail.viewing_history ? '历史 · ' : ''}AI 审核结果</span>${summaryBadge}</div>
+      ${version.photo_counts ? `<div class="sub summary-photo-count">照片：开始 ${esc(version.photo_counts['开始'] || 0)} 张 · 结束 ${esc(version.photo_counts['结束'] || 0)} 张</div>` : ''}
+    </div>
+    `;
+}
+
+function analysisBody(detail) {
+  if (!detail.version || detail.version.status !== 'success') return '';
+  const screen = detail.screening;
+  if (screen && screen.processing !== '已审核') return '';
+  const ai = detail.ai || {};
+  const process=ai.service_process, completion=ai.service_completion;
+  const actions=Array.isArray(process?.observations) ? process.observations : [];
+  const evidence=process && completion ? `<div class="analysis-report">
+    <div class="analysis-recommendation"><b>AI 观察到的服务过程：</b>${esc(process.level || '—')}</div>
+    ${actions.map(a => `<div class="sub">${esc(a?.photo_id)}：${esc(a?.action)}</div>`).join('')}
+    <div class="analysis-recommendation"><b>AI 全程核验依据：</b>${esc(completion.level || '—')}</div>
+    <div class="sub">${esc(completion.basis || '')}</div></div>` :
+    '<div class="sub">旧版结果：服务过程和全程核验未单独评分，以下为当时的 AI 原始记录。</div>';
+  const legacy=screen?.display_band==='legacy';
+  const visual=esc(ai.visual_screening_status || '');
+  const rawSummary=!visual ? '' : legacy
+    ? `<p>当时的照片初筛：${visual}</p>`
+    : `<details class="sub"><summary>查看照片初筛原文</summary><p>${visual}</p></details>`;
+  const note=rawSummary+evidence+(ai.human_review_recommendation ? `<div class="analysis-recommendation">AI 原始建议：${esc(ai.human_review_recommendation)}</div>` : '');
+  let content;
+  try { content=aiSection(ai, note, legacy); }
+  catch { content=note + '<div class="banner warn">原始字段格式不完整，不能作为可靠结论。</div>'; }
+  return legacy ? `<details class="analysis-details"><summary>查看历史原文（未计入按类统计）</summary>${content}</details>` : content;
+}
+
+function reviewPanel(detail) {
+  const review = detail.review || {};
+  return `<div class="review-form" id="reviewCard">
+    <div id="reviewState" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      ${detail.viewing_history ? '<span class="badge">历史结果 · 请查看审核记录</span>' : review.status ? reviewBadge(review.status) : '<span class="badge">未复核</span>'}
+      ${review.updated_at ? `<span class="sub">保存于 ${esc(review.updated_at)}（本地时间）</span>` : ''}
+    </div>
+    ${detail.has_historical_review ? '<div class="banner warn">发现旧复核记录，但未关联审核版本或当前材料；请在“审核记录”中查看。</div>' : ''}
+    <div class="review-options" id="reviewOptions">
+      ${REVIEW_STATUSES.map(s => `<label class="${review.status === s ? 'checked' : ''}">
+        <input type="radio" name="reviewStatus" value="${esc(s)}" ${review.status === s ? 'checked' : ''}><span>${esc(reviewLabel(s))}</span></label>`).join('')}
+    </div>
+    <textarea id="reviewNote" placeholder="填写人工备注（可选，最多 4000 字）">${esc(review.note || '')}</textarea>
+  </div>`;
+}
+
+// Keep only the comparison fields for the active order, not raw responses.
+let comparisonOrder = null;
+const comparisonCache = new Map();
+async function checkAuditConsistency(detail, banner) {
+  const current = detail.version, oid = detail.order_id;
+  if (comparisonOrder !== oid) { comparisonCache.clear(); comparisonOrder = oid; }
+  if (detail.screening?.display_band==='legacy' || !banner || !current || detail.viewing_history || (detail.screening?.prior_success_no && current.status === 'success') || current.order_id !== oid ||
+      current.version_no !== detail.latest_version_no || !['success', 'failed'].includes(current.status) ||
+      !/^[a-f0-9]{64}$/.test(current.input_fingerprint) || !current.model || !current.prompt_sha) return;
+  const outcomes = new Set(['暂未发现明显疑点', '发现疑点，建议人工复核', '证据不足']);
+  const rows = (detail.versions || []).filter(v => v.status === 'success' &&
+    Number.isSafeInteger(v.version_no) && v.version_no > 0 && outcomes.has(v.ai_status));
+  if (new Set(rows.map(v => v.ai_status)).size < 2) return;
+  let first = current.status === 'success' ? current.result?.visual_screening_status : null;
+  if (first && !outcomes.has(first)) return;
+  let firstNo = current.version_no, checks = 0;
+  for (const row of rows) {
+    if (!banner.isConnected || currentDetail !== detail) return;
+    if (row.version_no >= current.version_no || row.ai_status === first) continue;
+    if (++checks > 8) return;
+    const key = JSON.stringify([oid, row.version_no, row.created_at, row.ai_status]);
+    let prior = comparisonCache.get(key);
+    if (!prior) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 3000);
+      try {
+        const v = await api('/api/orders/' + encodeURIComponent(oid) + '/versions/' + row.version_no,
+          { signal: controller.signal, cache: 'no-store' });
+        if (!banner.isConnected || currentDetail !== detail) return;
+        if (v.order_id !== oid || v.version_no !== row.version_no || v.status !== 'success' ||
+            v.created_at !== row.created_at || v.result?.visual_screening_status !== row.ai_status) continue;
+        prior = [v.input_fingerprint, v.model, v.prompt_sha];
+        if (comparisonCache.size >= 8) comparisonCache.delete(comparisonCache.keys().next().value);
+        comparisonCache.set(key, prior);
+      } catch { continue; }
+      finally { clearTimeout(timer); }
+    }
+    if (prior[0] !== current.input_fingerprint || prior[1] !== current.model || prior[2] !== current.prompt_sha) continue;
+    if (!first) { first = row.ai_status; firstNo = row.version_no; continue; }
+    banner.textContent = '审核结论不一致，待核实（同一材料：第' + row.version_no + '次与第' + firstNo + '次）';
+    banner.hidden = false;
+    return;
+  }
+}
+
+let detailRenderSerial = 0;
+let detailFetchController = null;
+function permitLatestRefresh(board, orderId) {
+  return board?.dataset.orderId === orderId && board.dataset.viewKey === 'latest' &&
+    board.dataset.versionPending !== '1';
+}
+function refreshLatestDetail(orderId) {
+  const board = app.querySelector('.detail-board');
+  if (!permitLatestRefresh(board, orderId)) return;
+  return renderDetail(orderId);
+}
+function setVersionLoading(board, viewKey) {
+  if (!board) return;
+  const label = board.querySelector('#detailVersionLoading');
+  if (viewKey === null) {
+    delete board.dataset.versionPending;
+    board.removeAttribute('aria-busy');
+    if (label) label.hidden = true;
+  } else {
+    board.dataset.versionPending = '1';
+    board.setAttribute('aria-busy', 'true');
+    if (label) {
+      label.textContent = viewKey === 'latest' ? '正在读取最新审核…' : '正在读取第 ' + viewKey + ' 次审核…';
+      label.hidden = false;
+    }
+  }
+}
+function rightDetailResponse(data, orderId, versionNo) {
+  return data?.order_id === orderId && (versionNo === null || data.version?.version_no === versionNo);
+}
+function captureDetailReadState(board, orderId, viewKey) {
+  if (!board || board.dataset.orderId !== orderId) return null;
+  const draft = {
+    note: board.querySelector('#reviewNote')?.value ?? '',
+    picked: board.querySelector('input[name="reviewStatus"]:checked')?.value ?? null,
+  };
+  const view = board.dataset.viewKey === viewKey ? {
+    photo: board.snapshotPhoto?.(),
+    side: board.querySelector('#analysisArea')?.scrollTop || 0,
+    thumbnails: [...board.querySelectorAll('.photo-thumb-group .thumbs')].map(el => el.scrollLeft),
+    expanded: [...board.querySelectorAll('.analysis-toggle-line')].map(el => el.getAttribute('aria-expanded') === 'true' ? el.dataset.detailLabel : null),
+    viewport: window.scrollY,
+  } : null;
+  return {draft, view};
+}
+
+function restoreDetailReadState(board, prior) {
+  if (!prior) return;
+  const note = board.querySelector('#reviewNote');
+  if (note) note.value = prior.draft.note;
+  if (prior.draft.picked !== null) {
+    board.querySelectorAll('input[name="reviewStatus"]').forEach(input => {
+      input.checked = input.value === prior.draft.picked;
+      input.closest('label')?.classList.toggle('checked', input.checked);
+    });
+  }
+  if (!prior.view) return;
+  const {side, thumbnails, expanded, viewport} = prior.view;
+  board.querySelectorAll('.analysis-toggle-line').forEach((el,i) => {
+    if (expanded[i] !== null && expanded[i] === el.dataset.detailLabel && el.getAttribute('aria-expanded') !== 'true') el.click();
+  });
+  requestAnimationFrame(() => {
+    if (!board.isConnected) return;
+    const pane = board.querySelector('#analysisArea');
+    if (pane) pane.scrollTop = side;
+    board.querySelectorAll('.photo-thumb-group .thumbs').forEach((el,i) => { el.scrollLeft = thumbnails[i] ?? 0; });
+    if (viewport) window.scrollTo(0, viewport);
+  });
+}
+
+async function renderDetail(orderId, versionNo = null) {
+  const routeAtStart = location.hash;
+  const ticket = ++detailRenderSerial;
+  const viewKey = versionNo ? String(versionNo) : 'latest';
+  detailFetchController?.abort();
+  const loading = new AbortController();
+  detailFetchController = loading;
+  setNav('orders');
+  const shown = app.querySelector('.detail-board');
+  const sameOrder = shown?.dataset.orderId === orderId;
+  if (sameOrder && (shown.dataset.viewKey !== viewKey || shown.dataset.versionPending === '1')) setVersionLoading(shown, viewKey);
+  let detail;
+  try {
+    detail = await api('/api/orders/' + encodeURIComponent(orderId) + (versionNo ? '?version=' + versionNo : ''),
+      {signal: loading.signal, cache: 'no-store'});
+    if (!rightDetailResponse(detail, orderId, versionNo)) throw new Error('回包并非所选订单或版本');
+  } catch (e) {
+    if (location.hash !== routeAtStart || ticket !== detailRenderSerial) return;
+    if (sameOrder && shown.isConnected) {
+      setVersionLoading(shown, null);
+      const select = shown.querySelector('#versionSelect');
+      if (select) select.value = shown.dataset.viewKey === 'latest' ? '' : shown.dataset.viewKey;
+      toast('未能读取所选审核，保留刚才的版本');
+    } else app.innerHTML = `<div class="empty">${esc(e.message)}</div>`;
+    return;
+  } finally {
+    if (detailFetchController === loading) detailFetchController = null;
+  }
+  if (location.hash !== routeAtStart || ticket !== detailRenderSerial) return;
+  const binding = JSON.stringify([detail.current_version_no,detail.material_fingerprint,detail.viewing_history]);
+  const prior = shown?.dataset.binding === binding ? captureDetailReadState(shown, orderId, viewKey) : null;
+  currentDetail = detail;
+  const imgs = detail.images || {};
+  const matchedPhoto = prior?.view?.photo;
+  const reusable = matchedPhoto && imgs[matchedPhoto.phase]?.[matchedPhoto.index]?.name === matchedPhoto.name;
+  selectedPhoto = reusable ? {phase: matchedPhoto.phase, index: matchedPhoto.index} : {phase: '开始', index: 0};
+  const jobs = detail.jobs || [];
+  const activeJob = jobs.find(j => j.state === 'queued' || j.state === 'running') ||
+    (bridgeHold(jobs[0]?.state) ? jobs[0] : null);
+
+  app.innerHTML = `
+    <div class="detail-board">
+      <div class="detail-top">
+        <section class="detail-basic">
+          <div class="crumb"><a class="btn small" href="#/orders">返回订单处理</a></div>
+          <div class="detail-head">
+            <div>
+              <h1 style="margin-bottom:7px">${esc(detail.elder_name)} <span class="sub">${esc(detail.elder_age)}岁</span></h1>
+              <div class="toolbar"><span class="badge">订单编号：${esc(detail.order_id)}</span>${activeJob ? stateBadge(activeJob.state) : ''}</div>
+              ${detail.elder_profile_complete === false ? '<div class="banner warn">老人档案不完整，当前订单无法判定审核状态。</div>' : ''}
+              ${detail.archive_integrity_missing ? '<div class="banner warn">此历史批次没有原始完整性摘要，当前结果依据本次审核时的材料生成。</div>' : ''}
+            </div>
+          </div>
+          <div class="meta">
+            <div><span>服务类别</span>${esc(categoryGroup(detail.category))}</div>
+            <div><span>执行人员</span>${esc(detail.staff || '—')}</div>
+            <div><span>开始时间</span>${fmtTime(detail.start_time)}</div>
+            <div><span>结束时间</span>${fmtTime(detail.end_time)}</div>
+            <div style="grid-column:1/-1"><span>服务地址</span>${esc(detail.address || '—')}</div>
+          </div>
+        </section>
+        <section class="detail-human">
+          <div class="panel-title"><h2>人工复核</h2><div class="review-actions"><span id="saveHint" class="sub"></span><button class="btn primary small" id="saveReview">保存复核结果</button><button class="btn small" id="reviewHistoryBtn">审核记录</button></div></div>
+          ${reviewPanel(detail)}
+        </section>
+      </div>
+      <div class="detail-bottom">
+        <section class="card detail-panel detail-photo-panel">
+          <div class="panel-title"><h2>${document.body.classList.contains('offline-demo') ? '合成材料' : '照片'}</h2><span class="sub">人工复核时查看</span></div>
+          ${photoViewer(imgs)}
+        </section>
+        <section class="card detail-panel detail-ai-panel">
+          <div class="panel-title"><h2>AI 分析</h2><span class="sub">${document.body.classList.contains('offline-demo') ? '预设回执 · ' : ''}${esc(detail.screening?.recipe || 'R3')}</span></div>
+          <div class="ai-fixed-head">
+            ${versionPanel(detail, viewKey)}
+            <p class="detail-version-loading sub" id="detailVersionLoading" role="status" hidden></p>
+            <div id="resultWrap"><div class="banner warn" role="status" id="auditConflict" hidden></div>${resultBody(detail)}</div>
+          </div>
+          <div id="analysisArea" class="ai-panel-content">${detail.service_rule ? `<details class="rule-note"><summary>查看本类取证规则 · R3</summary><p>${esc(detail.service_rule)}</p></details>` : ''}${analysisBody(detail)}</div>
+        </section>
+      </div>
+    </div>`;
+
+  const board = app.querySelector('.detail-board');
+  board.dataset.orderId = orderId;
+  board.dataset.binding = binding;
+  board.dataset.viewKey = viewKey;
+  bindDetailEvents(detail, imgs, reusable ? matchedPhoto : null);
+  if (detail.viewing_history) {
+    board.querySelectorAll('#saveReview, #auditBtn, #reviewNote, #reviewOptions input').forEach(el => el.disabled = true);
+  }
+  restoreDetailReadState(board, prior);
+  void checkAuditConsistency(detail, document.getElementById('auditConflict'));
+  if (activeJob && !bridgeHold(activeJob.state)) watchJob(activeJob.id, () => refreshLatestDetail(orderId));
+}
+
+function bindDetailEvents(detail, imgs, priorPhoto) {
+  const photoMain = document.getElementById('photoMain');
+  const largePhoto = document.getElementById('photoLarge');
+  const zoomLevel = document.getElementById('photoZoomLevel');
+  let photoZoom = priorPhoto?.zoom ?? 1, panX = priorPhoto?.x ?? 0, panY = priorPhoto?.y ?? 0, drag = null;
+  app.querySelector('.detail-board').snapshotPhoto = () => ({
+    ...selectedPhoto, name: imgs[selectedPhoto.phase]?.[selectedPhoto.index]?.name, zoom: photoZoom, x: panX, y: panY,
+  });
+  const drawPhoto = () => {
+    clampPan();
+    largePhoto.style.transform = `translate(${panX}px, ${panY}px) scale(${photoZoom})`;
+    if (zoomLevel) zoomLevel.textContent = `${Math.round(photoZoom * 100)}%`;
+    photoMain.querySelectorAll('[data-photo-zoom]').forEach(button => {
+      const action = button.dataset.photoZoom;
+      button.disabled = largePhoto.hidden ||
+        (action === 'out' && photoZoom <= 0.5) ||
+        (action === 'in' && photoZoom >= 4) ||
+        (action === 'reset' && photoZoom === 1 && !panX && !panY);
+    });
+  };
+  // object-fit: contain 的实际图像范围，排除上下、左右留白。
+  const photoBox = () => {
+    if (largePhoto.hidden || !largePhoto.naturalWidth || !largePhoto.naturalHeight) return null;
+    const rect = photoMain.getBoundingClientRect();
+    // 使用图片变换前的 CSS 尺寸，保留子像素，避免把已缩放的外框再乘一次倍率。
+    const style = getComputedStyle(largePhoto);
+    const fit = Math.min(parseFloat(style.width) / largePhoto.naturalWidth,
+                         parseFloat(style.height) / largePhoto.naturalHeight);
+    return {
+      cx: rect.left + rect.width / 2, cy: rect.top + rect.height / 2,
+      width: rect.width, height: rect.height,
+      imageW: largePhoto.naturalWidth * fit * photoZoom,
+      imageH: largePhoto.naturalHeight * fit * photoZoom
+    };
+  };
+  const hitPhoto = event => {
+    if (event.target.closest('.photo-zoom-controls')) return null;
+    const box = photoBox();
+    if (!box) return null;
+    const x = event.clientX - box.cx, y = event.clientY - box.cy;
+    return Math.abs(x - panX) <= box.imageW / 2 && Math.abs(y - panY) <= box.imageH / 2
+      ? { x, y } : null;
+  };
+  const clampPan = () => {
+    const box = photoBox();
+    if (!box) return; // retain the pose until this image finishes loading
+    if (photoZoom <= 1) {
+      panX = panY = 0;
+      return;
+    }
+    const maxX = Math.max(0, (box.imageW - box.width) / 2);
+    const maxY = Math.max(0, (box.imageH - box.height) / 2);
+    panX = Math.max(-maxX, Math.min(maxX, panX));
+    panY = Math.max(-maxY, Math.min(maxY, panY));
+  };
+  const setPhotoZoom = (value, point) => {
+    if (largePhoto.hidden) return;
+    const next = Math.max(0.5, Math.min(4, Math.round(value * 10) / 10));
+    if (next === photoZoom) return;
+    // 以视口中心为坐标原点，让光标下的同一图像点在缩放后保持不动。
+    const { x, y } = point || { x: 0, y: 0 };
+    const ratio = next / photoZoom;
+    panX = x + (panX - x) * ratio;
+    panY = y + (panY - y) * ratio;
+    photoZoom = next;
+    if (Math.abs(panX) < 1e-6) panX = 0;
+    if (Math.abs(panY) < 1e-6) panY = 0;
+    drawPhoto();
+  };
+  const endDrag = event => {
+    if (!drag || (event && drag.id !== event.pointerId)) return;
+    const id = drag.id;
+    drag = null;
+    photoMain.classList.remove('panning');
+    if (photoMain.hasPointerCapture(id)) photoMain.releasePointerCapture(id);
+  };
+  const resetPhoto = () => {
+    endDrag();
+    photoZoom = 1;
+    panX = panY = 0;
+    drawPhoto();
+  };
+  largePhoto.draggable = false;
+  largePhoto.addEventListener('load', drawPhoto);
+  const viewerResize = new ResizeObserver(() => {
+    if (!photoMain.isConnected) return viewerResize.disconnect();
+    drawPhoto();
+  });
+  viewerResize.observe(photoMain);
+  photoMain.querySelectorAll('[data-photo-zoom]').forEach(button => {
+    button.onclick = () => {
+      if (button.dataset.photoZoom === 'in') setPhotoZoom(photoZoom + 0.2);
+      else if (button.dataset.photoZoom === 'out') setPhotoZoom(photoZoom - 0.2);
+      else resetPhoto();
+    };
+  });
+  photoMain.addEventListener('wheel', event => {
+    const point = hitPhoto(event);
+    if (!point || !event.deltaY) return;
+    event.preventDefault();
+    setPhotoZoom(photoZoom + (event.deltaY < 0 ? 0.1 : -0.1), point);
+  }, { passive: false });
+  photoMain.addEventListener('pointerdown', event => {
+    if (drag || event.pointerType !== 'mouse' || event.button !== 0 || !hitPhoto(event)) return;
+    event.preventDefault();
+    photoMain.setPointerCapture(event.pointerId);
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    photoMain.classList.add('panning');
+  });
+  photoMain.addEventListener('pointermove', event => {
+    if (!drag || event.pointerId !== drag.id) return;
+    if (!(event.buttons & 1)) return endDrag(event);
+    panX += event.clientX - drag.x;
+    panY += event.clientY - drag.y;
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+    drawPhoto();
+  });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => photoMain.addEventListener(type, endDrag));
+  drawPhoto();
+
+  document.querySelectorAll('.photo-thumb-group .thumbs button').forEach(btn => {
+    btn.onclick = () => {
+      const phase = btn.dataset.phase;
+      const i = Number(btn.dataset.index);
+      selectedPhoto = { phase, index: i };
+      const photo = imgs[phase][i];
+      const large = document.getElementById('photoLarge');
+      if (large) {
+        large.src = photo.url;
+        large.alt = `${phase}照片`;
+        large.hidden = false;
+      }
+      resetPhoto();
+      document.getElementById('photoEmpty').hidden = true;
+      document.getElementById('photoName').textContent = photo.name;
+      document.querySelectorAll('.photo-thumb-group .thumbs button').forEach(button => {
+        button.classList.toggle('active', button.dataset.phase === phase && Number(button.dataset.index) === i);
+      });
+    };
+  });
+  document.querySelectorAll('.analysis-toggle-line').forEach(button => {
+    button.onclick = () => {
+      const expanded = button.getAttribute('aria-expanded') === 'true';
+      button.setAttribute('aria-expanded', String(!expanded));
+      button.setAttribute('aria-label', `${expanded ? '展开' : '收起'}${button.dataset.detailLabel}详情`);
+      button.querySelector('.analysis-triangle').textContent = expanded ? '+' : '−';
+    };
+  });
+  const select = document.getElementById('versionSelect');
+  if (select) select.onchange = () => {
+    const requested = select.value === '' ? null : Number(select.value);
+    if (requested === null || (Number.isSafeInteger(requested) && requested > 0)) renderDetail(detail.order_id, requested);
+  };
+
+  const auditBtn = document.getElementById('auditBtn');
+  const parked = detail.jobs?.[0];
+  if (auditBtn && parked?.can_resubmit && !detail.viewing_history) {
+    auditBtn.textContent = '重新提交审核';
+    auditBtn.dataset.retryHeld = parked.id;
+  } else if (auditBtn && detail.screening && ['排队中','执行中','远端状态待核','回传待取'].includes(detail.screening.processing)) {
+    auditBtn.disabled = true; auditBtn.textContent = progressLabel(detail.screening.processing);
+  }
+  if (auditBtn && !auditBtn.dataset.retryHeld) auditBtn.onclick = async () => {
+    auditBtn.disabled = true; auditBtn.textContent = '提交中…';
+    try {
+      const res = await api('/api/orders/' + encodeURIComponent(detail.order_id) + '/audit', { method: 'POST' });
+      toast(res.queued ? '已加入审核队列' : (res.message || '该版本已有任务'));
+      ordersCache = null;
+      if (res.job_id) { openDrawer(); await refreshLatestDetail(detail.order_id); watchJob(res.job_id, () => refreshLatestDetail(detail.order_id)); }
+      else auditBtn.disabled = false;
+    } catch (e) {
+      toast('提交失败：' + e.message);
+      auditBtn.disabled = false; auditBtn.textContent = '重新审核';
+    }
+  };
+
+  const options = document.getElementById('reviewOptions');
+  options.querySelectorAll('label').forEach(label => {
+    label.onclick = () => {
+      options.querySelectorAll('label').forEach(l => l.classList.remove('checked'));
+      label.classList.add('checked');
+    };
+  });
+  const save = document.getElementById('saveReview');
+  const input = document.getElementById('reviewNote');
+  const stateLabel = document.getElementById('reviewState');
+  save.onclick = async () => {
+    if (save.disabled) return;
+    const picked = options.querySelector('input[name="reviewStatus"]:checked');
+    const hint = document.getElementById('saveHint');
+    if (!picked) { hint.textContent = '请先选择复核结果'; hint.className = 'saved err'; return; }
+    const original = input.value;
+    const note = original.trim();
+    if (note.length > 4000) { hint.textContent = '备注超过 4000 字'; hint.className = 'saved err'; return; }
+    save.disabled = true;
+    hint.textContent = '保存中…'; hint.className = 'sub';
+    try {
+      const saved = await api('/api/orders/' + encodeURIComponent(detail.order_id) + '/review', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          status: picked.value, note,
+          version_no: detail.current_version_no ?? null,
+          expected_latest_version_no: detail.latest_version_no ?? null,
+          material_fingerprint: detail.material_fingerprint,
+        }),
+      });
+      ordersCache = null;
+      if (!save.isConnected) return;
+      hint.textContent = '已保存'; hint.className = 'saved';
+      toast('人工复核结果已保存');
+      stateLabel.innerHTML = reviewBadge(saved.review?.status || picked.value) +
+        (saved.review?.updated_at ? `<span class="sub">保存于 ${esc(saved.review.updated_at)}（本地时间）</span>` : '');
+    } catch (e) {
+      hint.textContent = '保存未确认，请查看审核记录：' + e.message; hint.className = 'saved err';
+    } finally { save.disabled = false; }
+  };
+
+  const historyModal = document.getElementById('reviewHistoryModal');
+  const historyList = document.getElementById('reviewHistoryList');
+  document.getElementById('reviewHistoryBtn').onclick = async () => {
+    const request = ++historyRequest;
+    historyModal.hidden = false;
+    document.getElementById('reviewHistoryOrder').textContent = detail.order_id;
+    historyList.innerHTML = '<div class="empty">加载复核记录…</div>';
+    try {
+      const records = await api('/api/orders/' + encodeURIComponent(detail.order_id) + '/review-history');
+      if (request !== historyRequest || historyModal.hidden) return;
+      historyList.innerHTML = records.length ? records.map(record => `<article class="review-history-entry">
+        <div class="review-history-entry-head">${reviewBadge(record.status)}<span class="sub">${record.legacy_unbound ? '旧记录 · 未绑定版本' : `关联审次 ${record.version_no ?? '无 AI 版本'}`}</span><span class="sub">保存于 ${esc(record.saved_at)}（本地时间）</span>${record.is_current ? '<span class="badge ok">当前材料</span>' : '<span class="badge">历史记录</span>'}</div>
+        <div class="review-history-note">${esc(record.note || '（未填写备注）')}</div>
+      </article>`).join('') : '<div class="empty">暂无人工复核记录</div>';
+    } catch (e) {
+      if (request !== historyRequest || historyModal.hidden) return;
+      historyList.innerHTML = `<div class="empty">${esc(e.message)}</div>`;
+    }
+  };
+  document.getElementById('closeReviewHistory').onclick = () => { historyModal.hidden = true; };
+  historyModal.onclick = event => { if (event.target === historyModal) historyModal.hidden = true; };
+}
+
+/* ---------- 任务抽屉 ---------- */
+function openDrawer() {
+  document.getElementById('drawer').classList.add('open');
+  showTaskTab('live');
+}
+function closeDrawer() { document.getElementById('drawer').classList.remove('open'); }
+
+function renderDrawerHint(jobs) {
+  const parts = [['排队','queued'], ['执行','running'], ['待核','dispatch_unknown'], ['回传待核','return_pending'], ['失败','failed']];
+  const hint = document.getElementById('drawerHint');
+  if (hint.children.length !== parts.length) hint.replaceChildren(...parts.map(() => document.createElement('span')));
+  parts.forEach(([label,key], i) => setText(hint.children[i], label + ' ' + (jobs[key] || 0)));
+}
+
+let batchStopRead = 0, batchStopUnsupported = false, batchStopSignature = '';
+const stoppingBatches = new Set();
+const batchCount = v => Number.isSafeInteger(v) && v >= 0 ? v : 0;
+function stoppableBatches(payload) {
+  if (!Array.isArray(payload?.batches)) return [];
+  return payload.batches.filter(b => typeof b?.review_batch_id === 'string' && b.review_batch_id.trim() && batchCount(b.cancellable) > 0);
+}
+async function refreshReviewBatches() {
+  if (batchStopUnsupported) return;
+  const tick = ++batchStopRead;
+  const panel = document.getElementById('stopBatches');
+  try {
+    const res = await fetch('/api/audit/review-batches');
+    if (tick !== batchStopRead) return;
+    if (res.status === 404 || res.status === 405) batchStopUnsupported = true;
+    const payload = res.ok ? await res.json() : null;
+    if (tick !== batchStopRead) return;
+    const batches = stoppableBatches(payload);
+    const signature = JSON.stringify(batches.map(b => [b.review_batch_id,b.started_at,b.cancellable,b.processing,stoppingBatches.has(b.review_batch_id)]));
+    if (signature === batchStopSignature) return;
+    batchStopSignature = signature;
+    panel.replaceChildren();
+    panel.hidden = !batches.length;
+    for (const batch of batches) {
+      const id = batch.review_batch_id;
+      const row = document.createElement('div'); row.className = 'stop-batch-row';
+      const detail = document.createElement('div');
+      const title = document.createElement('b'); title.textContent = '批次 ' + id;
+      const note = document.createElement('div'); note.className = 'sub';
+      note.textContent = (batch.started_at ? fmtTime(batch.started_at) + ' · ' : '') + '可停止 ' + batchCount(batch.cancellable) + ' 笔 · 已开始或发出 ' + batchCount(batch.processing) + ' 笔';
+      detail.append(title,note);
+      const btn = document.createElement('button'); btn.className = 'btn small'; btn.type = 'button';
+      btn.textContent = '停止审核'; btn.disabled = stoppingBatches.has(id);
+      btn.onclick = () => stopReviewBatch(batch,btn);
+      row.append(detail,btn); panel.append(row);
+    }
+  } catch (_) {
+    if (tick !== batchStopRead) return;
+    batchStopSignature = ''; panel.replaceChildren(); panel.hidden = true;
+  }
+}
+async function stopReviewBatch(batch, btn) {
+  const id = batch.review_batch_id;
+  if (stoppingBatches.has(id) || !batchCount(batch.cancellable)) return;
+  if (!confirm('停止批次 ' + id + ' 中尚未开始的 ' + batchCount(batch.cancellable) + ' 笔审核？已开始或已经发出的任务会继续等待结果。')) return;
+  stoppingBatches.add(id); btn.disabled = true; ++batchStopRead;
+  const notice = document.getElementById('stopBatchNotice');
+  notice.textContent = '正在确认停止结果…';
+  try {
+    const result = await api('/api/audit/review-batches/' + encodeURIComponent(id) + '/stop', {method:'POST'});
+    if (result?.review_batch_id !== id || !Number.isSafeInteger(result.stopped_now) || !Number.isSafeInteger(result.processing)) throw new Error('未取得本批停止回执');
+    notice.textContent = '本次停止 ' + result.stopped_now + ' 笔；仍有 ' + result.processing + ' 笔已开始或发出，继续等结果。';
+    ordersCache = null; void refreshChrome();
+  } catch (_) {
+    notice.textContent = '未能确认本次停止结果，请先核对当前任务。没有自动重试。';
+  } finally {
+    stoppingBatches.delete(id);
+    batchStopSignature = '';
+    void loadJobs();
+  }
+}
+
+let drawerRequest = 0;
+const pendingResubmits = new Set();
+document.addEventListener('click', async event => {
+  const restoreButton = event.target.closest('button[data-restore-direct]');
+  if (restoreButton) {
+    const modal=document.getElementById('directRestoreModal');
+    modal.dataset.jobId=restoreButton.dataset.restoreDirect;
+    document.getElementById('directRestoreEvidence').value='';
+    document.getElementById('directRestoreBody').value='';
+    document.getElementById('directRestoreHint').textContent='';
+    modal.hidden=false;
+    return;
+  }
+  const closeButton = event.target.closest('button[data-close-direct]');
+  if (closeButton) {
+    const id=closeButton.dataset.closeDirect;
+    const evidence=prompt('填写核实结果和关闭挂起的依据；系统不会生成 AI 结论：');
+    if (evidence===null || evidence.trim().length<12) {
+      if (evidence!==null) toast('核实依据至少填写 12 个字');
+      return;
+    }
+    if (!confirm('关闭此未知任务？不会将其标记为通过或异常。')) return;
+    closeButton.disabled=true;
+    try {
+      await api('/api/jobs/'+encodeURIComponent(id)+'/close-direct-unknown',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({verification_note:evidence}),
+      });
+      toast('挂起任务已关闭，未生成审核结论');
+      void refreshTaskTab();
+      void refreshChrome();
+    } catch (e) { toast(e.message); }
+    finally { closeButton.disabled=false; if (document.getElementById('drawer').classList.contains('open')) refreshTaskTab(); }
+    return;
+  }
+  const directButton = event.target.closest('button[data-retry-direct]');
+  if (directButton) {
+    const id = directButton.dataset.retryDirect;
+    const verify = directButton.dataset.directVerify === 'true';
+    const evidence = verify ? prompt('请先核对 GB10 请求记录，确认远端未受理，并填写核实依据：') : '';
+    if (verify && (evidence === null || evidence.trim().length < 12)) {
+      if (evidence !== null) toast('核实依据至少填写 12 个字');
+      return;
+    }
+    if (pendingResubmits.has(id)) return;
+    pendingResubmits.add(id);
+    directButton.disabled = true;
+    try {
+      const result = await api('/api/jobs/' + encodeURIComponent(id) + '/retry-direct', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({verification_note:evidence || ''}),
+      });
+      ordersCache = null;
+      toast('已恢复原审核任务');
+      const refresh = () => {
+        if (location.hash === '#/order/' + encodeURIComponent(result.order_id)) return refreshLatestDetail(result.order_id);
+      };
+      watchJob(result.job_id, refresh);
+      void refresh();
+      void refreshChrome();
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      pendingResubmits.delete(id);
+      directButton.disabled = false;
+      if (document.getElementById('drawer').classList.contains('open')) refreshTaskTab();
+    }
+    return;
+  }
+  const button = event.target.closest('button[data-retry-held]');
+  if (!button) return;
+  const id = button.dataset.retryHeld;
+  if (pendingResubmits.has(id) || !confirm('确认重新提交该订单？将按当前提示词再次发送本单照片，原任务及回执保留。')) return;
+  pendingResubmits.add(id);
+  button.disabled = true;
+  try {
+    const result = await api('/api/jobs/' + encodeURIComponent(id) + '/resubmit', {method:'POST'});
+    ordersCache = null;
+    toast('已重新提交审核');
+    const refresh = () => {
+      if (location.hash === '#/order/' + encodeURIComponent(result.order_id)) return refreshLatestDetail(result.order_id);
+    };
+    watchJob(result.job_id, refresh);
+    void refresh();
+    void refreshChrome();
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    pendingResubmits.delete(id);
+    button.disabled = false;
+    if (document.getElementById('drawer').classList.contains('open')) refreshTaskTab();
+  }
+});
+
+document.getElementById('closeDirectRestore').onclick=()=>{document.getElementById('directRestoreModal').hidden=true;};
+document.getElementById('directRestoreModal').onclick=event=>{if(event.target.id==='directRestoreModal')event.currentTarget.hidden=true;};
+document.getElementById('directRestoreForm').onsubmit=async event=>{
+  event.preventDefault();
+  const modal=document.getElementById('directRestoreModal');
+  const id=modal.dataset.jobId;
+  const evidence=document.getElementById('directRestoreEvidence').value.trim();
+  const responseBody=document.getElementById('directRestoreBody').value;
+  const hint=document.getElementById('directRestoreHint');
+  const button=document.getElementById('submitDirectRestore');
+  if(!id||evidence.length<12||!responseBody.trim())return;
+  if(pendingResubmits.has(id))return;
+  pendingResubmits.add(id);button.disabled=true;hint.textContent='提交并校验中…';
+  try{
+    const result=await api('/api/jobs/'+encodeURIComponent(id)+'/restore-direct-receipt',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({verification_note:evidence,response_body:responseBody}),
+    });
+    modal.hidden=true;toast('已恢复原回执，正在本地校验');
+    watchJob(result.job_id,()=>refreshLatestDetail(result.order_id));
+    void refreshTaskTab();void refreshChrome();
+  }catch(e){hint.textContent=e.message;}
+  finally{pendingResubmits.delete(id);button.disabled=false;if(document.getElementById('drawer').classList.contains('open'))refreshTaskTab();}
+};
+
+async function loadJobs() {
+  if (activeJobTab !== 'live') return;
+  const request = ++drawerRequest;
+  try {
+    const [jobs, stats] = await Promise.all([api('/api/jobs?active_only=true'), api('/api/stats'), refreshReviewBatches()]);
+    if (request !== drawerRequest || activeJobTab !== 'live') return;
+    renderDrawerHint(stats.jobs);
+    const body = document.getElementById('liveJobRows');
+    const active = jobs.filter(j => j.state === 'running' || j.state === 'queued' || bridgeHold(j.state))
+      .sort((a, b) => Number(bridgeHold(a.state)) - Number(bridgeHold(b.state)) ||
+        Number(b.state === 'running') - Number(a.state === 'running') || a.id - b.id);
+    if (!active.length) { setMarkup(body, '<div class="empty">暂无正在进行的任务</div>'); return; }
+    setMarkup(body, active.map((j, index) => `<div class="job">
+      <div class="row"><a href="#/order/${encodeURIComponent(j.order_id)}" class="mono">${esc(j.order_id)}</a>${stateBadge(j.state)}</div>
+      <div class="sub">${bridgeHold(j.state) ? '挂起' : '序号 ' + (index + 1)} · ${esc(SOURCE_LABEL[j.reason] || j.reason)} · ${esc(j.created_at)}</div>
+      ${(j.message || j.state === 'dispatch_unknown') ? `<div class="msg ${j.state === 'failed' ? 'err' : ''}">${esc(jobHint(j))}</div>` : ''}
+        ${j.direct_retry || j.direct_verify_retry ? `<button class="btn small" type="button" data-retry-direct="${j.id}" data-direct-verify="${j.direct_verify_retry ? 'true' : 'false'}">${j.direct_verify_retry ? '核实后重试' : '安全重试'}</button>` : ''}
+        ${j.direct_restore_receipt ? `<button class="btn small" type="button" data-restore-direct="${j.id}">提交原始回执</button>` : ''}
+        ${j.direct_close ? `<button class="btn small" type="button" data-close-direct="${j.id}">关闭挂起</button>` : ''}
+        ${j.can_resubmit && !j.direct_retry && !j.direct_verify_retry ? `<button class="btn small" type="button" data-retry-held="${j.id}">重新提交审核</button>` : ''}
+      </div>`).join(''));
+  } catch (e) { if (request !== drawerRequest || activeJobTab !== 'live') return;
+    setMarkup(document.getElementById('liveJobRows'), `<div class="empty">${esc(e.message)}</div>`);
+  }
+}
+
+async function loadCompletedJobs() {
+  const request = ++drawerRequest;
+  try {
+    const filter = document.getElementById('completedJobFilter').value;
+    const [jobs, stats] = await Promise.all([api('/api/jobs?limit=100&completed=' + encodeURIComponent(filter)), api('/api/stats')]);
+    if (request !== drawerRequest || activeJobTab !== 'completed') return;
+    renderDrawerHint(stats.jobs);
+    const completed = jobs;
+    const body = document.getElementById('completedBody');
+    if (!completed.length) { setMarkup(body, '<div class="empty">暂无已完成任务</div>'); return; }
+    setMarkup(body, completed.map(j => `<div class="job">
+      <div class="row"><a href="#/order/${encodeURIComponent(j.order_id)}" class="mono">${esc(j.order_id)}</a>${stateBadge(j.state)}</div>
+      <div class="sub">${esc(SOURCE_LABEL[j.reason] || j.reason)} · ${esc(j.created_at)}</div>
+      ${(j.message || j.state === 'dispatch_unknown') ? `<div class="msg ${j.state === 'failed' ? 'err' : ''}">${esc(jobHint(j))}</div>` : ''}
+      ${j.direct_retry || j.direct_verify_retry ? `<button class="btn small" type="button" data-retry-direct="${j.id}" data-direct-verify="${j.direct_verify_retry ? 'true' : 'false'}">${j.direct_verify_retry ? '核实后重试' : '安全重试'}</button>` : ''}
+      ${j.direct_restore_receipt ? `<button class="btn small" type="button" data-restore-direct="${j.id}">提交原始回执</button>` : ''}
+      ${j.direct_close ? `<button class="btn small" type="button" data-close-direct="${j.id}">关闭挂起</button>` : ''}
+    </div>`).join(''));
+  } catch (e) { if (request !== drawerRequest || activeJobTab !== 'completed') return;
+    setMarkup(document.getElementById('completedBody'), `<div class="empty">${esc(e.message)}</div>`);
+  }
+}
+
+async function loadArchivedJobs() {
+  const body = document.getElementById('archiveBody');
+  const request = ++drawerRequest;
+  try {
+    const data = await api('/api/job-archive?limit=100');
+    if (request !== drawerRequest || activeJobTab !== 'archive') return;
+    setMarkup(body, data.jobs.length ? data.jobs.map(j => `<div class="job">
+      <div class="row"><a href="#/order/${encodeURIComponent(j.order_id)}" class="mono">${esc(j.order_id)}</a>${stateBadge(j.state)}</div>
+      <div class="sub">#${j.id} · ${esc(SOURCE_LABEL[j.reason] || j.reason)} · ${esc(j.created_at)}</div>
+      ${(j.message || j.state === 'dispatch_unknown') ? `<div class="msg ${j.state === 'failed' ? 'err' : ''}">${esc(jobHint(j))}</div>` : ''}
+    </div>`).join('') : '<div class="empty">暂无归档记录</div>');
+    setText(document.getElementById('drawerHint'), '已存档 ' + data.count + ' 条');
+  } catch (e) { if (request !== drawerRequest || activeJobTab !== 'archive') return; setMarkup(body, `<div class="empty">${esc(e.message)}</div>`); }
+}
+
+function showTaskTab(tab) {
+  activeJobTab = tab;
+  document.getElementById('drawerBody').style.display = tab === 'live' ? '' : 'none';
+  document.getElementById('completedBody').style.display = tab === 'completed' ? '' : 'none';
+  document.getElementById('archiveBody').style.display = tab === 'archive' ? '' : 'none';
+  document.getElementById('archiveJobsAction').style.display = tab === 'completed' ? '' : 'none';
+  document.getElementById('liveJobsTab').classList.toggle('active', tab === 'live');
+  document.getElementById('completedJobsTab').classList.toggle('active', tab === 'completed');
+  document.getElementById('archivedJobsTab').classList.toggle('active', tab === 'archive');
+  refreshTaskTab();
+}
+
+function refreshTaskTab() {
+  if (activeJobTab === 'live') loadJobs();
+  else if (activeJobTab === 'completed') loadCompletedJobs();
+  else loadArchivedJobs();
+}
+
+let jobWatchSerial = 0;
+async function watchJob(jobId, onDone) {
+  if (jobWatch) clearInterval(jobWatch);
+  const watch = ++jobWatchSerial;
+  const tick = async () => {
+    try {
+      const job = await api('/api/jobs/' + jobId);
+      if (watch !== jobWatchSerial) return;
+      if (job.state === 'succeeded' || job.state === 'failed' || job.state === 'waiting_material' || job.state === 'cancelled' || bridgeHold(job.state)) {
+        ++jobWatchSerial;
+        clearInterval(jobWatch); jobWatch = null;
+        toast(bridgeHold(job.state) ? jobHint(job) : job.state === 'succeeded' ? `${SOURCE_LABEL[job.reason] || '审核'}成功 · ${job.finished_at || job.created_at}` :
+          (job.state === 'cancelled' ? '审核已停止' : job.state === 'waiting_material' ? '缺少照片，已记录等待材料' : '审核失败：' + (job.message || '')));
+        refreshChrome();
+        ordersCache = null;
+        if (document.getElementById('drawer').classList.contains('open')) {
+          refreshTaskTab();
+        }
+        if (onDone && location.hash === '#/order/' + encodeURIComponent(job.order_id)) onDone(job);
+      }
+    } catch (e) { /* 忽略单次轮询错误 */ }
+  };
+  tick();
+  jobWatch = setInterval(tick, 2000);
+}
+
+/* ---------- 全局 ---------- */
+document.getElementById('exportBtn').onclick = () => { location.href = '/api/export/reviews.csv'; };
+document.getElementById('tasksBtn').onclick = openDrawer;
+document.getElementById('completedJobFilter').onchange = () => { if (activeJobTab === 'completed') void loadCompletedJobs(); };
+document.getElementById('drawerClose').onclick = closeDrawer;
+document.getElementById('liveJobsTab').onclick = () => showTaskTab('live');
+document.getElementById('completedJobsTab').onclick = () => showTaskTab('completed');
+document.getElementById('archivedJobsTab').onclick = () => showTaskTab('archive');
+document.getElementById('archiveJobsBtn').onclick = async () => {
+  if (!confirm('将所有已完成、失败和等待材料的任务移入归档记录？')) return;
+  try {
+    const result = await api('/api/job-archive', { method: 'POST' });
+    toast(`已清理并归档 ${result.archived} 条记录`);
+    showTaskTab('archive');
+  } catch (e) { toast('归档失败：' + e.message); }
+};
+document.getElementById('autoSwitch').onchange = async ev => {
+  const enabled = ev.target.checked;
+  try {
+    await api('/api/settings/auto', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled }) });
+    toast(enabled ? '自动审核已开启' : '自动审核已关闭');
+    void refreshChrome();
+  } catch (e) { toast('设置失败：' + e.message); ev.target.checked = !enabled; }
+};
+
+document.getElementById('queuePause').onclick = async () => {
+  if (queuePauseBusy || !statsCache) return;
+  const button = document.getElementById('queuePause');
+  const paused = !statsCache.queue_paused;
+  queuePauseBusy = true;
+  button.disabled = true;
+  try {
+    const result = await api('/api/jobs/queue-pause', {
+      method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({paused})
+    });
+    statsCache.queue_paused = result.paused;
+    toast(result.paused ? '队列已暂停，执行中的任务继续完成' : '队列已继续');
+    void refreshChrome();
+    if (document.getElementById('drawer').classList.contains('open')) void refreshTaskTab();
+  } catch (e) { toast('操作失败：' + e.message); }
+  finally { queuePauseBusy = false; applyChrome(statsCache); }
+};
+
+
+let routeSerial = 0, historyRequest = 0;
+async function route() {
+  ++historyRequest;
+  document.getElementById('reviewHistoryModal').hidden = true;
+  const ticket = ++routeSerial;
+  const hash = location.hash || '#/';
+  ++jobWatchSerial;
+  ++homeSummaryRequest;
+  app.inert = true;
+  app.setAttribute('aria-busy', 'true');
+  const chrome = !statsCache && hash.startsWith('#/order') || !statsCache && hash.startsWith('#/pending')
+    ? api('/api/stats').catch(() => null) : null;
+  if (jobWatch) { clearInterval(jobWatch); jobWatch = null; }
+  if (!hash.startsWith('#/order/')) detailFetchController?.abort();
+  try {
+    if (hash.startsWith('#/order/')) await renderDetail(decodeURIComponent(hash.slice('#/order/'.length)));
+    else if (hash.startsWith('#/pending')) await renderList('needs-review');
+    else if (hash.startsWith('#/orders')) await renderList();
+    else await renderHome();
+  } catch (e) {
+    if (ticket === routeSerial && (location.hash || '#/') === hash) app.innerHTML = `<div class="empty">加载失败：${esc(e.message)}</div>`;
+  }
+  const stats = await chrome;
+  if (ticket !== routeSerial || (location.hash || '#/') !== hash) return;
+  if (stats) applyChrome(stats);
+  app.inert = false;
+  app.removeAttribute('aria-busy');
+  window.scrollTo(0, 0);
+}
+
+window.addEventListener('hashchange', route);
+
+setInterval(refreshChrome, 3000);
+setInterval(() => {
+  if (document.getElementById('drawer').classList.contains('open')) {
+    refreshTaskTab();
+  }
+}, 3000);
+route();
+</script>
+</body>
+</html>

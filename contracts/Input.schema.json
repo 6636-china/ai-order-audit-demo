@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "audit.v4 Input",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "audit.v4"
+    },
+    "order_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "category": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "photos": {
+      "type": "array",
+      "minItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "stage": {
+            "enum": [
+              "开始",
+              "结束"
+            ]
+          },
+          "photo_id": {
+            "type": "string",
+            "pattern": "^(开始|结束)第[1-9][0-9]*张$"
+          }
+        },
+        "required": [
+          "stage",
+          "photo_id"
+        ]
+      }
+    },
+    "not_provided": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "order_id",
+    "category",
+    "photos",
+    "not_provided"
+  ]
+}
