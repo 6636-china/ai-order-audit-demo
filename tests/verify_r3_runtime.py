@@ -53,6 +53,8 @@ for category in SEED:
  assert sha(raw)==source_sha
  body,sample=raw.rsplit(chr(10),1)
  assert sample==screening_v4_legacy.output_template()
+ legacy_rule=raw.split('【类别取证】',1)[1].split('\n第一道门槛',1)[0].strip()
+ assert core.service_rule(category)==legacy_rule
  old_prompt=body+chr(10)+core.R3_CASE_GUARD+chr(10)+sample
  assert sha(old_prompt)==runtime_sha
  assert runtime_sha in core.previous_prompt_digests(category)
