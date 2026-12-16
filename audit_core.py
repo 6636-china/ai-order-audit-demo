@@ -6,6 +6,7 @@ import json
 import os
 from bridge.remote_job import model_payload, parse_json_response
 import screening
+import screening_v4_legacy
 import socket
 import zipfile
 from pathlib import Path
@@ -15,16 +16,26 @@ from urllib.error import URLError
 
 HERE = Path(__file__).resolve().parent
 ARCHIVE = Path(os.environ.get('DEMO_ARCHIVE', HERE / 'archive'))
-PROMPT_FILE = HERE / 'prompts' / 'round4_model_v4.txt'
+PROMPT_FILE = HERE / 'prompts' / 'round4_model_v4.txt'  # frozen R2 source
+PROMPT_V7_FILE = HERE / 'prompts' / 'audit_v7_common.txt'
+SERVICE_RULES_V7_FILE = HERE / 'prompts' / 'service_rules_v7.json'
 CONFIG_FILE = Path(os.environ.get('DEMO_CONFIG', HERE / 'config.json'))
 
-ALLOWED_ENUMS = {
+LEGACY_ALLOWED_ENUMS = {
     'elder_identity.status': {'已验证', '无法验证', '存在明确不一致'},
     'service_relevance.level': {'明显相关', '部分相关', '无法核验', '明显矛盾'},
     'photo_authenticity.status': {'发现可见篡改迹象', '未见可见篡改迹象', '无法判断'},
     'scene_relation.level': {'同一可识别区域', '可能同一住所', '存在明显场景差异', '无法确认'},
     'visual_screening_status': {'暂未发现明显疑点', '发现疑点，建议人工复核', '证据不足'},
     'service_evidence_sufficiency.level': {'有直接服务证据', '有部分服务证据', '缺少关键服务证据', '无法核验'},
+}
+ALLOWED_ENUMS = {
+    'elder_identity.status': {'无法验证'},
+    'photo_authenticity.status': {'发现可见篡改迹象', '未见可见篡改迹象', '无法判断'},
+    'scene_assessment.relation_level': {'同一可识别区域', '可能同一住所', '存在明显场景差异', '无法确认'},
+    'scene_assessment.change_level': {'明确可比变化', '局部变化', '缺乏直接对照', '无法判断'},
+    'service_assessment.level': {'有明确服务证据', '有部分服务线索', '仅有弱关联线索', '未见服务相关线索', '无法判断'},
+    'review_summary.status': {'暂未发现明显疑点', '发现疑点，建议人工复核', '证据不足'},
 }
 
 DEFAULT_CONFIG = {
@@ -100,7 +111,7 @@ def prompt_sha(category: str = '') -> str:
 
 # Frozen category recipe at cd3e9508, before relevance had its own basis.
 # Bound receipts require all 64 characters. Saved versions retain the original 16.
-EVIDENCE_REVISION = 'category-combined-r3'
+EVIDENCE_REVISION = 'audit-v7-consolidated-r1'
 SERVICE_NAMES = (
     '上门探访（社区居家）',
     '代购（社区居家）',
@@ -184,8 +195,11 @@ def previous_category_sha(category: str) -> str:
 
 
 def previous_prompt_digests(category: str) -> tuple[str,...]:
+    """Frozen prompt digests accepted only for historical task recovery and no-auto-duplicate checks."""
     key = _category_key(category)
-    return (previous_category_sha(category), _CATEGORY_R2.get(key, _CATEGORY_R2['']), PREVIOUS_V4_SHA)
+    legacy_r3 = _CATEGORY_R3.get(key, _CATEGORY_R3['其他服务'])[2]
+    return tuple(dict.fromkeys((previous_category_sha(category), _CATEGORY_R2.get(key, _CATEGORY_R2['']),
+                                legacy_r3, PREVIOUS_V4_SHA)))
 
 
 def _r3_recipe(category: str):
@@ -196,22 +210,20 @@ def _r3_recipe(category: str):
 
 
 def current_prompt_digest(category: str) -> str:
-    return _r3_recipe(category)[2]
+    return hashlib.sha256(build_prompt(category).encode('utf-8')).hexdigest()
 
 
 def aligned_prompt(category: str, prefix: str) -> bool:
-    # R2 and R3 share the aligned audit.v4 output checks. Earlier verified recipes stay readable.
-    return prefix in (current_prompt_digest(category)[:16], previous_prompt_digests(category)[1][:16])
+    # Current v7 tasks and pinned historical v4 tasks may be resumed only on their original prompt.
+    allowed = {current_prompt_digest(category)[:16]}
+    allowed.update(sha[:16] for sha in previous_prompt_digests(category))
+    return prefix in allowed
 
 
 def r2_sha(category: str) -> str:
-    """只用于识别旧审次和核对原任务包。"""
+    """Return the frozen R2 digest; do not rebuild it with the current output schema."""
     key = _category_key(category)
-    template = prompt_text().strip()
-    if template.count('{service_rule}') != 1:
-        raise ValueError('类别取证模板缺失或重复')
-    previous = template.replace('{service_rule}', _RULES.get(key, _OTHER)) + chr(10) + screening.output_template()
-    return hashlib.sha256(previous.encode()).hexdigest()
+    return _CATEGORY_R2.get(key, _CATEGORY_R2[''])
 
 
 def historical_recipes(category):
@@ -219,13 +231,17 @@ def historical_recipes(category):
 
 
 def recipe_label(category: str, version: dict) -> str:
-    # 初始导入记录上的摘要可能是导入时的模板，不能据此推断原始口径。
+    # Imported archive receipts do not reveal which prompt was originally used.
     if version.get('source') not in ('manual','auto','batch'):
         return '旧版'
     sha = version.get('prompt_sha')
+    key = _category_key(category)
+    legacy_r3 = _CATEGORY_R3.get(key, _CATEGORY_R3['其他服务'])[2][:16]
     if sha == current_prompt_digest(category)[:16]:
+        return 'R3-统一'
+    if sha == legacy_r3:
         return 'R3'
-    if sha == previous_prompt_digests(category)[1][:16]:
+    if sha == _CATEGORY_R2.get(key, _CATEGORY_R2[''])[:16]:
         return 'R2'
     if sha == previous_category_sha(category)[:16]:
         return 'R1'
@@ -233,23 +249,37 @@ def recipe_label(category: str, version: dict) -> str:
 
 
 def category_version(category: str, version: dict) -> bool:
-    return (version.get('source') in ('manual','auto','batch') and
-            version.get('prompt_sha') in (previous_category_sha(category)[:16],
-                                          previous_prompt_digests(category)[1][:16],current_prompt_digest(category)[:16]))
+    if version.get('source') not in ('manual','auto','batch'):
+        return False
+    sha = version.get('prompt_sha')
+    return sha in {current_prompt_digest(category)[:16],
+                   previous_category_sha(category)[:16],
+                   _CATEGORY_R2.get(_category_key(category), _CATEGORY_R2[''])[:16],
+                   _CATEGORY_R3.get(_category_key(category), _CATEGORY_R3['其他服务'])[2][:16]}
+
+
+def service_rule(category: str) -> str:
+    rules = json.loads(SERVICE_RULES_V7_FILE.read_text(encoding='utf-8'))
+    if not isinstance(rules, dict) or set(rules) != set(_SERVICE_RULES_REQUIRED):
+        raise ValueError('audit.v7 服务类别规则缺失或类别集合不匹配')
+    key = _category_key(category)
+    if key == '清洁':
+        key = '清洁卫生服务'
+    return rules.get(key, rules['其他服务'])
+
+
+_SERVICE_RULES_REQUIRED = {
+    '上门探访','代购','信息采集','健康监测','全日托养','其他服务',
+    '助洁服务','区补清洁卫生服务','康复护理','日间托养','清洁卫生服务','高层建筑玻璃清洁'
+}
 
 
 def build_prompt(category: str) -> str:
-    filename, source_sha, runtime_sha = _r3_recipe(category)
-    raw = (R3_PROMPT_DIR / filename).read_text(encoding='utf-8').strip()
-    if hashlib.sha256(raw.encode('utf-8')).hexdigest() != source_sha:
-        raise ValueError('分类 R3 提示词与已审版本不符')
-    body, sample = raw.rsplit(chr(10), 1)
-    if sample != screening.output_template():
-        raise ValueError('R3 输出结构与审核契约不同')
-    prompt = body + chr(10) + R3_CASE_GUARD + chr(10) + sample
-    if hashlib.sha256(prompt.encode('utf-8')).hexdigest() != runtime_sha:
-        raise ValueError('R3 运行提示词指纹不符')
-    return prompt
+    common = PROMPT_V7_FILE.read_text(encoding='utf-8').strip()
+    if common.count('{service_rule}') != 1:
+        raise ValueError('audit.v7 通用提示词必须且只能包含一个类别规则占位符')
+    prompt = common.replace('{service_rule}', '【类别取证】\n' + service_rule(category))
+    return prompt + chr(10) + screening.output_template()
 
 
 def fingerprint(order: dict, photo_signature: list, config: dict, *, prompt_signature=None) -> str:
@@ -337,17 +367,29 @@ def call_api(config: dict, key: str, prompt: str, order_id: str, start: list[Pat
 
 
 def validate_round4(data: dict, counts: dict | None = None, *, aligned=False) -> list[str]:
-    if not isinstance(data,dict):
+    if not isinstance(data, dict):
         return ['模型响应不是对象']
+    version = data.get('schema_version')
     if counts is not None:
-        return screening.validate(data,counts,aligned=aligned)
-    # No-count mode is used only to inspect legacy stored versions.
-    if 'schema_version' in data:
-        observations=data.get('photo_observations')
-        if not isinstance(observations,list):
+        if version == screening.VERSION:
+            return screening.validate(data, counts, aligned=aligned)
+        if version == screening_v4_legacy.VERSION:
+            return screening_v4_legacy.validate(data, counts, aligned=aligned)
+        return ['模型回执版本缺失或不受支持']
+
+    # No-count mode is used only to inspect saved receipts and historical archives.
+    if version in (screening.VERSION, screening_v4_legacy.VERSION):
+        observations = data.get('photo_observations')
+        if not isinstance(observations, list):
             return ['逐图观察格式异常']
-        inferred={stage:sum(screening.obj(p).get('stage')==stage for p in observations) for stage in ('开始','结束')}
-        return screening.validate(data,inferred)
+        inferred = {stage: sum(screening_v4_legacy.obj(p).get('stage') == stage for p in observations)
+                    for stage in ('开始', '结束')}
+        validator = screening.validate if version == screening.VERSION else screening_v4_legacy.validate
+        return validator(data, inferred)
+    if version is not None:
+        return ['未知模型回执版本']
+
+    # Very old schema-less archive entries remain inspectable; never use this path for live inference.
     errors: list[str] = []
     required = [
         'elder_identity', 'service_relevance', 'photo_authenticity', 'scene_relation',
@@ -359,18 +401,17 @@ def validate_round4(data: dict, counts: dict | None = None, *, aligned=False) ->
         if key not in data:
             errors.append(f'缺少字段: {key}')
     checks = [
-        ('elder_identity.status', screening.obj(data.get('elder_identity')).get('status')),
-        ('service_relevance.level', screening.obj(data.get('service_relevance')).get('level')),
-        ('photo_authenticity.status', screening.obj(data.get('photo_authenticity')).get('status')),
-        ('scene_relation.level', screening.obj(data.get('scene_relation')).get('level')),
+        ('elder_identity.status', screening_v4_legacy.obj(data.get('elder_identity')).get('status')),
+        ('service_relevance.level', screening_v4_legacy.obj(data.get('service_relevance')).get('level')),
+        ('photo_authenticity.status', screening_v4_legacy.obj(data.get('photo_authenticity')).get('status')),
+        ('scene_relation.level', screening_v4_legacy.obj(data.get('scene_relation')).get('level')),
         ('visual_screening_status', data.get('visual_screening_status')),
-        ('service_evidence_sufficiency.level', screening.obj(data.get('service_evidence_sufficiency')).get('level')),
+        ('service_evidence_sufficiency.level', screening_v4_legacy.obj(data.get('service_evidence_sufficiency')).get('level')),
     ]
     for name, value in checks:
-        if not isinstance(value,str) or value not in ALLOWED_ENUMS[name]:
+        if not isinstance(value, str) or value not in LEGACY_ALLOWED_ENUMS[name]:
             errors.append(f'枚举值非法 {name}={value!r}')
     return errors
-
 
 def load_archive_results() -> dict[str, dict]:
     results: dict[str, dict] = {}

@@ -1,17 +1,18 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "audit.v4 Output",
+  "title": "audit.v7 Output",
   "type": "object",
   "additionalProperties": false,
   "properties": {
     "schema_version": {
       "type": "string",
       "enum": [
-        "audit.v4"
+        "audit.v7"
       ]
     },
     "photo_observations": {
       "type": "array",
+      "minItems": 2,
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -53,26 +54,21 @@
               "未见人脸"
             ]
           },
-          "visible_activity": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "pattern": "\\S"
-            }
+          "staff_visible": {
+            "type": "string",
+            "enum": [
+              "有",
+              "无",
+              "无法判断"
+            ]
           },
-          "scene_description": {
+          "visible_facts": {
             "type": "array",
             "items": {
               "type": "string",
               "pattern": "\\S"
-            }
-          },
-          "evidence": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "pattern": "\\S"
-            }
+            },
+            "uniqueItems": true
           }
         },
         "required": [
@@ -81,208 +77,10 @@
           "people_visible",
           "suspected_older_adult",
           "face_visibility",
-          "visible_activity",
-          "scene_description",
-          "evidence"
-        ]
-      },
-      "minItems": 2
-    },
-    "service_process": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "level": {
-          "type": "string",
-          "enum": [
-            "可见具体服务操作",
-            "可见部分操作",
-            "仅见人员或工具",
-            "未见对应操作",
-            "无法判断"
-          ]
-        },
-        "observations": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-              "photo_id": {
-                "type": "string",
-                "pattern": "^(开始|结束)第[1-9][0-9]*张$"
-              },
-              "action": {
-                "type": "string",
-                "pattern": "\\S"
-              }
-            },
-            "required": [
-              "photo_id",
-              "action"
-            ]
-          }
-        }
-      },
-      "required": [
-        "level",
-        "observations"
-      ]
-    },
-    "service_evidence_sufficiency": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "level": {
-          "type": "string",
-          "enum": [
-            "有直接服务证据",
-            "有部分服务证据",
-            "缺少关键服务证据",
-            "无法核验"
-          ]
-        },
-        "basis": {
-          "type": "string",
-          "pattern": "\\S"
-        },
-        "photo_ids": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "^(开始|结束)第[1-9][0-9]*张$"
-          }
-        }
-      },
-      "required": [
-        "level",
-        "basis",
-        "photo_ids"
-      ]
-    },
-    "service_completion": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "level": {
-          "type": "string",
-          "enum": [
-            "有全程核验依据",
-            "无法核验全程"
-          ]
-        },
-        "basis": {
-          "type": "string",
-          "pattern": "\\S"
-        },
-        "photo_ids": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "^(开始|结束)第[1-9][0-9]*张$"
-          }
-        }
-      },
-      "required": [
-        "level",
-        "basis",
-        "photo_ids"
-      ]
-    },
-    "visual_screening_status": {
-      "type": "string",
-      "enum": [
-        "暂未发现明显疑点",
-        "发现疑点，建议人工复核",
-        "证据不足"
-      ]
-    },
-    "potential_flags": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "type": {
-            "type": "string",
-            "pattern": "\\S"
-          },
-          "photo_evidence": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "pattern": "^(开始|结束)第[1-9][0-9]*张$"
-            },
-            "minItems": 1
-          },
-          "objective_basis": {
-            "type": "string",
-            "pattern": "\\S"
-          },
-          "confidence": {
-            "type": "string",
-            "enum": [
-              "高",
-              "中",
-              "低"
-            ]
-          }
-        },
-        "required": [
-          "type",
-          "photo_evidence",
-          "objective_basis",
-          "confidence"
+          "staff_visible",
+          "visible_facts"
         ]
       }
-    },
-    "evidence_gaps": {
-      "type": "array",
-      "items": {
-        "type": "string",
-        "pattern": "\\S"
-      }
-    },
-    "human_review_recommendation": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ]
-    },
-    "recommendation_reference": {
-      "anyOf": [
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "kind": {
-              "type": "string",
-              "enum": [
-                "补充材料",
-                "照片观察"
-              ]
-            },
-            "photo_ids": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "pattern": "^(开始|结束)第[1-9][0-9]*张$"
-              }
-            }
-          },
-          "required": [
-            "kind",
-            "photo_ids"
-          ]
-        },
-        {
-          "type": "null"
-        }
-      ]
     },
     "elder_identity": {
       "type": "object",
@@ -297,15 +95,6 @@
         "basis": {
           "type": "string",
           "pattern": "\\S"
-        },
-        "photo_ids": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "^(开始|结束)第[1-9][0-9]*张$"
-      },
-      "minItems": 1,
-      "uniqueItems": true
         }
       },
       "required": [
@@ -313,32 +102,107 @@
         "basis"
       ]
     },
-    "service_relevance": {
+    "service_assessment": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "level": {
           "type": "string",
           "enum": [
-            "明显相关",
-            "部分相关",
-            "无法核验",
-            "明显矛盾"
+            "有明确服务证据",
+            "有部分服务线索",
+            "仅有弱关联线索",
+            "未见服务相关线索",
+            "无法判断"
           ]
         },
-        "visible_evidence": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "\\S"
-          }
+        "basis": {
+          "type": "string",
+          "pattern": "\\S"
         },
-        "limitations": {
+        "photo_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(开始|结束)第[1-9][0-9]*张$"
+          },
+          "uniqueItems": true
+        },
+        "completion": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "level": {
+              "type": "string",
+              "enum": [
+                "有全程核验依据",
+                "无法核验全程"
+              ]
+            },
+            "basis": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "photo_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^(开始|结束)第[1-9][0-9]*张$"
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "level",
+            "basis",
+            "photo_ids"
+          ]
+        }
+      },
+      "required": [
+        "level",
+        "basis",
+        "photo_ids",
+        "completion"
+      ]
+    },
+    "scene_assessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "relation_level": {
+          "type": "string",
+          "enum": [
+            "同一可识别区域",
+            "可能同一住所",
+            "存在明显场景差异",
+            "无法确认"
+          ]
+        },
+        "change_level": {
+          "type": "string",
+          "enum": [
+            "明确可比变化",
+            "局部变化",
+            "缺乏直接对照",
+            "无法判断"
+          ]
+        },
+        "visual_anchors": {
           "type": "array",
           "items": {
             "type": "string",
             "pattern": "\\S"
-          }
+          },
+          "uniqueItems": true
+        },
+        "comparisons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "uniqueItems": true
         },
         "basis": {
           "type": "string",
@@ -354,9 +218,10 @@
         }
       },
       "required": [
-        "level",
-        "visible_evidence",
-        "limitations",
+        "relation_level",
+        "change_level",
+        "visual_anchors",
+        "comparisons",
         "basis",
         "photo_ids"
       ]
@@ -382,7 +247,8 @@
           "items": {
             "type": "string",
             "pattern": "^(开始|结束)第[1-9][0-9]*张$"
-          }
+          },
+          "uniqueItems": true
         }
       },
       "required": [
@@ -391,274 +257,117 @@
         "photo_ids"
       ]
     },
-    "scene_relation": {
+    "review_summary": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "level": {
+        "status": {
           "type": "string",
           "enum": [
-            "同一可识别区域",
-            "可能同一住所",
-            "存在明显场景差异",
-            "无法确认"
+            "暂未发现明显疑点",
+            "发现疑点，建议人工复核",
+            "证据不足"
           ]
         },
-        "visual_anchors": {
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "photo_evidence": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^(开始|结束)第[1-9][0-9]*张$"
+                },
+                "uniqueItems": true
+              },
+              "objective_basis": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "confidence": {
+                "type": "string",
+                "enum": [
+                  "高",
+                  "中",
+                  "低"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "photo_evidence",
+              "objective_basis",
+              "confidence"
+            ]
+          }
+        },
+        "evidence_gaps": {
           "type": "array",
           "items": {
             "type": "string",
             "pattern": "\\S"
-          }
+          },
+          "uniqueItems": true
         },
-        "evidence": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "\\S"
-          }
+        "recommendation": {
+          "type": "string"
         },
-        "photo_ids": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "^(开始|结束)第[1-9][0-9]*张$"
-          }
-        }
-      },
-      "required": [
-        "level",
-        "visual_anchors",
-        "evidence",
-        "photo_ids"
-      ]
-    },
-    "people_summary": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "start_people_visible": {
-          "type": "string",
-          "enum": [
-            "有",
-            "无",
-            "无法判断"
-          ]
-        },
-        "end_people_visible": {
-          "type": "string",
-          "enum": [
-            "有",
-            "无",
-            "无法判断"
-          ]
-        },
-        "start_suspected_older_adult": {
-          "type": "string",
-          "enum": [
-            "疑似有",
-            "未观察到",
-            "无法判断"
-          ]
-        },
-        "end_suspected_older_adult": {
-          "type": "string",
-          "enum": [
-            "疑似有",
-            "未观察到",
-            "无法判断"
-          ]
-        },
-        "start_face_visibility": {
-          "type": "string",
-          "enum": [
-            "正脸清晰",
-            "侧脸或局部",
-            "背脸",
-            "不可辨认",
-            "未见人脸"
-          ]
-        },
-        "end_face_visibility": {
-          "type": "string",
-          "enum": [
-            "正脸清晰",
-            "侧脸或局部",
-            "背脸",
-            "不可辨认",
-            "未见人脸"
-          ]
-        },
-        "identity_comparison": {
-          "type": "string",
-          "enum": [
-            "无法验证"
+        "recommendation_reference": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "补充材料",
+                    "照片观察"
+                  ]
+                },
+                "photo_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^(开始|结束)第[1-9][0-9]*张$"
+                  },
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "kind",
+                "photo_ids"
+              ]
+            },
+            {
+              "type": "null"
+            }
           ]
         }
       },
       "required": [
-        "start_people_visible",
-        "end_people_visible",
-        "start_suspected_older_adult",
-        "end_suspected_older_adult",
-        "start_face_visibility",
-        "end_face_visibility",
-        "identity_comparison"
-      ]
-    },
-    "staff_presence": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "start": {
-          "type": "string",
-          "enum": [
-            "有",
-            "无",
-            "无法判断"
-          ]
-        },
-        "end": {
-          "type": "string",
-          "enum": [
-            "有",
-            "无",
-            "无法判断"
-          ]
-        },
-        "interpretation": {
-          "type": "string",
-          "pattern": "\\S"
-        }
-      },
-      "required": [
-        "start",
-        "end",
-        "interpretation"
-      ]
-    },
-    "observable_changes": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "level": {
-          "type": "string",
-          "enum": [
-            "明确可比变化",
-            "局部变化",
-            "缺乏直接对照",
-            "无法判断"
-          ]
-        },
-        "comparisons": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "\\S"
-          }
-        }
-      },
-      "required": [
-        "level",
-        "comparisons"
-      ]
-    },
-    "rehabilitation_evidence": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "visible_activities": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "\\S"
-          }
-        },
-        "visible_equipment": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "\\S"
-          }
-        },
-        "cannot_verify": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "\\S"
-          }
-        }
-      },
-      "required": [
-        "visible_activities",
-        "visible_equipment",
-        "cannot_verify"
+        "status",
+        "findings",
+        "evidence_gaps",
+        "recommendation",
+        "recommendation_reference"
       ]
     }
   },
   "required": [
     "schema_version",
     "photo_observations",
-    "service_process",
-    "service_evidence_sufficiency",
-    "service_completion",
-    "visual_screening_status",
-    "potential_flags",
-    "evidence_gaps",
     "elder_identity",
-    "service_relevance",
+    "service_assessment",
+    "scene_assessment",
     "photo_authenticity",
-    "scene_relation",
-    "people_summary",
-    "staff_presence",
-    "observable_changes",
-    "rehabilitation_evidence"
-  ],
-  "allOf": [
-    {
-      "if": {"properties": {"visual_screening_status": {"const": "发现疑点，建议人工复核"}}, "required": ["visual_screening_status"]},
-      "then": {"properties": {"potential_flags": {"minItems": 1}}},
-      "else": {"properties": {"potential_flags": {"maxItems": 0}}}
-    },
-    {
-      "if": {"properties": {"visual_screening_status": {"const": "暂未发现明显疑点"}}, "required": ["visual_screening_status"]},
-      "then": {"properties": {"service_evidence_sufficiency": {"properties": {"level": {"const": "有直接服务证据"}}}}}
-    },
-    {
-      "if": {"properties": {"visual_screening_status": {"const": "证据不足"}}, "required": ["visual_screening_status"]},
-      "then": {"properties": {"service_evidence_sufficiency": {"properties": {"level": {"not": {"const": "有直接服务证据"}}}}}}
-    },
-    {
-      "if": {"properties": {"service_process": {"properties": {"level": {"enum": ["可见具体服务操作", "可见部分操作"]}}, "required": ["level"]}}, "required": ["service_process"]},
-      "then": {"properties": {"service_process": {"properties": {"observations": {"minItems": 1}}}}}
-    },
-    {
-      "if": {"properties": {"service_evidence_sufficiency": {"properties": {"level": {"enum": ["有直接服务证据", "有部分服务证据"]}}, "required": ["level"]}}, "required": ["service_evidence_sufficiency"]},
-      "then": {"properties": {"service_evidence_sufficiency": {"properties": {"photo_ids": {"minItems": 1}}}}}
-    },
-    {
-      "if": {"properties": {"service_completion": {"properties": {"level": {"const": "有全程核验依据"}}, "required": ["level"]}}, "required": ["service_completion"]},
-      "then": {"properties": {"service_completion": {"properties": {"photo_ids": {"minItems": 1}}}}}
-    },
-    {
-      "if": {"properties": {"service_relevance": {"properties": {"level": {"enum": ["明显相关", "部分相关", "明显矛盾"]}}, "required": ["level"]}}, "required": ["service_relevance"]},
-      "then": {"properties": {"service_relevance": {"properties": {"photo_ids": {"minItems": 1}}}}}
-    },
-    {
-      "if": {"properties": {"photo_authenticity": {"properties": {"status": {"const": "发现可见篡改迹象"}}, "required": ["status"]}}, "required": ["photo_authenticity"]},
-      "then": {"properties": {"photo_authenticity": {"properties": {"photo_ids": {"minItems": 1}}}}}
-    },
-    {
-      "if": {"properties": {"scene_relation": {"properties": {"level": {"const": "存在明显场景差异"}}, "required": ["level"]}}, "required": ["scene_relation"]},
-      "then": {"properties": {"scene_relation": {"properties": {
-        "visual_anchors": {"minItems": 1}, "evidence": {"minItems": 1}, "photo_ids": {
-          "minItems": 2,
-          "allOf": [
-            {"contains": {"pattern": "^开始第[1-9][0-9]*张$"}},
-            {"contains": {"pattern": "^结束第[1-9][0-9]*张$"}}
-          ]
-        }
-      }}}}
-    }
+    "review_summary"
   ]
 }
