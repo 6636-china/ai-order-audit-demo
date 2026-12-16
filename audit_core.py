@@ -16,7 +16,6 @@ from urllib.error import URLError
 
 HERE = Path(__file__).resolve().parent
 ARCHIVE = Path(os.environ.get('DEMO_ARCHIVE', HERE / 'archive'))
-PROMPT_FILE = HERE / 'prompts' / 'round4_model_v4.txt'  # frozen R2 source
 PROMPT_V7_FILE = HERE / 'prompts' / 'audit_v7_common.txt'
 SERVICE_RULES_V7_FILE = HERE / 'prompts' / 'service_rules_v7.json'
 CONFIG_FILE = Path(os.environ.get('DEMO_CONFIG', HERE / 'config.json'))
@@ -82,29 +81,8 @@ def load_config() -> dict:
     return data
 
 
-def prompt_text() -> str:
-    mtime = PROMPT_FILE.stat().st_mtime
-    if _prompt_cache['mtime'] != mtime:
-        _prompt_cache.update(mtime=mtime, text=PROMPT_FILE.read_text(encoding='utf-8'))
-    return _prompt_cache['text']
-
-
 # 只选择受控规则，原始类别仍作为结构化数据传入。
 PREVIOUS_V4_SHA = '002b75a321b8573f0fce1196a2c5cc1b48529ea43ad242984f16f924237bd5fc'
-_CLEAN = "清洁或助洁：先定位需要清洁的具体对象。手持布或工具接触目标表面且可见擦拭，或同一对象有清晰可比的清洁变化，可支持对应环节。仅站在工具旁、拿着工具摆拍、只见干净房间，均不足以证明清洁操作。"
-_CARE = "托养：核对托养场景、对象在场、照护或集体活动和阶段覆盖。记录哪些阶段可见，单张静态照或首尾时间戳不证明服务时长，不要求特定活动。"
-_OTHER = "其他服务或未明确类别：仅按已提供的项目说明和可见事实判断，不编造必做项目。项目不明时说明核验边界，不套用其他类别。"
-_RULES = {
-    "上门探访": "上门探访：核对前后是否同场景、对象是否在场、可见互动。相同门框或固定参照能对齐，同一门口前后照且老人入镜，至少是部分到访证据，应引用相关图号；若可核对当次探访互动，可支持直接证据。仅有协议且无到访现场或本次联系线索，缺少关键到访证据。不强制进门、交谈、体检或照料，不因身份或时长无法核验否认到访线索。",
-    "清洁卫生服务": _CLEAN, "区补清洁卫生服务": _CLEAN, "助洁服务": _CLEAN, "清洁": _CLEAN,
-    "高层建筑玻璃清洁": "高层玻璃清洁：对象须对应玻璃或窗面，核对可见擦拭或同一玻璃可比的前后变化。只见其他区域清洁、玻璃或工具不足以核对玻璃清洁，不从反光或光线变化推断效果。仅有协议特写和人物留影、没有玻璃清洁线索或独立冲突时，玻璃清洁缺关键服务证据，视觉结论为“证据不足”。",
-    "康复护理": "康复护理：核对具体康复或护理动作、作用对象和使用方式。可见协助老人屈伸训练、辅助移位或具体护理操作，承认所示步骤。仅见器材或单人静态照不证明实施或完成，不能凭设备名称推断项目。",
-    "全日托养": "全日"+_CARE, "日间托养": "日间"+_CARE,
-    "信息采集": "信息采集：核对能否联系到本次采集的询问记录、填写、录入或核对线索。空白表格、旧材料或单独合影不证明本次采集。不要转录个人信息。",
-    "代购": "代购：核对本次订单、对应物品、购买或交付线索及关联。分别说明支持哪一环，只有物品不能推断已交付。",
-    "健康监测": "健康监测：核对测量动作、设备使用状态或能关联本次对象的读数。闲置设备、来源不明的读数不能证明本次测量，不作诊断。",
-}
-
 def prompt_sha(category: str = '') -> str:
     return hashlib.sha256(build_prompt(category).encode('utf-8')).hexdigest()[:16]
 
