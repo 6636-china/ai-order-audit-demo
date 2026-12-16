@@ -102,11 +102,20 @@ def validate(raw,counts,*,aligned=False):
     def unique_refs(label,refs):
         if len(refs)!=len(set(refs)):
             errors.append(label+' 图号不得重复')
+    def unique_items(label,items):
+        if len(items)!=len(set(items)):
+            errors.append(label+' 不得重复')
     def require_refs(label,refs):
         if not refs: errors.append(label+' 缺少有效图号')
     def has_finding(ids):
         target=set(ids)
         return bool(target) and any(target.issubset(set(f['photo_evidence'])) for f in raw['review_summary']['findings'])
+    for item in obs:
+        unique_items('逐图可见事实',item['visible_facts'])
+    scene=raw['scene_assessment']
+    unique_items('场景固定参照',scene['visual_anchors'])
+    unique_items('场景变化描述',scene['comparisons'])
+    unique_items('证据缺口',raw['review_summary']['evidence_gaps'])
     service=raw['service_assessment']
     unique_refs('服务证据',service['photo_ids'])
     unique_refs('全程核验依据',service['completion']['photo_ids'])

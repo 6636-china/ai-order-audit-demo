@@ -36,7 +36,7 @@ dims={'开始':1,'结束':1}
 assert not screening.validate(d,dims,aligned=True)
 assert audit_core.validate_round4(d,dims,aligned=True)==[]
 for change in ['missing','extra','invalid','wrong_photo','bad_stage','issue_without_finding',
-               'bad_enum','duplicate_refs','clear_with_weak_service','missing_recommendation_ref',
+               'bad_enum','duplicate_refs','duplicate_facts','duplicate_gaps','clear_with_weak_service','missing_recommendation_ref',
                'tamper_without_finding']:
     bad=copy.deepcopy(d)
     if change=='missing':del bad['service_assessment']
@@ -47,6 +47,8 @@ for change in ['missing','extra','invalid','wrong_photo','bad_stage','issue_with
     elif change=='issue_without_finding':bad['review_summary']['status']='发现疑点，建议人工复核'
     elif change=='bad_enum':bad['review_summary']['status']='服务完成'
     elif change=='duplicate_refs':bad['service_assessment']['photo_ids']=['开始第1张','开始第1张']
+    elif change=='duplicate_facts':bad['photo_observations'][0]['visible_facts']=['重复事实','重复事实']
+    elif change=='duplicate_gaps':bad['review_summary']['evidence_gaps']=['重复缺口','重复缺口']
     elif change=='clear_with_weak_service':
         bad['review_summary'].update(status='暂未发现明显疑点',evidence_gaps=[],recommendation='',recommendation_reference=None)
     elif change=='missing_recommendation_ref':bad['review_summary']['recommendation_reference']=None
