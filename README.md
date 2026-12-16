@@ -4,9 +4,9 @@
 
 ## 版本来源
 
-- **PR12 工程修复**：当前 `main` 已包含 PR12 的 intake、worker、恢复流程及相关回归测试；`intake.py`、`worker.py`、`screening.py`、`prompts/round4_model_v4.txt` 等与旧仓库 PR12 最新提交核对一致。
+- **PR12 工程基线**：新仓库 `main` 已包含 PR12 的 intake、worker、恢复流程及相关回归测试；`intake.py`、`worker.py`、`prompts/round4_model_v4.txt` 等与旧仓库 PR12 最新提交核对一致。PR13 分支将原 audit.v4 `screening.py` 原样保存在 `screening_v4_legacy.py`，当前 `screening.py` 改为 audit.v7。
 - **Codex 本地运行调整**：`app.py`、`audit_core.py` 等与旧 PR12 分支有额外差异，作为上传时已跑通的基线保留。
-- **PR13 本次整合**：在独立分支上把重复审核字段合并为 `audit.v7`，不覆盖 PR12 的导入、队列、worker 和桥接实现。
+- **PR13 本次整合**：独立分支从上述 `main` 基线派生，把重复审核字段合并为 `audit.v7`，不覆盖 PR12 的导入、队列、worker 和桥接实现。PR12 作为新仓库的基线保留，PR13 以独立 PR 提交审查。
 
 ## 当前提示词与输出契约
 
