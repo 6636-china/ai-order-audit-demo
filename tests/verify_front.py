@@ -49,6 +49,7 @@ assert '.home-review-preview .priority-table thead th { text-align: center; }' i
 assert '.home-review-preview .priority-scroll::-webkit-scrollbar { display: none; }' in html
 assert '.orders-screen #tableWrap table { table-layout: fixed; min-width: 1280px; border-collapse: separate;' in html
 assert '.orders-screen #tableWrap thead th { text-align: center; }' in html
+assert '.orders-screen .filter-heading .toolbar .btn[hidden] { display: none !important; }' in html
 assert 'id="deleteSelect"' in html and 'id="deleteConfirm"' in html
 assert "${deletedMode ? '<th>操作</th>' : ''}" in html
 assert 'colspan="${(batchMode || deleteMode ? 8 : 7) + (deletedMode ? 1 : 0)}"' in html
