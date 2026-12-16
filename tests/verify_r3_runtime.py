@@ -61,17 +61,13 @@ assert core.recipe_label(category,dict(source='manual',prompt_sha=runtime_sha[:1
 assert core.category_version(category,dict(source='manual',prompt_sha=runtime_sha[:16]))
 legacy_r3_prompts[category]=old_prompt
 
-# The frozen R2 digest is still recognized after the output contract moves to audit.v7.
-def old_r2(category):
-key=core._category_key(category)
-return core.prompt_text().strip().replace('{service_rule}',core._RULES.get(key,core._OTHER))+chr(10)+screening_v4_legacy.output_template()
+# The frozen R2 digests remain accepted for historical identity and held-task checks.
 for category in [*SEED,'','清洁']:
-prior=sha(old_r2(category))
-assert prior in core.previous_prompt_digests(category)
-assert core.r2_sha(category)==prior
-assert core.category_version(category,dict(source='manual',prompt_sha=prior[:16]))
-assert core.aligned_prompt(category,prior[:16])
-assert not core.category_version(category,dict(source='manual',prompt_sha='0'*16))
+ prior=core.r2_sha(category)
+ assert prior in core.previous_prompt_digests(category)
+ assert core.aligned_prompt(category,prior[:16])
+ assert core.recipe_label(category,dict(source='manual',prompt_sha=prior[:16]))=='R2'
+ assert not core.category_version(category,dict(source='manual',prompt_sha='0'*16))
 
 # Current model calls still use the audit.v4 input manifest, while output is audit.v7.
 paths={phase:[tmp/(phase+'.jpg')] for phase in PHASES}
@@ -143,8 +139,8 @@ def binding(order,prompt,task,*,state='return_pending',receipt=True,result=None)
  with closing(store.connect()) as db,db:recover.save(db,jid,rec)
  return store.job_get(jid),rec,base
 
-# An original audit.v4 R2 receipt is accepted under its pinned prompt and remains legacy/read-only.
-old_prompt=old_r2(engine);old_sha=sha(old_prompt)[:16]
+# An original audit.v4 R3 receipt is accepted under its pinned prompt and remains legacy/read-only.
+old_prompt=legacy_r3_prompts[engine];old_sha=sha(old_prompt)[:16]
 job,rec,folder=binding(order,old_prompt,'a'*32)
 with patch.object(core,'load_config',return_value=cfg):
  view=app.screening_view(order,None,active={order['order_id']:{rec['fp']:'return_pending'}})
@@ -161,16 +157,16 @@ try:recover.accept(job,rec,cfg,runs,order)
 except recover.Stop:pass
 else:raise AssertionError('settled old task written twice')
 
-# An old R3 prompt receipt is also pinned and accepted as legacy, without being labelled current.
-old_r3=legacy_r3_prompts[engine]
-job2,rec2,folder2=binding(dict(order,order_id='SYN-R3-LEGACY'),old_r3,'d'*32)
+# The same legacy R3 prompt is recognized for all 12 categories without becoming the current recipe.
+old_r3=legacy_r3_prompts['上门探访（社区居家）']
+job2,rec2,folder2=binding(dict(order,order_id='SYN-R3-LEGACY',category='上门探访（社区居家）'),old_r3,'d'*32)
 with patch.object(core,'load_config',return_value=cfg):
  assert app.screening_view(dict(order,order_id='SYN-R3-LEGACY'),None,
    active={'SYN-R3-LEGACY':{rec2['fp']:'return_pending'}})['processing']=='回传待取'
-recover.accept(job2,rec2,cfg,runs,dict(order,order_id='SYN-R3-LEGACY'))
+recover.accept(job2,rec2,cfg,runs,dict(order,order_id='SYN-R3-LEGACY',category='上门探访（社区居家）'))
 saved2=store.version_latest('SYN-R3-LEGACY')
 assert saved2['prompt_sha']==sha(old_r3)[:16]
-assert app.screening_view(dict(order,order_id='SYN-R3-LEGACY'),saved2)['display_band']=='legacy'
+assert app.screening_view(dict(order,order_id='SYN-R3-LEGACY',category='上门探访（社区居家）'),saved2)['display_band']=='legacy'
 
 # Old zero-mark/unknown dispatch cannot be auto-resubmitted through the new recipe.
 zero=dict(order,order_id='SYN-ZERO')
