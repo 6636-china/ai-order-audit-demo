@@ -84,6 +84,10 @@ CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS deleted_orders (
+    order_id TEXT PRIMARY KEY,
+    deleted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 """
 
 
@@ -122,6 +126,44 @@ def init() -> None:
             'WHERE NOT EXISTS (SELECT 1 FROM review_history h WHERE h.order_id=r.order_id '
             'AND h.status=r.status AND h.note=r.note AND h.saved_at=r.updated_at)'
         )
+
+
+def deleted_order_ids() -> set[str]:
+    with closing(connect()) as conn:
+        return {row['order_id'] for row in conn.execute('SELECT order_id FROM deleted_orders')}
+
+
+def deleted_orders_all() -> dict[str, str]:
+    with closing(connect()) as conn:
+        return {row['order_id']: local_time(row['deleted_at'])
+                for row in conn.execute('SELECT order_id,deleted_at FROM deleted_orders')}
+
+
+def soft_delete_order(order_id: str) -> dict | None:
+    """Hide an order without removing its reviews, versions or task history."""
+    if not isinstance(order_id, str) or not order_id:
+        return None
+    with _lock, closing(connect()) as conn, conn:
+        conn.execute('BEGIN IMMEDIATE')
+        if conn.execute('SELECT 1 FROM deleted_orders WHERE order_id=?', (order_id,)).fetchone():
+            return None
+        conn.execute('INSERT INTO deleted_orders(order_id) VALUES (?)', (order_id,))
+        cancelled = conn.execute(
+            "UPDATE jobs SET state='cancelled',message='订单移入回收站，任务未开始已取消',"
+            "finished_at=CURRENT_TIMESTAMP WHERE order_id=? AND state='queued' "
+            'AND started_at IS NULL AND version_no IS NULL', (order_id,)
+        ).rowcount
+        row = conn.execute('SELECT deleted_at FROM deleted_orders WHERE order_id=?', (order_id,)).fetchone()
+        return {'order_id': order_id, 'deleted_at': local_time(row['deleted_at']), 'cancelled_jobs': cancelled}
+
+
+def restore_deleted_order(order_id: str) -> bool:
+    if not isinstance(order_id, str) or not order_id:
+        return False
+    with _lock, closing(connect()) as conn, conn:
+        conn.execute('BEGIN IMMEDIATE')
+        cur = conn.execute('DELETE FROM deleted_orders WHERE order_id=?', (order_id,))
+        return cur.rowcount == 1
 
 
 # ---------- 人工复核 ----------
@@ -424,6 +466,8 @@ def job_enqueue(order_id: str, fingerprint: str, reason: str, *, state: str = 'q
                 expected_cursor: tuple | None = None, review_batch_id=None, material_id=None) -> int | None:
     with _lock, closing(connect()) as conn, conn:
         conn.execute('BEGIN IMMEDIATE')
+        if conn.execute('SELECT 1 FROM deleted_orders WHERE order_id=?', (order_id,)).fetchone():
+            return None
         if conn.execute(
                 "SELECT 1 FROM jobs WHERE order_id=? AND state IN ('dispatch_unknown','return_pending') LIMIT 1",
                 (order_id,)).fetchone():
@@ -741,6 +785,27 @@ def job_get(job_id: int) -> dict | None:
     with closing(connect()) as conn:
         row = conn.execute('SELECT * FROM jobs WHERE id=?', (job_id,)).fetchone()
         return _job_row(row) if row else None
+
+
+def job_cancel_queued(job_id: int) -> dict | None:
+    """Cancel only a queued job that the worker has not claimed yet; retain its row."""
+    try:
+        job_id = int(job_id)
+    except (TypeError, ValueError):
+        return None
+    with _lock, closing(connect()) as conn, conn:
+        conn.execute('BEGIN IMMEDIATE')
+        row = conn.execute('SELECT * FROM jobs WHERE id=?', (job_id,)).fetchone()
+        if (not row or row['state'] != 'queued' or row['started_at'] is not None
+                or row['version_no'] is not None):
+            return None
+        conn.execute(
+            "UPDATE jobs SET state='cancelled',message='人工取消：任务尚未开始',finished_at=CURRENT_TIMESTAMP "
+            "WHERE id=? AND state='queued' AND started_at IS NULL AND version_no IS NULL",
+            (job_id,),
+        )
+        saved = conn.execute('SELECT * FROM jobs WHERE id=?', (job_id,)).fetchone()
+        return _job_row(saved)
 
 
 def jobs_list(limit: int = 50, order_id: str | None = None, *, active_only=False, completed=None) -> list[dict]:

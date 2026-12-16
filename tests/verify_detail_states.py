@@ -32,7 +32,7 @@ if(good!==21||bad!==54)throw Error('coverage '+good+'/'+bad);
 """
 subprocess.run(['node','-'],input=(js+matrix).encode(),check=True)
 assert 'AI 服务证据' not in html and 'homeEvidenceTitle' not in html
-assert '场景与前后变化' in html and '服务证据' in html
+assert '场景关联' in html and '场景与前后变化' not in html and '服务证据' in html
 # The current audit.v7 renderer must use the consolidated fields and labels.
 # Historical audit.v4 rendering is intentionally read-only and keeps its original fields.
 legacy_start = html.index('function legacyAiSection(')

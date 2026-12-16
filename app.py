@@ -32,6 +32,7 @@ HERE = Path(__file__).resolve().parent
 ALLOWED = {'审核通过', '确认存在异常', '需要补充材料', '其他问题'}
 
 _orders: dict[str, dict] = {}
+_all_orders: dict[str, dict] = {}
 _orders_lock = threading.RLock()
 _worker: AuditWorker | None = None
 
@@ -41,19 +42,36 @@ def current_orders() -> dict[str, dict]:
         return _orders
 
 
-def refresh_orders() -> dict[str, dict]:
-    global _orders
+def load_order_source() -> dict[str, dict]:
+    global _all_orders
     try:
         data = app.state.samples if offline_demo() else batch_flow.load_orders()
     except FileNotFoundError:
         raise
     except Exception:
-        if _orders and batch_flow.ROOT is None:  # 订单表可能正被占用写入，沿用上一份快照
-            return _orders
+        if _all_orders and batch_flow.ROOT is None:  # 订单表可能正被占用写入，沿用上一份快照
+            return _all_orders
         raise
     with _orders_lock:
-        _orders = data
+        _all_orders = data
     return data
+
+
+def refresh_orders() -> dict[str, dict]:
+    global _orders
+    data = load_order_source()
+    deleted = store.deleted_order_ids()
+    active = {order_id: order for order_id, order in data.items() if order_id not in deleted}
+    with _orders_lock:
+        _orders = active
+    return active
+
+
+def refresh_deleted_orders() -> dict[str, dict]:
+    data = load_order_source()
+    deleted = store.deleted_orders_all()
+    return {order_id: dict(order, deleted_at=deleted[order_id])
+            for order_id, order in data.items() if order_id in deleted}
 
 
 def migrate_fingerprints() -> None:
@@ -261,6 +279,46 @@ def list_orders():
             item['selection_token'] = ''
         rows.append(item)
     return rows
+
+
+@app.get('/api/orders/deleted')
+def list_deleted_orders():
+    orders = refresh_deleted_orders()
+    latest = store.latest_versions()
+    success = store.latest_success_versions()
+    active = store.active_for_screening()
+    rows = []
+    for order_id, order in sorted(orders.items()):
+        review, _, _ = current_review(order, latest.get(order_id))
+        item = summary(order, latest.get(order_id), review, success.get(order_id), active)
+        item['has_historical_review'] = bool(store.review_get(order_id) and not review)
+        item['deleted_at'] = order['deleted_at']
+        item['selection_token'] = ''
+        rows.append(item)
+    return rows
+
+
+@app.post('/api/orders/{order_id}/soft-delete')
+def soft_delete_order(order_id: str):
+    if order_id not in refresh_orders():
+        if order_id in refresh_deleted_orders():
+            raise HTTPException(409, '订单已在回收站')
+        raise HTTPException(404, '订单不存在')
+    result = store.soft_delete_order(order_id)
+    if not result:
+        raise HTTPException(409, '订单状态已变化，请刷新后重试')
+    refresh_orders()
+    return {'deleted': True, **result}
+
+
+@app.post('/api/orders/{order_id}/restore')
+def restore_deleted_order(order_id: str):
+    if order_id not in refresh_deleted_orders():
+        raise HTTPException(404, '回收站中没有这个订单')
+    if not store.restore_deleted_order(order_id):
+        raise HTTPException(409, '订单状态已变化，请刷新后重试')
+    refresh_orders()
+    return {'restored': True, 'order_id': order_id}
 
 
 def _overview():
@@ -651,6 +709,17 @@ def stop_selected(review_batch_id: str):
 @app.get('/api/jobs')
 def jobs(limit: int = 50, order_id: str | None = None, active_only: bool = False, completed: str | None = None):
     return store.jobs_list(min(max(limit, 1), 200), order_id, active_only=active_only, completed=completed)
+
+
+@app.post('/api/jobs/{job_id}/cancel')
+def cancel_queued_job(job_id: int):
+    item = store.job_cancel_queued(job_id)
+    if not item:
+        existing = store.job_get(job_id)
+        if not existing:
+            raise HTTPException(404, '任务不存在')
+        raise HTTPException(409, '任务已开始或状态已变化，只能取消尚未开始的排队任务')
+    return {'cancelled': True, 'job_id': item['id'], 'order_id': item['order_id'], 'state': item['state']}
 
 
 class QueuePauseInput(BaseModel):

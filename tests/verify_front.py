@@ -27,6 +27,35 @@ assert "? '未分类' : raw.trim()" in html
 assert "version_no: detail.current_version_no" in html
 assert "function legacyAiSection(" in html and "function aiSection(ai)" in html
 assert "service_status" not in html and "homeEvidenceTitle" not in html
+home_markup=html[html.index('async function renderHome()'):html.index('// Display grouping only')]
+home_start=home_markup.index('<div class="home-bottom">')
+analysis_start=home_markup.index('<section id="homeAnalysis" class="home-analysis"')
+priority_start=home_markup.index('id="homeReviewPreview"')
+analysis_close=home_markup.index('</section>',analysis_start)
+visual_close=home_markup.index('</section>',analysis_close+len('</section>'))
+visual_start=home_markup.index('<section class="card" aria-labelledby="homeVisualTitle">')
+assert home_start < visual_start < analysis_start < analysis_close < visual_close < priority_start
+assert home_markup.count('id="homeAnalysis"')==1
+assert 'AI 全部订单分析' in home_markup[analysis_start:analysis_close]
+assert 'grid-template-columns: 112px 128px minmax(0, 1fr)' in html
+assert 'white-space: nowrap; }' in html[html.index('.analysis-status-label'):html.index('.analysis-status-detail')]
+assert '.home-screen { height: calc(100dvh - 34px); min-height: 0; }' in html
+assert 'category-grid { flex: 1 1 0; min-height: 0; overflow: auto;' in html
+assert 'home-review-preview h3 { margin: 0 0 8px; font-size: 20px;' in html
+assert 'home-review-preview:not([hidden]) { display: flex; flex: 1 1 0;' in html
+assert 'class="priority-table"' in html and '<thead><tr><th>订单编号</th>' in html
+assert '.home-review-preview .priority-table th, .home-review-preview .priority-table td { padding: 8px 10px; border: 0;' in html
+assert '.home-review-preview .priority-table thead th { text-align: center; }' in html
+assert '.home-review-preview .priority-scroll::-webkit-scrollbar { display: none; }' in html
+assert '.orders-screen #tableWrap table { table-layout: fixed; min-width: 1280px; border-collapse: separate;' in html
+assert '.orders-screen #tableWrap thead th { text-align: center; }' in html
+assert 'id="deleteSelect"' in html and 'id="deleteConfirm"' in html
+assert "${deletedMode ? '<th>操作</th>' : ''}" in html
+assert 'colspan="${(batchMode || deleteMode ? 8 : 7) + (deletedMode ? 1 : 0)}"' in html
+assert '确认将选中的 ${ids.length} 笔订单移入回收站' in html
+assert 'button[data-order-restore]' in html and "'/api/orders/' + encodeURIComponent(id) + '/soft-delete'" in html
+assert "data-cancel-job=\"${j.id}\"" in html
+assert 'border-left: 1px solid #dce3ec' not in html
 js=html[html.index('const HOME_RESULT_LABELS'):html.index('function summaryBadges')]
 js+="""
 const esc=String,auditBadge=String;

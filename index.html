@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>养老审单 · R3</title>
+<title>AI 养老审单</title>
 <style>
   :root {
     --bg: #f4f6fa; --card: #fff; --line: #e3e8f0; --text: #16202e; --muted: #6b7789;
@@ -89,7 +89,7 @@
     .home-bottom > .card, .home-insight-stack > .card { display: flex; flex-direction: column; }
     .home-bottom > .card { container-type: inline-size; }
     .home-bottom > .card .category-grid { flex: 1; align-content: space-evenly; }
-    .home-insight-stack { grid-template-rows: auto auto; align-content: stretch; }
+    .home-insight-stack { grid-template-rows: minmax(0, 1fr); align-content: stretch; }
     .home-insight-stack #visualSummary {
       display: flex; flex-direction: column; justify-content: flex-start;
     }
@@ -97,11 +97,11 @@
   }
   .home-bottom .section-title { align-items: center; flex-wrap: wrap; column-gap: 12px; row-gap: 4px; line-height: 1.25; }
   .home-caption { margin: 9px 0 0; line-height: 1.45; }
-  .home-analysis { flex: 1; margin-top: 10px; padding: 11px 14px; background: #f5f9fd; border-radius: 9px; }
+  .home-analysis { flex: 1 1 auto; min-height: 108px; display: flex; flex-direction: column; justify-content: flex-start; gap: 7px; margin-top: 10px; padding: 14px 16px; background: #f5f9fd; border-radius: 9px; }
   .home-analysis[hidden] { display: none; }
-  .home-analysis header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 5px 12px; margin-bottom: 5px; }
-  .home-analysis h3 { margin: 0; font-size: 15px; line-height: 1.4; }
-  .home-analysis p { margin: 0; color: #374b63; font-size: 14px; line-height: 1.65; white-space: normal; overflow-wrap: anywhere; }
+  .home-analysis header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 5px 12px; margin-bottom: 0; }
+  .home-analysis h3 { margin: 0; font-size: 17px; line-height: 1.4; }
+  .home-analysis p { margin: 0; color: #374b63; font-size: 15px; line-height: 1.7; white-space: normal; overflow-wrap: anywhere; }
   .home-analysis-meta { color: var(--muted); font-size: 12px; }
 
   .category-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; margin-top: 9px; }
@@ -144,21 +144,25 @@
     .home-bottom .category-item span { display: block; }
   }
   .home-review-preview { margin-top: 12px; }
-  .home-review-preview h3 { margin: 0 0 3px; font-size: 14px; color: var(--text); }
-  .home-review-preview a, .home-review-preview .priority-head { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, .9fr) minmax(0, 1fr); align-items: start; gap: 8px; padding: 5px 0; font-size: 14px; }
-  .home-review-preview a { color: var(--brand); text-decoration: none; }
-  .home-review-preview .priority-head { color: var(--muted); border-bottom: 1px solid var(--line); font-weight: 600; }
-  .home-review-preview .priority-label { display: none; }
-  .home-review-preview a:hover, .home-review-preview a:focus-visible { text-decoration: underline; }
-  .home-review-preview a span { min-width: 0; overflow-wrap: anywhere; }
-  .home-review-preview a > span:not(:first-child) { color: #475569; }
+  .home-review-preview h3 { margin: 0 0 8px; font-size: 20px; line-height: 1.27; font-weight: 750; color: var(--text); }
+  .home-review-preview .priority-scroll { max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; scrollbar-width: none; }
+  .home-review-preview .priority-scroll::-webkit-scrollbar { display: none; }
+  .home-review-preview .priority-table { width: 100%; min-width: 780px; table-layout: fixed; border-collapse: collapse; background: var(--card); }
+  .home-review-preview .priority-table th, .home-review-preview .priority-table td { padding: 8px 10px; border: 0; vertical-align: middle; }
+  .home-review-preview .priority-table th { position: sticky; top: 0; z-index: 1; background: #f7f9fc; color: var(--muted); font-size: 13px; font-weight: 650; text-align: center; }
+  .home-review-preview .priority-table thead th { text-align: center; }
+  .home-review-preview .priority-table thead th { border-bottom: 1px solid #d3dce8; }
+  .home-review-preview .priority-table thead { border-bottom: 1px solid #d3dce8; }
+  .home-review-preview .priority-table td { font-size: 14px; }
+  .home-review-preview .priority-table tbody tr + tr { border-top: 1px solid #e1e7ef; }
+  .home-review-preview .priority-table td:nth-child(1), .home-review-preview .priority-table td:nth-child(2) { text-align: left; }
+  .home-review-preview .priority-table td:nth-child(3), .home-review-preview .priority-table td:nth-child(4) { text-align: center; }
+  .home-review-preview .priority-table tbody tr:nth-child(even) { background: #fafbfd; }
+  .home-review-preview .priority-table tbody tr:hover { background: #f0f6ff; }
+  .home-review-preview .priority-link { display: block; min-width: 0; overflow: hidden; color: inherit; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+  .home-review-preview .priority-link:hover, .home-review-preview .priority-link:focus-visible { color: var(--brand); text-decoration: underline; }
+  .home-review-preview .priority-table .empty { padding: 10px; text-align: center; }
   .home-review-preview[hidden] { display: none; }
-  @media (max-width: 780px) {
-    .home-review-preview .priority-head { display: none; }
-    .home-review-preview a { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
-    .home-review-preview .priority-label { display: inline; color: var(--muted); }
-  }
-  @media (max-width: 430px) { .home-review-preview a { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
   .detail-ai-panel .version-bar { gap: 10px; padding: 10px 14px; }
   .detail-ai-panel .analysis-summary { gap: 7px; padding: 10px 11px; margin: 8px 0; }
   /* A standard desktop dashboard uses the current viewport, not a page-long scroll. */
@@ -172,18 +176,18 @@
     .home-screen .home-bottom { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); margin-top: 10px; }
     .home-screen .home-bottom > .card, .home-screen .home-insight-stack,
     .home-screen .home-insight-stack > .card { min-height: 0; }
-    .home-screen .home-insight-stack { grid-template-rows: minmax(0, 1fr) clamp(144px, 18dvh, 174px); }
+    .home-screen .home-insight-stack { grid-template-rows: minmax(0, 1fr); }
     .home-screen .home-insight-stack > .card:first-child { padding-block: 11px; }
     .home-screen .home-insight-stack #visualSummary { gap: 6px; margin-top: 8px; }
     .home-screen .home-insight-stack .visual-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); min-height: 64px; }
     .home-screen .home-insight-stack .visual-tile { min-height: 64px; }
     .home-screen .home-insight-stack .visual-tile span { white-space: normal; }
-    .home-screen .home-insight-stack .home-analysis, .home-screen .home-insight-stack #visualSummary { flex-shrink: 0; }
+    .home-screen .home-insight-stack #visualSummary { flex-shrink: 0; }
     .home-screen .home-insight-stack .home-caption { margin-top: 6px; }
     .home-screen .home-bottom > .card { contain: size; overflow: auto; overscroll-behavior: contain; }
     .home-screen .home-insight-stack > .card { overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
     .home-screen .home-review-preview:not([hidden]) { display: flex; flex-direction: column; flex: 0 0 clamp(136px, 18dvh, 196px); min-height: 0; margin-top: 10px; }
-    .home-screen .priority-scroll { flex: 1 1 0; scrollbar-gutter: stable; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+    .home-screen .priority-scroll { flex: 0 1 auto; scrollbar-gutter: stable; min-height: 0; overflow: auto; overscroll-behavior: contain; }
     .home-screen .priority-scroll .priority-head { position: sticky; top: 0; z-index: 1; background: var(--card); }
   }
   .bar-row { display: grid; grid-template-columns: 190px 1fr 52px; gap: 12px; align-items: center; margin-bottom: 9px; font-size: 14px; }
@@ -207,9 +211,12 @@
   .orders-screen .filter-heading .toolbar { flex-wrap: wrap; justify-content: end; }
   .orders-screen #tableWrap { flex: 1 1 auto; min-height: 0; min-width: 0; margin-top: 9px; overscroll-behavior: contain; }
   .orders-screen #tableWrap { scrollbar-gutter: stable; }
-  .orders-screen #tableWrap table { table-layout: fixed; min-width: 1060px; border-collapse: separate; border-spacing: 0; }
-  .orders-screen[data-batch-mode="1"] #tableWrap table { min-width: 1104px; }
+  .orders-screen #tableWrap table { table-layout: fixed; min-width: 1280px; border-collapse: separate; border-spacing: 0; }
+  .orders-screen[data-batch-mode="1"] #tableWrap table { min-width: 1324px; }
+  .orders-screen #tableWrap thead th, .orders-screen #tableWrap tbody td { padding-inline: 10px; }
+  .orders-screen #tableWrap tbody td { border-bottom-color: #e1e7ef; }
   .orders-screen #tableWrap tbody td { overflow-wrap: anywhere; }
+  .orders-screen #tableWrap tbody tr:nth-child(even) { background: #fafbfd; }
   .orders-screen #tableWrap td.order-id, .orders-screen #tableWrap td.order-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .orders-screen #tableWrap td.order-time, .orders-screen #tableWrap td.order-age { white-space: nowrap; }
   .orders-screen #tableWrap .badge { max-width: 100%; white-space: normal; }
@@ -226,7 +233,7 @@
   }
   table { width: 100%; border-collapse: collapse; background: #fff; }
   thead th { text-align: left; font-size: 13px; color: var(--muted); font-weight: 600; padding: 11px 12px; border-bottom: 1px solid var(--line); background: #fafbfd; white-space: nowrap; }
-  #tableWrap thead th { text-align: center; }
+  .orders-screen #tableWrap thead th { text-align: center; }
   #tableWrap tbody td.list-center { text-align: center; }
   tbody td { padding: 12px; border-bottom: 1px solid #eef2f7; vertical-align: top; }
   #tableWrap tbody td, #tableWrap tbody .rowCheck { vertical-align: middle; }
@@ -263,9 +270,9 @@
   .analysis-recommendation { color: #334155; font-size: 14px; line-height: 1.55; }
   .analysis-report { display: flex; flex-direction: column; gap: 10px; }
   .analysis-status-list { border-top: 1px solid var(--line); }
-  .analysis-status-row { display: grid; grid-template-columns: 82px 128px minmax(0, 1fr); align-items: start; column-gap: 14px; padding: 8px 2px; border-bottom: 1px solid #eef2f7; }
+  .analysis-status-row { display: grid; grid-template-columns: 112px 128px minmax(0, 1fr); align-items: start; column-gap: 14px; padding: 8px 2px; border-bottom: 1px solid #eef2f7; }
   .analysis-status-row > .badge { display: inline-flex; width: 128px; min-width: 128px; justify-content: center; text-align: center; white-space: nowrap; }
-  .analysis-status-label { color: var(--muted); font-size: 13px; font-weight: 600; }
+  .analysis-status-label { color: var(--muted); font-size: 13px; font-weight: 600; white-space: nowrap; }
   .analysis-status-detail { min-width: 0; color: #475569; font-size: 13px; line-height: 1.5; }
   .analysis-toggle-line { font-size: 14px; display: grid; grid-template-columns: minmax(0, 1fr) 16px; align-items: start; gap: 8px; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
   .analysis-triangle { justify-self: end; color: #718096; font-size: 15px; font-weight: 700; line-height: 1.2; }
@@ -445,7 +452,7 @@
     .photo-viewer { height: 60vh; min-height: 340px; }
     .ai-panel-content { max-height: 60vh; }
     .ai-grid, .photos, .cards2, .review-options { grid-template-columns: 1fr; }
-    .analysis-status-row { grid-template-columns: 78px max-content minmax(0, 1fr); }
+    .analysis-status-row { grid-template-columns: 112px 128px minmax(0, 1fr); }
     .bar-row { grid-template-columns: 120px 1fr 44px; }
     .order-title { align-items: flex-start; }
     .filter-field, .filter-field input, .filter-field select { width: 100%; min-width: 0; }
@@ -523,20 +530,24 @@
   #app[aria-busy="true"]:not(:has(> .empty))::before { content: "加载中…"; position:absolute; inset:40% 0 auto; text-align:center; color:var(--muted); }
   .switch:has(#autoSwitch:disabled) { visibility:hidden; }
   .switch:has(#autoSwitch:disabled) .track, .switch:has(#autoSwitch:disabled) .track::after { transition:none; }
-  /* 首页按内容分配高度，避免卡片内部滚动遮住文字。 */
-  @media (min-width: 1121px) and (min-height: 650px) and (orientation: landscape) {
-    .home-screen { height: auto; min-height: calc(100dvh - 34px); }
-    .home-screen .home-head { max-height: none; overflow: visible; }
-    .home-screen .home-bottom { flex: 0 0 auto; grid-template-rows: auto; }
-    .home-screen .home-bottom > .card { contain: none; overflow: visible; }
-    .home-screen .home-bottom > .card .category-grid { flex: 0 0 auto; align-content: start; gap: 7px 18px; }
-    .home-screen .home-insight-stack { grid-template-rows: auto auto; align-content: start; }
-    .home-screen .home-insight-stack > .card { overflow: visible; }
-    .home-screen .home-insight-stack .home-analysis { flex: 0 0 auto; }
+  /* 首页固定视口高度，列表在卡片内滚动，避免页面级滚动。 */
+  @media (min-width: 781px) and (orientation: landscape) {
+    main:has(> .home-screen) { padding-bottom: 16px; }
+    .home-screen { height: calc(100dvh - 34px); min-height: 0; }
+    .home-screen .home-head { flex: 0 0 auto; max-height: 37dvh; overflow: auto; }
+    .home-screen .home-bottom { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); margin-top: 10px; }
+    .home-screen .home-bottom > .card { display: flex; flex-direction: column; min-height: 0; contain: size; overflow: hidden; }
+    .home-screen .home-bottom > .card .category-grid { flex: 1 1 0; min-height: 0; overflow: auto; align-content: start; gap: 7px 18px; }
+    .home-screen .home-insight-stack { min-height: 0; grid-template-rows: minmax(0, 1fr); align-content: stretch; }
+    .home-screen .home-insight-stack > .card { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+    .home-screen .home-insight-stack .home-analysis { flex: 1 1 auto; min-height: 108px; }
     .home-screen #visualSummary .visual-vacant { min-height: 30px; }
-    .home-screen .home-review-preview:not([hidden]) { flex: 1 0 auto; }
+    .home-screen .home-review-preview:not([hidden]) { display: flex; flex: 1 1 0; flex-direction: column; min-height: 120px; max-height: none; overflow: hidden; margin-top: 10px; }
+    .home-screen .priority-scroll { flex: 1 1 0; max-height: none; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+    @media (max-width: 1120px) {
+      .home-screen .home-bottom { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+    }
   }
-  .edition { background: #d3f5ec; color: #095e58; border-radius: 6px; font-size: 12px; padding: 3px 7px; vertical-align: middle; }
   .demo-label { display:none; }
   .offline-demo .demo-label { display:block; font-size:13px; color:#b6e9e3; padding:6px 10px 12px; }
   .offline-demo .brand { padding-bottom:0; }
@@ -555,7 +566,7 @@
 <body>
 <div class="app-shell">
   <aside class="sidebar">
-    <div class="brand">养老审单 <span class="edition">R3</span></div>
+    <div class="brand">AI 养老审单</div>
     <div class="demo-label">离线演示 · 合成数据</div>
     <nav class="sidebar-nav">
       <a href="#/" data-nav="home"><span class="nav-icon">⌂</span><span>首页</span></a>
@@ -953,11 +964,11 @@ function homePriorityPreview(rows) {
   ].map(([band, label]) => {
     const picks = [...take.get(band).values()].sort((a,b) => String(b.version_at || '').localeCompare(String(a.version_at || '')));
     return picks.map(row =>
-      `<a href="#/order/${encodeURIComponent(row.order_id)}"><span class="mono">${esc(row.order_id)}</span><span>${esc(categoryGroup(row.category))}</span><span>${fmtTime(row.start_time)}</span><span><span class="badge ${ORDER_AI_COLOR[band]}">${label}</span></span></a>`
+      `<tr><td><a class="priority-link mono" href="#/order/${encodeURIComponent(row.order_id)}">${esc(row.order_id)}</a></td><td><a class="priority-link" href="#/order/${encodeURIComponent(row.order_id)}">${esc(categoryGroup(row.category))}</a></td><td><a class="priority-link mono" href="#/order/${encodeURIComponent(row.order_id)}">${fmtTime(row.start_time)}</a></td><td><a class="priority-link" href="#/order/${encodeURIComponent(row.order_id)}"><span class="badge ${ORDER_AI_COLOR[band]}">${label}</span></a></td></tr>`
     ).join('');
   }).join('');
-  return '<h3>优先复核</h3><div class="priority-scroll" role="region" aria-label="待复核订单" tabindex="0"><div class="priority-head"><span>订单编号</span><span>服务类别</span><span>服务时间</span><span>复核原因</span></div>' +
-    (groups || '<div class="empty" style="padding:6px">暂无优先复核订单</div>') + '</div>';
+  return '<h3>优先复核</h3><div class="priority-scroll" role="region" aria-label="待复核订单" tabindex="0"><table class="priority-table"><colgroup><col style="width:25%"><col style="width:20%"><col style="width:25%"><col style="width:30%"></colgroup><thead><tr><th>订单编号</th><th>服务类别</th><th>服务时间</th><th>复核原因</th></tr></thead><tbody>' +
+    (groups || '<tr><td class="empty" colspan="4">暂无优先复核订单</td></tr>') + '</tbody></table></div>';
 }
 
 // Read the two endpoints together. Never publish new counters with old charts.
@@ -1031,14 +1042,15 @@ function captureOrderListView(screen, route) {
 async function renderList(initialReview = '') {
   setNav('orders');
   const listRoute = location.hash;
+  const deletedMode = listRoute === '#/orders/deleted';
   const ticket = ++homeListRenderSerial;
 
   let intakeVersion = statsCache?.intake?.revision;
-  let orders = await getOrders(true);
+  let orders = deletedMode ? await api('/api/orders/deleted') : await getOrders(true);
   if (location.hash !== listRoute || ticket !== homeListRenderSerial) return;
   const priorView = captureOrderListView(app.querySelector('.orders-screen'), listRoute);
   if (priorView.busy) return;
-  let selected = new Set(priorView.selected);
+  let selected = new Set(deletedMode ? [] : priorView.selected);
   // Keep available choices independent from the number of matches in this snapshot.
   const keys = ['fCategory','fState','fAi','fReview','fSearch'];
   const old = document.getElementById('fCategory');
@@ -1058,9 +1070,14 @@ async function renderList(initialReview = '') {
 
   app.innerHTML = `
     <div class="orders-screen">
-    <div class="order-title"><div><h1>订单处理</h1><div class="sub" id="intakeHint" role="status">筛选订单后进入详情，查看基础信息与 AI 分析</div></div><span class="sub" id="countHint"></span></div>
+    <div class="order-title"><div><h1>${deletedMode ? '订单回收站' : '订单处理'}</h1><div class="sub" id="intakeHint" role="status">${deletedMode ? '审核历史保留；可恢复订单回到当前列表' : '筛选订单后进入详情，查看基础信息与 AI 分析'}</div></div><span class="sub" id="countHint"></span></div>
     <div class="card order-filter-card">
-      <div class="filter-heading"><b>筛选</b><div class="toolbar"><button class="btn primary small" id="batchAudit">批量重审</button><button class="btn small" id="batchCancel" style="display:none">取消</button><button class="btn small" id="resetFilters">重置筛选</button></div></div>
+      <div class="filter-heading"><b>筛选</b><div class="toolbar"><a class="btn small" href="${deletedMode ? '#/orders' : '#/orders/deleted'}">${deletedMode ? '返回订单处理' : '订单回收站'}</a>
+        <button class="btn primary small" id="batchAudit" ${deletedMode ? 'hidden' : ''}>批量重审</button>
+        <button class="btn small" id="deleteSelect" ${deletedMode ? 'hidden' : ''}>选择删除</button>
+        <button class="btn danger small" id="deleteConfirm" hidden>移入回收站（0）</button>
+        <button class="btn small" id="batchCancel" style="display:none">取消</button>
+        <button class="btn small" id="resetFilters">重置筛选</button></div></div>
       <div class="filters">
         <label class="filter-field"><span>关键词</span><input id="fSearch" placeholder="订单编号或老人姓名"></label>
         <label class="filter-field"><span>服务类别</span><select id="fCategory"><option value="">全部类别</option>${categories.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select></label>
@@ -1078,7 +1095,10 @@ async function renderList(initialReview = '') {
   for (const [id,value] of Object.entries(prior)) document.getElementById(id).value = value;
   const batchBtn = document.getElementById('batchAudit');
   const cancelBatch = document.getElementById('batchCancel');
-  let batchMode = priorView.batchMode, batchBusy = false;
+  const deleteSelectBtn = document.getElementById('deleteSelect');
+  const deleteConfirmBtn = document.getElementById('deleteConfirm');
+  let batchMode = !deletedMode && priorView.batchMode, batchBusy = false;
+  let deleteMode = false;
   const selectable = o => o.selection_token && o.photos_ready && !o.category_conflict &&
     !['等待材料','排队中','执行中','远端状态待核','回传待取'].includes(o.audit_state);
   const draw = (resetScroll = false, heldScroll = null) => {
@@ -1098,29 +1118,28 @@ async function renderList(initialReview = '') {
     const wrap = document.getElementById('tableWrap');
     const offset = heldScroll || {top: wrap.scrollTop, left: wrap.scrollLeft};
     wrap.innerHTML = `<table><colgroup>
-      ${batchMode ? '<col style="width:44px">' : ''}
-      <col style="width:288px"><col style="width:118px"><col style="width:62px"><col>
-      <col style="width:192px"><col style="width:158px"><col style="width:132px">
+      ${deletedMode ? '<col style="width:20%"><col style="width:11%"><col style="width:5%"><col style="width:10%"><col style="width:15%"><col style="width:14%"><col style="width:10%"><col style="width:13%">' : (batchMode || deleteMode) ? '<col style="width:44px"><col style="width:21%"><col style="width:11%"><col style="width:6%"><col style="width:10%"><col style="width:16%"><col style="width:16%"><col style="width:14%">' : '<col style="width:22%"><col style="width:12%"><col style="width:6%"><col style="width:10%"><col style="width:16%"><col style="width:16%"><col style="width:14%">'}
       </colgroup><thead><tr>
-      ${batchMode ? `<th><input type="checkbox" id="checkAll" title="全选当前结果"></th>` : ''}
-      <th>订单编号</th><th>姓名</th><th>年龄</th><th>服务类别</th><th>服务时间</th><th>AI 审核结果</th><th>人工复核</th></tr></thead><tbody>
+      ${(batchMode || deleteMode) ? `<th><input type="checkbox" id="checkAll" title="全选当前结果"></th>` : ''}
+      <th>订单编号</th><th>姓名</th><th>年龄</th><th>服务类别</th><th>服务时间</th><th>AI 审核结果</th><th>人工复核</th>${deletedMode ? '<th>操作</th>' : ''}</tr></thead><tbody>
       ${rows.length ? rows.map(o => `<tr data-id="${esc(o.order_id)}" class="${selected.has(o.order_id) ? 'selected' : ''}">
-        ${batchMode ? `<td><input type="checkbox" class="rowCheck" ${selectable(o) ? '' : 'disabled title="材料未就绪、已有任务或请刷新页面"'} data-id="${esc(o.order_id)}" ${selected.has(o.order_id) ? 'checked' : ''}></td>` : ''}
+        ${(batchMode || deleteMode) ? `<td><input type="checkbox" class="rowCheck" ${batchMode && !selectable(o) ? 'disabled title="材料未就绪、已有任务或请刷新页面"' : ''} data-id="${esc(o.order_id)}" ${selected.has(o.order_id) ? 'checked' : ''}></td>` : ''}
         <td class="mono order-id" title="${esc(o.order_id)}">${esc(o.order_id)}</td>
         <td class="list-center order-name" title="${esc(o.elder_name)}">${esc(o.elder_name)}</td>
         <td class="list-center order-age">${o.elder_age ? esc(o.elder_age) + '岁' : ''}</td>
         <td class="list-center">${esc(categoryGroup(o.category))}</td>
         <td class="mono list-center order-time">${fmtTime(o.start_time)}</td>
         <td class="list-center">${orderAuditBadge(o)}${o.prior_success_no ? `<br><span class="sub">此前成功：第${esc(o.prior_success_no)}次</span>` : ''}</td>
-        <td class="list-center">${o.review ? reviewBadge(o.review.status) : (o.has_historical_review ? '<span class="badge warn" title="历史人工复核不适用于当前材料">旧复核记录</span>' : '<span class="badge">未复核</span>')}</td></tr>`).join('') :
-        `<tr><td class="empty" colspan="${batchMode ? 8 : 7}">没有符合条件的订单</td></tr>`}
+        <td class="list-center">${o.review ? reviewBadge(o.review.status) : (o.has_historical_review ? '<span class="badge warn" title="历史人工复核不适用于当前材料">旧复核记录</span>' : '<span class="badge">未复核</span>')}</td>
+        ${deletedMode ? `<td class="list-center"><button type="button" class="btn small" data-order-restore="${esc(o.order_id)}">恢复</button></td>` : ''}</tr>`).join('') :
+        `<tr><td class="empty" colspan="${(batchMode || deleteMode ? 8 : 7) + (deletedMode ? 1 : 0)}">没有符合条件的订单</td></tr>`}
       </tbody></table>`;
     wrap.scrollTop = resetScroll ? 0 : offset.top;
     wrap.scrollLeft = offset.left;
 
     wrap.querySelectorAll('tr[data-id]').forEach(tr => {
-      if (!batchMode) {
-        tr.onclick = ev => { if (ev.target.type !== 'checkbox') location.hash = '#/order/' + encodeURIComponent(tr.dataset.id); };
+      if (!batchMode && !deleteMode) {
+        tr.onclick = ev => { if (ev.target.type !== 'checkbox' && !ev.target.closest('button')) location.hash = '#/order/' + encodeURIComponent(tr.dataset.id); };
         return;
       }
       const cb = tr.querySelector('.rowCheck:not(:disabled)');
@@ -1145,7 +1164,7 @@ async function renderList(initialReview = '') {
         updateBatchBar();
       };
     });
-    const all = batchMode && document.getElementById('checkAll');
+    const all = (batchMode || deleteMode) && document.getElementById('checkAll');
     if (all) all.onclick = () => {
       wrap.querySelectorAll('.rowCheck:not(:disabled)').forEach(cb => {
         cb.checked = all.checked;
@@ -1160,12 +1179,18 @@ async function renderList(initialReview = '') {
   function updateBatchBar() {
     screen.dataset.batchMode = batchMode ? '1' : '0';
     screen.dataset.busy = batchBusy ? '1' : '0';
+    if (!batchBtn || !cancelBatch) return;
+    batchBtn.hidden = deletedMode || deleteMode;
+    deleteSelectBtn.hidden = batchMode || deletedMode;
+    deleteConfirmBtn.hidden = !deleteMode;
+    deleteConfirmBtn.textContent = `移入回收站（${selected.size}）`;
+    deleteConfirmBtn.disabled = batchBusy || !selected.size;
     batchBtn.textContent = batchBusy ? '提交中…' : batchMode ? '开始重审（' + selected.size + '）' : '批量重审';
     batchBtn.disabled = batchBusy || (batchMode && (!selected.size || selected.size > 200));
     batchBtn.title = selected.size > 200 ? '一次至多选择 200 笔' : '只重审当前勾选的订单';
-    cancelBatch.style.display = batchMode ? '' : 'none';
+    cancelBatch.style.display = batchMode || deleteMode ? '' : 'none';
     cancelBatch.disabled = batchBusy;
-    const all = batchMode && document.getElementById('checkAll');
+    const all = (batchMode || deleteMode) && document.getElementById('checkAll');
     if (all) {
       const available = document.getElementById('tableWrap').querySelectorAll('.rowCheck:not(:disabled)').length;
       all.checked = available > 0 && selected.size === available;
@@ -1185,8 +1210,31 @@ async function renderList(initialReview = '') {
   cancelBatch.onclick = () => {
     if (batchBusy) return;
     batchMode = false;
+    deleteMode = false;
     selected.clear();
     draw();
+  };
+  deleteSelectBtn.onclick = () => {
+    if (batchBusy || batchMode || deletedMode) return;
+    deleteMode = true;
+    selected.clear();
+    draw();
+  };
+  deleteConfirmBtn.onclick = async () => {
+    const ids = [...selected];
+    if (!deleteMode || batchBusy || !ids.length || !confirm(`确认将选中的 ${ids.length} 笔订单移入回收站？审核历史会保留；尚未开始的排队任务会取消。`)) return;
+    batchBusy = true; updateBatchBar();
+    const failures = [];
+    for (const id of ids) {
+      try { await api('/api/orders/' + encodeURIComponent(id) + '/soft-delete', {method:'POST'}); }
+      catch (e) { failures.push(id + '：' + e.message); }
+    }
+    ordersCache = null;
+    batchBusy = false; deleteMode = false; selected.clear();
+    await renderList();
+    void refreshChrome();
+    if (failures.length) alert(`已处理 ${ids.length - failures.length} 笔，${failures.length} 笔未删除：\n${failures.join('\n')}`);
+    else toast(`已移入回收站 ${ids.length} 笔`);
   };
   batchBtn.onclick = async () => {
     if (batchBusy || batchBtn.disabled) return;
@@ -1237,6 +1285,7 @@ async function renderList(initialReview = '') {
   showIntake(statsCache?.intake);
   screen.syncIntake = async info => {
     showIntake(info);
+    if (deletedMode) return;
     if (!info?.revision || intakeVersion === info.revision || batchBusy) return;
     const updated = await getOrders(true);
     if (!screen.isConnected || batchBusy || listRoute !== location.hash) return;
@@ -1419,7 +1468,7 @@ function aiSection(ai) {
     <div class="analysis-report">
       <div class="analysis-status-list">
         ${statusRow('identity', '老人身份', identity.status, identity.basis, [])}
-        ${statusRow('scene', '场景与前后变化', scene.relation_level, sceneDetail, scene.photo_ids)}
+        ${statusRow('scene', '场景关联', scene.relation_level, sceneDetail, scene.photo_ids)}
         ${statusRow('serviceEvidence', '服务证据', service.level, serviceDetail, service.photo_ids)}
         ${statusRow('authenticity', '可见篡改迹象', auth.status, auth.basis, auth.photo_ids)}
       </div>
@@ -1432,7 +1481,7 @@ function aiSection(ai) {
       </div>
       <details class="analysis-details">
         <summary>查看场景对照与逐张照片观察（${observations.length} 张）</summary>
-        <div class="analysis-detail-group"><h3>场景与前后变化</h3>
+        <div class="analysis-detail-group"><h3>场景关联</h3>
           <p><b>固定参照：</b>${esc((scene.visual_anchors || []).join('；') || '—')}</p>
           <p><b>可观察变化：</b>${esc((scene.comparisons || []).join('；') || '—')}</p>
         </div>
@@ -2075,7 +2124,35 @@ async function stopReviewBatch(batch, btn) {
 
 let drawerRequest = 0;
 const pendingResubmits = new Set();
+const pendingTaskCancels = new Set();
 document.addEventListener('click', async event => {
+  const restoreOrderButton = event.target.closest('button[data-order-restore]');
+  if (restoreOrderButton) {
+    const orderId = restoreOrderButton.dataset.orderRestore;
+    restoreOrderButton.disabled = true;
+    try {
+      await api('/api/orders/' + encodeURIComponent(orderId) + '/restore', {method:'POST'});
+      ordersCache = null;
+      toast('订单已恢复到订单处理');
+      await renderList();
+      void refreshChrome();
+    } catch (e) { toast(e.message); restoreOrderButton.disabled = false; }
+    return;
+  }
+  const cancelJobButton = event.target.closest('button[data-cancel-job]');
+  if (cancelJobButton) {
+    const id = cancelJobButton.dataset.cancelJob;
+    if (pendingTaskCancels.has(id) || !confirm('取消这个尚未开始的任务？任务记录会保留；已经开始或已完成的任务不会删除。')) return;
+    pendingTaskCancels.add(id); cancelJobButton.disabled = true;
+    try {
+      await api('/api/jobs/' + encodeURIComponent(id) + '/cancel', {method:'POST'});
+      ordersCache = null;
+      toast('未开始任务已取消，记录保留');
+      void refreshTaskTab(); void refreshChrome();
+    } catch (e) { toast(e.message); }
+    finally { pendingTaskCancels.delete(id); if (document.getElementById('drawer').classList.contains('open')) void refreshTaskTab(); }
+    return;
+  }
   const restoreButton = event.target.closest('button[data-restore-direct]');
   if (restoreButton) {
     const modal=document.getElementById('directRestoreModal');
@@ -2212,6 +2289,7 @@ async function loadJobs() {
         ${j.direct_restore_receipt ? `<button class="btn small" type="button" data-restore-direct="${j.id}">提交原始回执</button>` : ''}
         ${j.direct_close ? `<button class="btn small" type="button" data-close-direct="${j.id}">关闭挂起</button>` : ''}
         ${j.can_resubmit && !j.direct_retry && !j.direct_verify_retry ? `<button class="btn small" type="button" data-retry-held="${j.id}">重新提交审核</button>` : ''}
+         ${j.state === 'queued' && !j.started_at ? `<button class="btn small" type="button" data-cancel-job="${j.id}">取消未开始任务</button>` : ''}
       </div>`).join(''));
   } catch (e) { if (request !== drawerRequest || activeJobTab !== 'live') return;
     setMarkup(document.getElementById('liveJobRows'), `<div class="empty">${esc(e.message)}</div>`);
