@@ -163,7 +163,7 @@ else:raise AssertionError('settled old task written twice')
 old_r3=legacy_r3_prompts['上门探访（社区居家）']
 job2,rec2,folder2=binding(dict(order,order_id='SYN-R3-LEGACY',category='上门探访（社区居家）'),old_r3,'d'*32)
 with patch.object(core,'load_config',return_value=cfg):
- assert app.screening_view(dict(order,order_id='SYN-R3-LEGACY'),None,
+ assert app.screening_view(dict(order,order_id='SYN-R3-LEGACY',category='上门探访（社区居家）'),None,
    active={'SYN-R3-LEGACY':{rec2['fp']:'return_pending'}})['processing']=='回传待取'
 recover.accept(job2,rec2,cfg,runs,dict(order,order_id='SYN-R3-LEGACY',category='上门探访（社区居家）'))
 saved2=store.version_latest('SYN-R3-LEGACY')
