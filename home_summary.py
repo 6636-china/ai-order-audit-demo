@@ -19,29 +19,31 @@ import screening
 import store
 from bridge.remote_job import parse_json_response
 
-VISUAL=screening.FIELDS['visual_screening_status']
-PROCESS=screening.FIELDS['service_process']['level']
-COMPLETE=screening.FIELDS['service_completion']['level']
-EVIDENCE=screening.FIELDS['service_evidence_sufficiency']['level']
-FOCUS=('证据不足且仅见人员或工具','证据不足但可见操作','证据不足且场景无法确认','明确疑点且场景差异','直接证据但无法核验全程','待复核且证据不足')
-KEYS=('订单总数','AI已审','待人工复核','待复核疑点','有明确疑点','证据不足','暂未发现疑点','旧口径','暂未归类',*EVIDENCE,*FOCUS)
+VISUAL=screening.FIELDS['review_summary']['status']
+PROCESS=screening.FIELDS['service_assessment']['level']
+COMPLETE=screening.FIELDS['service_assessment']['completion']['level']
+FOCUS=('证据不足且有部分服务线索','证据不足且仅有弱关联线索','证据不足且未见服务线索',
+       '证据不足且场景无法确认','明确疑点且场景差异',
+       '明确服务证据但无法核验全程','待复核且证据不足')
+KEYS=('订单总数','AI已审','待人工复核','待复核疑点','有明确疑点','证据不足','暂未发现疑点',
+      '旧口径','暂未归类',*FOCUS)
 HOUR=3600
-PROMPT="""你是养老订单复核负责人。依据本批全量匿名计数写一段中文短评。不要报数、复述统计、列标题或分行。找最值得核验的证据缺口，解释它为何影响判断，给出有先后次序的具体复核动作。若待复核疑点非零，先说疑点应核对什么。结合确有数据的交叉项，区分只有在场线索、已有操作片段、场景不可比和全程无法核验，选最相关的一两点，不罗列。交叉项可重叠，不相加。只评已有证据，不能假设具体服务、个人、趋势、原因、完成或违规。无结果时只说明可核验范围。只输出标准JSON对象 {"sentences":[{"key":"输入中非零的原键","text":"短句。"}]}。每句用不同的原键作依据，正文不要写键名、数字、比例或笔数。写一至三句连贯短句，合计不超过七十二个汉字含标点，每句用句号结尾。"""
+PROMPT="""你是养老订单复核负责人。依据本批全量匿名计数写一段中文短评。不要报数、复述统计、列标题或分行。找最值得核验的证据缺口，解释它为何影响判断，给出有先后次序的具体复核动作。若待复核疑点非零，先说疑点应核对什么。结合确有数据的交叉项，区分部分服务线索、弱关联线索、未见服务线索、场景不可比和明确服务证据但无法核验全程，选最相关的一两点，不罗列。交叉项可重叠，不相加。只评已有证据，不能假设具体服务、个人、趋势、原因、完成或违规。无结果时只说明可核验范围。只输出标准JSON对象 {"sentences":[{"key":"输入中非零的原键","text":"短句。"}]}。每句用不同的原键作依据，正文不要写键名、数字、比例或笔数。写一至三句连贯短句，合计不超过七十二个汉字含标点，每句用句号结尾。"""
 
 
 def display_band(view):
-    """核验结果仅供显示。保留模型原字段，避免把无明显视觉疑点误读为服务证据充分。"""
+    """Use one combined service-evidence grade and one overall conclusion; do not re-score duplicates."""
     if view['processing'] != '已审核':
         return None
     if view['result_format'] == '旧版结果':
         return 'legacy'
-    visual, evidence = view['visual_status'], view['service_status']
-    if (view['result_format'] != '分项结果' or visual not in VISUAL or evidence not in EVIDENCE
+    visual = view['visual_status']
+    if (view['result_format'] != '分项结果' or visual not in VISUAL
             or view['process_status'] not in PROCESS or view['completion_status'] not in COMPLETE):
         return 'ungrouped'
     if visual == '发现疑点，建议人工复核':
         return 'issue'
-    if visual == '暂未发现明显疑点' and evidence == '有直接服务证据':
+    if visual == '暂未发现明显疑点':
         return 'clear'
     return 'limited'
 
@@ -65,37 +67,36 @@ class Counts:
         c['AI已审']+=1
         band=display_band(v)
         c[BANDS[band]]+=1
-        if band not in ('legacy','ungrouped'):
-            c[v['service_status']]+=1
         if band=='issue':
             c['待复核疑点']+=int(waiting)
             c['明确疑点且场景差异']+=int(v.get('scene_status')=='存在明显场景差异')
         if band=='limited':
             c['待复核且证据不足']+=int(waiting)
-            c['证据不足且仅见人员或工具']+=int(v['process_status']=='仅见人员或工具')
-            c['证据不足但可见操作']+=int(v['process_status'] in ('可见具体服务操作','可见部分操作'))
+            c['证据不足且有部分服务线索']+=int(v['process_status']=='有部分服务线索')
+            c['证据不足且仅有弱关联线索']+=int(v['process_status']=='仅有弱关联线索')
+            c['证据不足且未见服务线索']+=int(v['process_status'] in ('未见服务相关线索','无法判断'))
             c['证据不足且场景无法确认']+=int(v.get('scene_status')=='无法确认')
-        if band in ('issue','limited','clear'):
-            c['直接证据但无法核验全程']+=int(v['service_status']=='有直接服务证据' and v['completion_status']=='无法核验全程')
+        if band not in ('legacy','ungrouped'):
+            c['明确服务证据但无法核验全程']+=int(
+                v['process_status']=='有明确服务证据' and v['completion_status']=='无法核验全程')
 
 
 def encode(c):
     if (type(c) is not dict or c.keys()!=set(KEYS) or
         not all(type(v) is int and 0<=v<=10**9 for v in c.values())
-        or any(c[k]>c['证据不足'] for k in (*FOCUS[:3],FOCUS[-1]))
+        or any(c[k]>c['证据不足'] for k in (*FOCUS[:4],FOCUS[-1]))
         or c['明确疑点且场景差异']>c['有明确疑点']
-        or c['直接证据但无法核验全程']>c['有直接服务证据']
+        or c['明确服务证据但无法核验全程']>c['AI已审']
         or c['待复核且证据不足']>c['待人工复核']
         or max(c['AI已审'],c['待人工复核'])>c['订单总数']
         or c['待复核疑点']>min(c['有明确疑点'],c['待人工复核'])
-        or sum(c[k] for k in ('有明确疑点','证据不足','暂未发现疑点','旧口径','暂未归类'))!=c['AI已审']
-        or not c['AI已审']-c['旧口径']-c['暂未归类']<=sum(c[k] for k in EVIDENCE)<=c['AI已审']-c['旧口径']):
+        or sum(c[k] for k in ('有明确疑点','证据不足','暂未发现疑点','旧口径','暂未归类'))!=c['AI已审']):
         raise ValueError('invalid aggregate')
     return json.dumps({k:c[k] for k in KEYS},ensure_ascii=False,separators=(',',':'))
 
 
 def fingerprint(c):
-    return hashlib.sha256(('home-insight.v2:'+encode(c)).encode()).hexdigest()
+    return hashlib.sha256(('home-insight.v3:'+encode(c)).encode()).hexdigest()
 
 
 def payload(c):
