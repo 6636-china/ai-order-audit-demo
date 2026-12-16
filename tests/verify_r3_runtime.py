@@ -48,18 +48,18 @@ assert core.category_version(engine,dict(source='manual',prompt_sha=core.prompt_
 # The old 12 R3 prompt files are frozen historical audit.v4 receipts, not current runtime prompts.
 legacy_r3_prompts={}
 for category in SEED:
-filename,source_sha,runtime_sha=core._r3_recipe(category)
-raw=(core.R3_PROMPT_DIR/filename).read_text('utf8').strip()
-assert sha(raw)==source_sha
-body,sample=raw.rsplit(chr(10),1)
-assert sample==screening_v4_legacy.output_template()
-old_prompt=body+chr(10)+core.R3_CASE_GUARD+chr(10)+sample
-assert sha(old_prompt)==runtime_sha
-assert runtime_sha in core.previous_prompt_digests(category)
-assert core.aligned_prompt(category,runtime_sha[:16])
-assert core.recipe_label(category,dict(source='manual',prompt_sha=runtime_sha[:16]))=='R3'
-assert core.category_version(category,dict(source='manual',prompt_sha=runtime_sha[:16]))
-legacy_r3_prompts[category]=old_prompt
+ filename,source_sha,runtime_sha=core._r3_recipe(category)
+ raw=(core.R3_PROMPT_DIR/filename).read_text('utf8').strip()
+ assert sha(raw)==source_sha
+ body,sample=raw.rsplit(chr(10),1)
+ assert sample==screening_v4_legacy.output_template()
+ old_prompt=body+chr(10)+core.R3_CASE_GUARD+chr(10)+sample
+ assert sha(old_prompt)==runtime_sha
+ assert runtime_sha in core.previous_prompt_digests(category)
+ assert core.aligned_prompt(category,runtime_sha[:16])
+ assert core.recipe_label(category,dict(source='manual',prompt_sha=runtime_sha[:16]))=='R3'
+ assert core.category_version(category,dict(source='manual',prompt_sha=runtime_sha[:16]))
+ legacy_r3_prompts[category]=old_prompt
 
 # The frozen R2 digests remain accepted for historical identity and held-task checks.
 for category in [*SEED,'','清洁']:
