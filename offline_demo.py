@@ -166,5 +166,5 @@ if __name__=='__main__':
     import uvicorn
     with socket.socket() as listener:
         listener.bind(('127.0.0.1',8011))
-        server = uvicorn.Server(uvicorn.Config(create_demo(HERE/'runs'/'demo-r3'),host='127.0.0.1',port=8011))
+        server = uvicorn.Server(uvicorn.Config(create_demo(HERE/'runs'/'offline-demo'),host='127.0.0.1',port=8011))
         server.run(sockets=[listener])

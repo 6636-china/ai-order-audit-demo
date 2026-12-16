@@ -4,7 +4,7 @@ from pathlib import Path
 here=Path(__file__).resolve().parent
 src=here.parent
 sys.path[:0]=[str(src),str(here)]
-import screening,audit_core,screening_v4_legacy
+import screening,audit_core,screening_legacy
 from contract_fixture import v7_example,example
 
 schema=json.loads((src/'contracts'/'Output.schema.json').read_text('utf-8'))
@@ -51,6 +51,6 @@ for change in ('missing-service','weak-clear','empty-service-refs','missing-comp
 
 old=example()
 assert old['schema_version']=='audit.v4'
-assert not screening_v4_legacy.validate(old,dims,aligned=True)
+assert not screening_legacy.validate(old,dims,aligned=True)
 assert not audit_core.validate_round4(old,dims,aligned=True)
 print('PASS audit.v7 schema/runtime parity and read-only audit.v4 compatibility')

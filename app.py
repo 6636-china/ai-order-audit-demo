@@ -22,7 +22,7 @@ from pydantic import BaseModel
 import audit_core
 import home_summary
 import screening
-import screening_v4_legacy
+import screening_legacy
 import catalog
 import batch_flow
 import store
@@ -172,10 +172,10 @@ def screening_view(order, latest, prior=None, active=None, *, historical=False):
                        scene_status=screening.text(scene.get('relation_level')))
         else:
             # Historical audit.v4 receipts remain visible in their original read-only layout.
-            service=screening_v4_legacy.obj(raw.get('service_evidence_sufficiency'))
-            process=screening_v4_legacy.obj(raw.get('service_process'))
-            completion=screening_v4_legacy.obj(raw.get('service_completion'))
-            scene=screening_v4_legacy.obj(raw.get('scene_relation'))
+            service=screening_legacy.obj(raw.get('service_evidence_sufficiency'))
+            process=screening_legacy.obj(raw.get('service_process'))
+            completion=screening_legacy.obj(raw.get('service_completion'))
+            scene=screening_legacy.obj(raw.get('scene_relation'))
             out.update(result_format='旧版结果',
                        visual_status=screening.text(raw.get('visual_screening_status')),
                        process_status=screening.text(service.get('level') or process.get('level')),

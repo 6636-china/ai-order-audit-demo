@@ -20,12 +20,12 @@ tmp=Path(_tmpdir.name).resolve()
 data=tmp/'datas';(data/'pending').mkdir(parents=True);(data/'processed').mkdir()
 os.environ.update(DEMO_ROOT=str(tmp),DEMO_BATCH_ROOT=str(data),DEMO_DB=str(tmp/'reviews.sqlite3'),
                   DEMO_CONFIG=str(tmp/'config.json'),DEMO_ARCHIVE=str(tmp/'never'))
-import screening,screening_v4_legacy,contract_fixture,audit_core as core,app,worker,bridge_recovery as recover,batch_flow as batch,store
+import screening,screening_legacy,contract_fixture,audit_core as core,app,worker,bridge_recovery as recover,batch_flow as batch,store
 from bridge.remote_job import model_payload
 assert store.DB.parent==tmp
 store.init()
 
-rules=json.loads((ROOT/'prompts'/'service_rules_v7.json').read_text('utf8'))
+rules=json.loads((ROOT/'prompts'/'service_rules.json').read_text('utf8'))
 assert set(rules)==set(core._SERVICE_RULES_REQUIRED) and len(rules)==12
 current_prompts={category:core.build_prompt(category) for category in SEED}
 assert len({sha(p) for p in current_prompts.values()})==12
@@ -50,10 +50,10 @@ assert core.category_version(engine,dict(source='manual',prompt_sha=core.prompt_
 legacy_r3_prompts={}
 for category in SEED:
  filename,source_sha,runtime_sha=core._r3_recipe(category)
- raw=(core.R3_PROMPT_DIR/filename).read_text('utf8').strip()
+ raw=(core.LEGACY_PROMPT_DIR/filename).read_text('utf8').strip()
  assert sha(raw)==source_sha
  body,sample=raw.rsplit(chr(10),1)
- assert sample==screening_v4_legacy.output_template()
+ assert sample==screening_legacy.output_template()
  legacy_rule=raw.split('【类别取证】',1)[1].split('\n第一道门槛',1)[0].strip()
  assert core.service_rule(category)==legacy_rule
  old_prompt=body+chr(10)+core.R3_CASE_GUARD+chr(10)+sample
@@ -117,7 +117,7 @@ with patch.object(worker,'RUNS',runs),patch.object(recover,'bind',return_value={
 assert captured==[current,current]
 
 legacy=contract_fixture.example()
-assert not screening_v4_legacy.validate(legacy,{'开始':1,'结束':1},aligned=True)
+assert not screening_legacy.validate(legacy,{'开始':1,'结束':1},aligned=True)
 def binding(order,prompt,task,*,state='return_pending',receipt=True,result=None):
  oid=order['order_id'];base=runs/task;base.mkdir()
  h=sha(prompt);bundle=base/'bundle.zip'

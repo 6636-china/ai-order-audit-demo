@@ -11,7 +11,7 @@ names=[
  '上门探访（社区居家）','代购（社区居家）','信息采集（社区居家）','健康监测（社区居家）',
  '全日托养（社区养老）','其他服务（社区养老）','助洁服务（社区居家）','区补清洁卫生服务',
  '康复护理（社区养老）','日间托养（社区养老）','清洁卫生服务','高层建筑玻璃清洁']
-rules=json.loads((src/'prompts'/'service_rules_v7.json').read_text('utf8'))
+rules=json.loads((src/'prompts'/'service_rules.json').read_text('utf8'))
 assert set(rules)==set(core._SERVICE_RULES_REQUIRED) and len(rules)==12
 assert len(set(rules.values()))==12
 for category in names:

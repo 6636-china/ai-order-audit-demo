@@ -5,7 +5,7 @@ from unittest.mock import patch
 from test_support import TemporaryDirectory
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-import demo_r3
+import offline_demo
 
 
 def forbidden(*args, **kwargs):
@@ -13,7 +13,7 @@ def forbidden(*args, **kwargs):
 
 
 async def verify(root):
-    api = demo_r3.create_demo(root)
+    api = offline_demo.create_demo(root)
     import app, store, audit_core
     assert store.DB.parent == root
     with patch.object(audit_core,'api_reachable',forbidden), patch.object(audit_core,'call_api',forbidden):

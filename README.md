@@ -1,25 +1,29 @@
-# AI Order Audit Demo
+# AI 养老服务订单辅助审单 Demo
 
-本私有仓库以 Codex 本地运行通过后上传的提交 `e4ef741fe0e92660771de10e4286c1b9a71291be` 为工程基线。该提交保留了本地可运行版本；不要用旧仓库文件整目录覆盖。
+本仓库用于区级民政养老服务监管系统的 AI 辅助审单演示。AI 负责整理照片中的可见事实、服务线索和待核实疑点，最终由人工复核，不自动审批或自动定单。
 
-## 版本来源
+## 工程结构
 
-- **PR12 工程基线**：新仓库 `main` 已包含 PR12 的 intake、worker、恢复流程及相关回归测试；`intake.py`、`worker.py`、`prompts/round4_model_v4.txt` 等与旧仓库 PR12 最新提交核对一致。PR13 分支将原 audit.v4 `screening.py` 原样保存在 `screening_v4_legacy.py`，当前 `screening.py` 改为 audit.v7。
-- **Codex 本地运行调整**：`app.py`、`audit_core.py` 等与旧 PR12 分支有额外差异，作为上传时已跑通的基线保留。
-- **PR13 本次整合**：独立分支从上述 `main` 基线派生，把重复审核字段合并为 `audit.v7`，不覆盖 PR12 的导入、队列、worker 和桥接实现。PR12 作为新仓库的基线保留，PR13 以独立 PR 提交审查。
+- `app.py`：本地演示服务与订单页面。
+- `intake.py`、`catalog.py`、`batch_flow.py`：订单导入、材料识别与批次处理。
+- `worker.py`、`bridge/`、`bridge_recovery.py`：审核任务执行、远程模型调用与任务恢复。
+- `audit_core.py`、`screening.py`、`screening_legacy.py`：提示词组装、当前输出校验与历史回执兼容。
+- `contracts/`：输入、输出协议及历史协议定义。
+- `prompts/`：当前通用审核原则、服务类别规则和历史提示词快照。
+- `tests/`：离线回归测试，使用合成材料和 mock 响应。
 
-## 当前提示词与输出契约
+## 审核协议与历史兼容
 
-- 输入协议仍为 `audit.v4`，由 `contracts/Input.schema.json` 定义。
-- 当前运行提示由 `prompts/audit_v7_common.txt`、`prompts/service_rules_v7.json` 和 `screening.py` 生成的输出结构共同组成。
-- 通用审核原则只维护一份；12 类服务只维护各自的取证规则，不再在每份类别提示词里复制整套通用说明。
-- 当前模型输出为 `audit.v7`：逐图事实、老人身份、统一服务证据、场景与前后变化、可见篡改迹象、综合结论。
-- `prompts/by-service/*.txt` 是历史 R3 / audit.v4 提示词快照，不是当前运行时提示词；`round4_model_v4.txt` 保留作历史 R2 指纹识别。
-- 历史 `audit.v4` 回执由 `screening_v4_legacy.py` 只读兼容，不自动改写；旧版页面仍可查看原始字段。
+- 输入协议为 `audit.v4`，定义在 `contracts/input.schema.json`。
+- 当前模型输出协议为 `audit.v7`，定义在 `contracts/output.schema.json`，由 `screening.py` 校验。
+- 当前运行提示由 `prompts/common.txt`、`prompts/service_rules.json` 和输出结构共同组成。
+- `prompts/legacy/` 保存历史 R3 / audit.v4 服务提示词，以及历史 R2 提示词快照；这些文件不参与当前新任务提示词生成。
+- 历史提示词摘要固定在 `audit_core.py` 中。整理文件名不得改变历史提示词正文或摘要。
+- 历史 `audit.v4` 回执由 `screening_legacy.py` 只读兼容，不自动改写。
 
 ## 离线验证
 
-使用 Python 3.12 和 `requirements.txt` 中的依赖，从仓库根目录运行 `tests/verify_*.py`。测试使用合成材料和 mock 响应，不调用真实模型。PR12 的导入、任务队列、停止、恢复和本地配置回归必须继续通过。
+使用 Python 3.12 和 `requirements.txt` 中的依赖，从仓库根目录运行 `tests/verify_*.py`。测试不调用真实模型，不使用真实订单或照片。
 
 ## 本地应用
 
@@ -29,4 +33,4 @@
 python -m uvicorn app:app --host 127.0.0.1 --port 8010
 ```
 
-真实模型通道只在本机私有配置中设置。仓库不包含数据库、订单、照片、API 凭据或运行配置。
+离线演示可运行 `start_offline_demo.bat`。真实模型通道只在本机私有配置中设置。仓库不包含数据库、订单、照片、API 凭据或运行配置。

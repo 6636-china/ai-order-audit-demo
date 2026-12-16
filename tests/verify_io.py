@@ -3,7 +3,7 @@ import copy, json, sys
 here=Path(__file__).resolve().parent
 src=here.parent
 sys.path[:0]=[str(src),str(here)]
-import audit_core, screening, screening_v4_legacy, contract_fixture
+import audit_core, screening, screening_legacy, contract_fixture
 from bridge.remote_job import model_payload,parse_json_response
 
 with __import__('tempfile').TemporaryDirectory() as t:
@@ -60,7 +60,7 @@ for change in ['missing','extra','invalid','wrong_photo','bad_stage','issue_with
     assert bad==original
 
 legacy=contract_fixture.example()
-assert not screening_v4_legacy.validate(legacy,dims,aligned=True)
+assert not screening_legacy.validate(legacy,dims,aligned=True)
 assert audit_core.validate_round4(legacy,dims,aligned=True)==[]
 assert audit_core.validate_round4({'schema_version':'audit.v6'},dims)
 assert 'audit.v7' in audit_core.build_prompt('代购')

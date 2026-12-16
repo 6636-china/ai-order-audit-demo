@@ -6,8 +6,8 @@ if not errorlevel 1 (
     start "" http://127.0.0.1:8011
     exit /b
 )
-if not defined DEMO_R3_PYTHON set "DEMO_R3_PYTHON=python"
-echo R3 offline demo   http://127.0.0.1:8011
+if not defined DEMO_PYTHON set "DEMO_R3_PYTHON=python"
+echo Offline demo   http://127.0.0.1:8011
 echo Press Ctrl+C to stop.
-"%DEMO_R3_PYTHON%" -B demo_r3.py
+"%DEMO_R3_PYTHON%" -B offline_demo.py
 if errorlevel 1 pause
