@@ -90,6 +90,7 @@ def prompt_sha(category: str = '') -> str:
 # Frozen category recipe at cd3e9508, before relevance had its own basis.
 # Bound receipts require all 64 characters. Saved versions retain the original 16.
 EVIDENCE_REVISION = 'audit-v7-consolidated-r1'
+CURRENT_OUTPUT_VERSION = screening.VERSION
 SERVICE_NAMES = (
     '上门探访（社区居家）',
     '代购（社区居家）',
@@ -191,11 +192,16 @@ def current_prompt_digest(category: str) -> str:
     return hashlib.sha256(build_prompt(category).encode('utf-8')).hexdigest()
 
 
+def expected_output_version(category: str, prefix: str) -> str | None:
+    if prefix == current_prompt_digest(category)[:16]:
+        return CURRENT_OUTPUT_VERSION
+    if prefix in {sha[:16] for sha in previous_prompt_digests(category)}:
+        return screening_v4_legacy.VERSION
+    return None
+
+
 def aligned_prompt(category: str, prefix: str) -> bool:
-    # Current v7 tasks and pinned historical v4 tasks may be resumed only on their original prompt.
-    allowed = {current_prompt_digest(category)[:16]}
-    allowed.update(sha[:16] for sha in previous_prompt_digests(category))
-    return prefix in allowed
+    return expected_output_version(category, prefix) is not None
 
 
 def r2_sha(category: str) -> str:
@@ -278,10 +284,12 @@ def build_prompt(category: str) -> str:
     prompt=common.replace('{service_rule}','【类别取证】\\n'+rule)
     return prompt+chr(10)+screening.output_template()
 
-def validate_round4(data: dict, counts: dict | None = None, *, aligned=False) -> list[str]:
+def validate_round4(data: dict, counts: dict | None = None, *, aligned=False, expected_version=None) -> list[str]:
     if not isinstance(data, dict):
         return ['模型响应不是对象']
     version = data.get('schema_version')
+    if expected_version is not None and version != expected_version:
+        return ['模型回执版本与原提示词版本不匹配']
     if counts is not None:
         if version == screening.VERSION:
             return screening.validate(data, counts, aligned=aligned)

@@ -347,7 +347,8 @@ class AuditWorker(threading.Thread):
                 recovery.accept(job, self.bound, config, RUNS, fresh)
                 self.last_finished = {'order_id': job['order_id'], 'at': time.time()}
                 return
-            errors = audit_core.validate_round4(result, {'开始': len(start), '结束': len(end)}, aligned=True)
+            errors = audit_core.validate_round4(result, {'开始': len(start), '结束': len(end)}, aligned=True,
+                                                expected_version=audit_core.CURRENT_OUTPUT_VERSION)
             if errors:
                 raise ValueError('Schema 校验失败: ' + '; '.join(errors))
             version_no = store.job_succeed_with_version(

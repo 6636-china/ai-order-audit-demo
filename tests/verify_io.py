@@ -34,7 +34,9 @@ with __import__('tempfile').TemporaryDirectory() as t:
 d=contract_fixture.v7_example()
 dims={'开始':1,'结束':1}
 assert not screening.validate(d,dims,aligned=True)
-assert audit_core.validate_round4(d,dims,aligned=True)==[]
+assert audit_core.validate_round4(d,dims,aligned=True,expected_version='audit.v7')==[]
+assert audit_core.validate_round4(d,dims,expected_version='audit.v4')
+assert audit_core.validate_round4(contract_fixture.example(),dims,expected_version='audit.v7')
 for change in ['missing','extra','invalid','wrong_photo','bad_stage','issue_without_finding',
                'bad_enum','duplicate_refs','duplicate_facts','duplicate_gaps','clear_with_weak_service','missing_recommendation_ref',
                'tamper_without_finding']:
