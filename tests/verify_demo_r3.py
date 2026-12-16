@@ -24,7 +24,7 @@ async def verify(root):
             assert app.stats()['audited']==12 and app.system_status()['offline_demo']
             for row in rows:
                 detail=app.detail(row['order_id'])
-                assert detail['screening']['recipe']=='R3'
+                assert detail['screening']['recipe']=='R3-统一'
                 assert detail['version']['prompt_sha']==audit_core.prompt_sha(row['category'])
                 assert detail['version']['raw_text'] and detail['screening']['display_band']==row['display_band']
             oid='SYN-001'

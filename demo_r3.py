@@ -69,35 +69,45 @@ def simulated_result(category):
     key=category.split('（')[0]
     start,end,basis=SAMPLES[key]
     issue=key=='代购'
-    limited=key in LIMITED
+    service_level = (
+        '有部分服务线索' if issue else
+        '未见服务相关线索' if key=='信息采集' else
+        '仅有弱关联线索' if key in ('其他服务','清洁卫生服务') else
+        '有明确服务证据'
+    )
     ids=['开始第1张','结束第1张']
-    visual='发现疑点，建议人工复核' if issue else '证据不足' if limited else '暂未发现明显疑点'
-    obs=[]
-    for phase,pid,scene in zip(('开始','结束'),ids,(start,end)):
-        obs.append(dict(stage=phase,photo_id=pid,people_visible='无法判断',suspected_older_adult='无法判断',
-                        face_visibility='未见人脸',visible_activity=[],scene_description=[scene],evidence=[scene]))
+    visual='发现疑点，建议人工复核' if issue else '证据不足' if key in LIMITED else '暂未发现明显疑点'
+    observations=[]
+    for phase,pid,fact in zip(('开始','结束'),ids,(start,end)):
+        observations.append(dict(stage=phase,photo_id=pid,people_visible='无',
+            suspected_older_adult='未观察到',face_visibility='未见人脸',
+            staff_visible='无法判断',visible_facts=[fact]))
+    service_refs=[] if service_level=='未见服务相关线索' else ids
+    if issue:
+        review=dict(status=visual,findings=[dict(type='委托与交付信息不一致',
+            photo_evidence=ids,objective_basis=basis,confidence='中')],
+            evidence_gaps=[],recommendation='核对委托单与最终交接记录是否存在变更。',
+            recommendation_reference=dict(kind='照片观察',photo_ids=ids))
+    elif visual=='证据不足':
+        review=dict(status=visual,findings=[],evidence_gaps=[basis],
+            recommendation='请补充本次服务的关联记录。',
+            recommendation_reference=dict(kind='补充材料',photo_ids=[]))
+    else:
+        review=dict(status=visual,findings=[],evidence_gaps=[],
+            recommendation='',recommendation_reference=None)
     return dict(
-        schema_version='audit.v4',photo_observations=obs,
-        service_process=dict(level='无法判断',observations=[]),
-        service_relevance=dict(level='明显矛盾' if issue else '无法核验' if limited else '明显相关',
-                               basis=basis,photo_ids=ids,visible_evidence=[start,end],limitations=[]),
-        service_evidence_sufficiency=dict(level='缺少关键服务证据' if limited else '有部分服务证据' if issue else '有直接服务证据',
-                                          basis=basis,photo_ids=ids),
-        service_completion=dict(level='无法核验全程',basis='示例只提供两个阶段，无法核实连续过程。',photo_ids=[]),
-        visual_screening_status=visual,
-        potential_flags=[dict(type='交付品名不一致',photo_evidence=ids,objective_basis=basis,confidence='中')] if issue else [],
-        evidence_gaps=[basis] if limited else [],
-        human_review_recommendation='请核对委托单和最终交接记录。' if issue else '请补充本次服务的关联记录。' if limited else '',
-        recommendation_reference=dict(kind='照片观察',photo_ids=ids) if issue else dict(kind='补充材料',photo_ids=[]) if limited else None,
-        elder_identity=dict(status='无法验证',basis='示例未提供身份底照。'),
-        photo_authenticity=dict(status='无法判断',basis='演示卡片无法核验原图。',photo_ids=[]),
-        scene_relation=dict(level='无法确认',visual_anchors=[],evidence=['示意文字不包含实际场景照片。'],photo_ids=[]),
-        people_summary={**{phase+'_'+field:val for phase in ('start','end') for field,val in
-                           [('people_visible','无法判断'),('suspected_older_adult','无法判断'),('face_visibility','未见人脸')]},
-                        'identity_comparison':'无法验证'},
-        staff_presence=dict(start='无法判断',end='无法判断',interpretation='无法确认出镜人员的岗位。'),
-        observable_changes=dict(level='无法判断',comparisons=[]),
-        rehabilitation_evidence=dict(visible_activities=[],visible_equipment=['脚踏训练器'] if key=='康复护理' else [],cannot_verify=[]))
+        schema_version='audit.v7',
+        photo_observations=observations,
+        elder_identity=dict(status='无法验证',basis='示例未提供可信身份底照。'),
+        service_assessment=dict(level=service_level,basis=basis,photo_ids=service_refs,
+            completion=dict(level='无法核验全程',
+                basis='示例只提供两个阶段，无法核实连续过程或服务时长。',photo_ids=[])),
+        scene_assessment=dict(relation_level='无法确认',change_level='缺乏直接对照',
+            visual_anchors=[],comparisons=[],
+            basis='演示卡片为情境文字，不包含可核对的真实场景锚点。',photo_ids=[]),
+        photo_authenticity=dict(status='无法判断',
+            basis='演示卡片无法核验原始照片是否存在翻拍或拼接。',photo_ids=[]),
+        review_summary=review)
 
 
 def create_demo(root):
