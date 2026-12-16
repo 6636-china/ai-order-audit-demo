@@ -33,7 +33,33 @@ if(good!==21||bad!==54)throw Error('coverage '+good+'/'+bad);
 subprocess.run(['node','-'],input=(js+matrix).encode(),check=True)
 assert 'AI 服务证据' not in html and 'homeEvidenceTitle' not in html
 assert '场景与前后变化' in html and '服务证据' in html
-assert '服务相关性' not in html and '人员与变化' not in html and '康复护理证据' not in html
+# The current audit.v7 renderer must use the consolidated fields and labels.
+# Historical audit.v4 rendering is intentionally read-only and keeps its original fields.
+legacy_start = html.index('function legacyAiSection(')
+current_start = html.index('function aiSection(', legacy_start)
+current_end = html.index('function versionPanel(', current_start)
+legacy_renderer = html[legacy_start:current_start]
+current_renderer = html[current_start:current_end]
+
+assert '服务相关性' in legacy_renderer
+assert '人员与变化' in legacy_renderer
+assert '康复护理证据' in legacy_renderer
+assert 'service_relevance' in legacy_renderer
+assert 'people_summary' in legacy_renderer
+assert 'rehabilitation_evidence' in legacy_renderer
+
+assert '服务相关性' not in current_renderer
+assert '人员与变化' not in current_renderer
+assert '康复护理证据' not in current_renderer
+assert 'service_relevance' not in current_renderer
+assert 'people_summary' not in current_renderer
+assert 'rehabilitation_evidence' not in current_renderer
+
+analysis_start = html.index('function analysisBody(')
+analysis_end = html.index('function ', analysis_start + 10)
+analysis_dispatch = html[analysis_start:analysis_end]
+assert 'content=legacyAiSection(ai,note,true)' in analysis_dispatch
+assert 'content=aiSection(ai)' in analysis_dispatch
 assert '.detail-ai-panel .badge.ai-partial { color: #92400e; background: #fef3c7; }' in html
 assert '.detail-ai-panel .badge.ai-missing { background: #fed7aa; font-weight: 400; }' in html
 assert "ai.review_summary" in html and "ai.service_assessment" in html
