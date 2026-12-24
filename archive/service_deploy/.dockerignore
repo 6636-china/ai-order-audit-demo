@@ -1,0 +1,8 @@
+*
+!*.py
+!bridge/
+!prompts/
+!contracts/
+!requirements.txt
+!index.html
+**/__pycache__

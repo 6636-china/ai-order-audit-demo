@@ -20,7 +20,7 @@ import bridge_recovery as recovery
 import store
 
 HERE = Path(__file__).resolve().parent
-RUNS = HERE / 'runs'
+RUNS = Path(os.environ.get('DEMO_RUNS', HERE / 'runs'))
 
 
 # Historical orders remain opt-in. A verified local reset can arm exactly one scan.
@@ -175,6 +175,7 @@ class AuditWorker(threading.Thread):
         self.refresh_orders = refresh_orders
         self.stop_event = threading.Event()
         self.lock = threading.Lock()
+        self.scan_while_paused = False
         self.last_scan = 0.0
         self.last_error = ''
         self.current_job = None
@@ -223,6 +224,8 @@ class AuditWorker(threading.Thread):
 
     def scan(self, config: dict) -> None:
         if store.setting_get(store.QUEUE_PAUSED, '0') == '1':
+            if self.scan_while_paused:
+                self.refresh_orders()
             return
         batch_flow.reconcile(config)
         orders = self.refresh_orders()
@@ -347,7 +350,8 @@ class AuditWorker(threading.Thread):
                 recovery.accept(job, self.bound, config, RUNS, fresh)
                 self.last_finished = {'order_id': job['order_id'], 'at': time.time()}
                 return
-            errors = audit_core.validate_round4(result, {'开始': len(start), '结束': len(end)}, aligned=True)
+            errors = audit_core.validate_round4(result, {'开始': len(start), '结束': len(end)}, aligned=True,
+                                                expected_version=audit_core.CURRENT_OUTPUT_VERSION)
             if errors:
                 raise ValueError('Schema 校验失败: ' + '; '.join(errors))
             version_no = store.job_succeed_with_version(
@@ -569,7 +573,8 @@ class AuditWorker(threading.Thread):
             'last_finished': self.last_finished,
             'last_scan_epoch': self.last_scan,
             'executor': self.executor_mode or config.get('executor', 'auto'),
-            'api_reachable': audit_core.api_reachable(config, timeout=0.5),
+            'api_reachable': (None if store.setting_get(store.QUEUE_PAUSED, '0') == '1'
+                              else audit_core.api_reachable(config, timeout=0.5)),
             'bridge_enabled': bool((config.get('bridge') or {}).get('enabled')),
             'counts': counts,
         }

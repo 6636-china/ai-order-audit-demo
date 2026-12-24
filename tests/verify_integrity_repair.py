@@ -198,7 +198,7 @@ def test_direct_retry_needs_proof_after_possible_send(tmp: Path):
 
 
 def run():
-    root = Path(os.environ.get('PR12_TEST_TMPDIR', tempfile.gettempdir())) / 'pr12-repair-work'
+    root = Path(os.environ.get('AUDIT_TEST_TMPDIR', tempfile.gettempdir())) / 'audit-repair-work'
     root.mkdir(parents=True, exist_ok=True)
     for path in sorted(root.rglob('*'), key=lambda p: len(p.parts), reverse=True):
         path.unlink() if path.is_file() else path.rmdir()
@@ -211,7 +211,7 @@ def run():
     test_people_record_requires_name_and_age()
     test_batch_resubmission_inherits_batch_and_stop_tracking(root)
     test_direct_retry_needs_proof_after_possible_send(root)
-    print('PASS PR12 review binding, archive integrity, atomicity, resubmission, and elder profile checks')
+    print('PASS review binding, archive integrity, atomicity, resubmission, and elder profile checks')
 
 
 if __name__ == '__main__':

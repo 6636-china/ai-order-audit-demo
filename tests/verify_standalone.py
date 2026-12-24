@@ -1,0 +1,190 @@
+"""Synthetic standalone checks. Add --browser to exercise index.html in headless Edge."""
+import json
+import os
+import shutil
+import socket
+import sys
+import threading
+import time
+from pathlib import Path
+from unittest.mock import patch
+from urllib.request import build_opener, ProxyHandler
+
+import uvicorn
+from openpyxl import Workbook
+from PIL import Image
+from test_support import TemporaryDirectory
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+CATEGORY = '代办（社区居家）'
+
+
+def excel(path, headers, rows):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    book = Workbook()
+    book.active.append(headers)
+    for row in rows:
+        book.active.append(row)
+    book.save(path)
+    book.close()
+    return path
+
+
+def package(folder, ids):
+    excel(folder / '服务订单详情.xlsx', ['订单号', '被服务人编码', '服务类别', '服务地址',
+          '执行人编码', '执行人姓名', '服务开始时间', '服务结束时间'],
+          [[oid, oid, CATEGORY, '合成路1号', 'EMP001', '合成员工' if i else '',
+            '2026-01-01 11:00', '2026-01-01 12:00'] for i, oid in enumerate(ids)])
+    excel(folder / '老人信息.xlsx', ['用户编码', 'name', '年龄'],
+          [[oid, '合成' + oid, 70 + i] for i, oid in enumerate(ids)])
+    for oid in ids:
+        for phase in ('开始', '结束'):
+            stage = folder / '服务图片' / CATEGORY / oid / phase
+            stage.mkdir(parents=True)
+            Image.new('RGB', (32, 32), 'green').save(stage / 'sample.png')
+    return folder
+
+
+def browser_checks(url, folder, sheet, get):
+    from playwright.sync_api import sync_playwright, expect
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(channel='msedge', headless=True)
+        page = browser.new_page(viewport={'width': 1312, 'height': 901})
+        page.set_default_timeout(6000)
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.on('dialog', lambda dialog: dialog.accept())
+        page.goto(url)
+        loc = page.locator
+        expect(loc('.home-screen')).to_contain_text('队列已暂停')
+        assert loc('#importOrders').bounding_box()['y'] < loc('#tasksBtn').bounding_box()['y']
+
+        def upload(picker, path):
+            loc('#importOrders').click()
+            with page.expect_file_chooser() as chooser:
+                loc(f'[data-picker="{picker}"]').click()
+            chooser.value.set_files(str(path))
+            with page.expect_response(url + '/api/import') as reply:
+                loc('#importSubmit').click()
+            response = reply.value
+            assert response.ok, response.text()
+            expect(loc('#orderImport')).not_to_be_visible()
+            return response.json()
+
+        assert upload('batchFolder', folder)['added'] == 2
+        expect(loc('tr[data-id]')).to_have_count(4)
+        assert upload('batchFolder', folder)['unchanged'] == 2
+        assert upload('batchSheets', sheet)['added'] == 1
+        expect(loc('tr[data-id]')).to_have_count(5)
+        assert upload('batchSheets', sheet)['unchanged'] == 1
+        assert len(list((folder.parent / 'datas/pending').glob('web-*'))) == 2
+        loc('thead #fCategory').select_option(label='助洁')
+        expect(loc('tr[data-id]')).to_have_count(1)
+        loc('#resetFilters').click()
+        loc('thead #fSearch').fill('合成SYN-A')
+        expect(loc('tr[data-id]')).to_have_count(1)
+        loc('td.order-id').click()
+        expect(loc('#app')).to_contain_text('合成SYN-A')
+        for value in ('70岁', '合成路1号', '执行人编码', 'EMP001'):
+            expect(loc('#app')).to_contain_text(value)
+        assert get('/api/orders/SYN-B')['staff'] == '合成员工'
+        loc('[data-nav=orders]').click()
+        loc('#resetFilters').click()
+        expect(loc('.rowCheck')).to_have_count(0)
+        loc('#batchMode').click()
+        row = loc('tr[data-id="SYN-A"] td.order-id')
+        row.click()
+        expect(loc('.rowCheck:checked')).to_have_count(1)
+        expect(loc('#batchAudit')).to_be_enabled()
+        row.click()
+        expect(loc('.rowCheck:checked')).to_have_count(0)
+        row.click()
+        loc('tr[data-id="SYN-B"] td.order-id').click()
+        expect(loc('.rowCheck:checked')).to_have_count(2)
+        assert page.url.endswith('#/orders')
+        loc('#deleteConfirm').click()
+        expect(loc('tr[data-id]')).to_have_count(3)
+        loc('#batchCancel').click()
+        loc('#recycleLink').click()
+        expect(loc('[data-order-restore]')).to_have_count(2)
+        for oid in ('SYN-A', 'SYN-B'):
+            loc(f'[data-order-restore="{oid}"]').click()
+            expect(loc(f'[data-order-restore="{oid}"]')).to_have_count(0)
+        loc('#recycleLink').click()
+        expect(loc('tr[data-id]')).to_have_count(5)
+        assert not sum(get('/api/stats')['jobs'].values())
+        loc('#batchMode').click()
+        for oid in ('SYN-A', 'SYN-B'):
+            loc(f'tr[data-id="{oid}"] td.order-id').click()
+        with page.expect_response(url + '/api/audit/review-selected') as reply:
+            loc('#batchAudit').click()
+        assert reply.value.json()['queued'] == 2
+        assert get('/api/stats')['queue_paused']
+        assert not errors, errors
+        browser.close()
+        print('PASS folder, Excel, duplicate skip, filters, detail, batch selection, trash and restore')
+
+
+def verify(root):
+    data = root / 'datas'
+    os.environ.update(AUDIT_DATA_ROOT=str(data), DEMO_DB=str(root / 'demo.sqlite3'),
+                      DEMO_RUNS=str(root / 'runs'), DEMO_CONFIG=str(root / 'config.json'),
+                      DEMO_ARCHIVE=str(root / 'none'), AUDIT_API_URL='http://127.0.0.1:1/v1/chat/completions',
+                      AUDIT_EXECUTOR='direct', VLLM_API_KEY='synthetic-unused')
+    (root / 'config.json').write_text('{"scan_seconds":1}', 'utf8')
+    import app, audit_core, store
+    archive = package(data / 'processed/history', ['SYN-OLD'])
+    folder = package(root / 'upload', ['SYN-A', 'SYN-B'])
+    sheet = excel(root / '订单信息详情.xlsx', ['订单编号', '服务类别'], [['SYN-X', '助洁']])
+    store.init()
+    store.version_add('SYN-FAIL', source='manual', status='failed', fingerprint='old')
+    with socket.socket() as sock, patch.object(audit_core, 'api_reachable') as probe, \
+            patch.object(audit_core, 'call_api') as model:
+        sock.bind(('127.0.0.1', 0))
+        url = 'http://127.0.0.1:' + str(sock.getsockname()[1])
+        server = uvicorn.Server(uvicorn.Config(app.app, log_level='warning'))
+        thread = threading.Thread(target=server.run, kwargs={'sockets': [sock]}, daemon=True)
+        thread.start()
+        client = build_opener(ProxyHandler({}))
+
+        def get(path):
+            with client.open(url + path, timeout=5) as response:
+                return json.load(response)
+
+        try:
+            deadline = time.monotonic() + 10
+            while not server.started:
+                assert thread.is_alive() and time.monotonic() < deadline
+                time.sleep(.05)
+            assert get('/api/system')['worker']['executor'] == 'direct'
+            assert audit_core.load_config()['json_mode'] == 'audit.v7'
+            assert get('/api/stats')['total'] == 1
+            shutil.copytree(package(root / 'late', ['SYN-FAIL']), data / 'pending/late')
+            # Stats reads the worker snapshot, never forcing a rescan via /api/orders.
+            while get('/api/stats')['total'] != 2:
+                assert time.monotonic() < deadline
+                time.sleep(.1)
+            assert get('/api/orders/SYN-OLD')['archived']
+            assert all(app.current_orders()[oid]['local_only'] for oid in ('SYN-OLD', 'SYN-FAIL'))
+            if '--browser' in sys.argv:
+                browser_checks(url, folder, sheet, get)
+            stats = get('/api/stats')
+            assert not stats['auto_enabled'] and stats['queue_paused']
+            jobs = get('/api/jobs')
+            assert len(jobs) == (2 if '--browser' in sys.argv else 0)
+            assert all(j['reason'] == 'manual' and j['state'] == 'queued' for j in jobs)
+            assert stats['versions'] == 1
+            assert archive.exists() and (data / 'pending/late').exists()
+            shutil.copytree(archive, data / 'pending/resent')
+            assert not get('/api/orders/SYN-OLD')['archived']
+            assert app.current_orders()['SYN-OLD']['local_only']
+            assert not probe.called and not model.called
+            print('PASS paused scan, manual-only history, zero automatic jobs, model calls or probes')
+        finally:
+            server.should_exit = True
+            thread.join(10)
+            assert not thread.is_alive()
+
+
+with TemporaryDirectory() as tmp:
+    verify(Path(tmp))

@@ -1,6 +1,7 @@
 """AI 养老服务订单辅助审单 Demo：浏览、复核、审核任务与版本。"""
 from __future__ import annotations
 
+import asyncio
 import csv
 import json
 import zipfile
@@ -15,22 +16,26 @@ from pathlib import Path
 from urllib.parse import quote
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from starlette.datastructures import UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, Response
 from pydantic import BaseModel
 
 import audit_core
 import home_summary
 import screening
+import screening_legacy
 import catalog
 import batch_flow
 import store
+import standalone
 from worker import AuditWorker, material_key, restore_direct_receipt
 
 HERE = Path(__file__).resolve().parent
 ALLOWED = {'审核通过', '确认存在异常', '需要补充材料', '其他问题'}
 
 _orders: dict[str, dict] = {}
+_all_orders: dict[str, dict] = {}
 _orders_lock = threading.RLock()
 _worker: AuditWorker | None = None
 
@@ -40,19 +45,40 @@ def current_orders() -> dict[str, dict]:
         return _orders
 
 
-def refresh_orders() -> dict[str, dict]:
-    global _orders
+def load_order_source() -> dict[str, dict]:
+    global _all_orders
+    if hasattr(app.state, 'order_source'):
+        return app.state.order_source()
+    if app.state.standalone:
+        return standalone.scan()
     try:
         data = app.state.samples if offline_demo() else batch_flow.load_orders()
     except FileNotFoundError:
         raise
     except Exception:
-        if _orders and batch_flow.ROOT is None:  # 订单表可能正被占用写入，沿用上一份快照
-            return _orders
+        if _all_orders and batch_flow.ROOT is None:  # 订单表可能正被占用写入，沿用上一份快照
+            return _all_orders
         raise
     with _orders_lock:
-        _orders = data
+        _all_orders = data
     return data
+
+
+def refresh_orders() -> dict[str, dict]:
+    global _orders
+    data = load_order_source()
+    deleted = store.deleted_order_ids()
+    active = {order_id: order for order_id, order in data.items() if order_id not in deleted}
+    with _orders_lock:
+        _orders = active
+    return active
+
+
+def refresh_deleted_orders() -> dict[str, dict]:
+    data = load_order_source()
+    deleted = store.deleted_orders_all()
+    return {order_id: dict(order, deleted_at=deleted[order_id])
+            for order_id, order in data.items() if order_id in deleted}
 
 
 def migrate_fingerprints() -> None:
@@ -86,7 +112,14 @@ def import_initial_versions() -> None:
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     global _worker
+    app.state.standalone = batch_flow.STANDALONE and not offline_demo() and not hasattr(app.state, 'order_source')
+    if app.state.standalone:
+        audit_core.DEFAULT_CONFIG.update(executor='direct', json_mode='audit.v7')
     store.init()
+    if app.state.standalone:
+        # A restart must never resume an old queue or arm automatic review.
+        store.queue_pause_set(True)
+        store.setting_set('auto_enabled', '0')
     refresh_orders()
     if offline_demo():
         store.setting_set('auto_enabled','0')
@@ -99,20 +132,25 @@ async def lifespan(_: FastAPI):
             _worker.stop()
             _worker.join()
         return
-    if batch_flow.ROOT is None:
+    if batch_flow.ROOT is None and not app.state.standalone:
         import_initial_versions()
         migrate_fingerprints()
     _worker = AuditWorker(current_orders, refresh_orders)
+    _worker.scan_while_paused = app.state.standalone
     _worker.start()
-    _home.start()
+    if not app.state.standalone:
+        _home.start()
     try:
         yield
     finally:
         _home.stop()
         _worker.stop()
+        if app.state.standalone:
+            _worker.join(timeout=5)
 
 
 app = FastAPI(title='AI养老服务订单辅助审单', lifespan=lifespan)
+app.state.standalone = False
 
 
 def offline_demo():
@@ -129,8 +167,8 @@ def audit_state(version: dict | None) -> str:
 
 def screening_view(order, latest, prior=None, active=None, *, historical=False):
     if order.get('category_conflict'):
-        return dict(result_format='', visual_status='', service_status='', process_status='',
-                    completion_status='', recipe='', processing='类别待确认', prior_success_no=None,
+        return dict(result_format='', visual_status='', process_status='', completion_status='',
+                    scene_status='', recipe='', processing='类别待确认', prior_success_no=None,
                     category_conflict=order.get('category_conflict_detail'), display_band=None)
     jobs=(active or {}).get(order['order_id'],{})
     pending=''
@@ -145,8 +183,8 @@ def screening_view(order, latest, prior=None, active=None, *, historical=False):
                     pending=jobs[old_fp]
                     break
     state=screening.PUBLIC_STATES.get(pending) or audit_state(latest)
-    out=dict(result_format='', visual_status='', service_status='', process_status='', completion_status='',
-             recipe=audit_core.recipe_label(order['category'],latest) if latest else '',
+    out=dict(result_format='', visual_status='', process_status='', completion_status='',
+             scene_status='', recipe=audit_core.recipe_label(order['category'],latest) if latest else '',
              processing=state, prior_success_no=None)
     if not order.get('elder_profile_complete', True):
         out['processing'] = '等待补档'
@@ -158,20 +196,30 @@ def screening_view(order, latest, prior=None, active=None, *, historical=False):
         out['processing']='等待材料'
     elif not pending and latest and latest['status']=='success':
         raw=screening.obj(latest.get('result'))
-        # Display exact model statements. Legacy payloads never acquire inferred labels.
-        process=screening.obj(raw.get('service_process'))
-        completion=screening.obj(raw.get('service_completion'))
-        by_category=(process and completion and raw.get('schema_version')==screening.VERSION
-                     and audit_core.category_version(order['category'],latest))
-        out.update(result_format='分项结果' if by_category else '旧版结果',
-                   visual_status=screening.text(raw.get('visual_screening_status')),
-                   service_status=screening.text(screening.obj(raw.get('service_evidence_sufficiency')).get('level')),
-                   scene_status=screening.text(screening.obj(raw.get('scene_relation')).get('level')),
-                   process_status=screening.text(process.get('level')),
-                   completion_status=screening.text(completion.get('level')))
+        if (raw.get('schema_version')==screening.VERSION and
+                audit_core.category_version(order['category'],latest)):
+            service=screening.obj(raw.get('service_assessment'))
+            completion=screening.obj(service.get('completion'))
+            scene=screening.obj(raw.get('scene_assessment'))
+            review=screening.obj(raw.get('review_summary'))
+            out.update(result_format='分项结果',
+                       visual_status=screening.text(review.get('status')),
+                       process_status=screening.text(service.get('level')),
+                       completion_status=screening.text(completion.get('level')),
+                       scene_status=screening.text(scene.get('relation_level')))
+        else:
+            # Historical audit.v4 receipts remain visible in their original read-only layout.
+            service=screening_legacy.obj(raw.get('service_evidence_sufficiency'))
+            process=screening_legacy.obj(raw.get('service_process'))
+            completion=screening_legacy.obj(raw.get('service_completion'))
+            scene=screening_legacy.obj(raw.get('scene_relation'))
+            out.update(result_format='旧版结果',
+                       visual_status=screening.text(raw.get('visual_screening_status')),
+                       process_status=screening.text(service.get('level') or process.get('level')),
+                       completion_status=screening.text(completion.get('level')),
+                       scene_status=screening.text(scene.get('level')))
     out['display_band']=home_summary.display_band(out)
     return out
-
 
 def summary(order: dict, latest: dict | None, review: dict | None, last_success: dict | None = None, active=None) -> dict:
     latest = batch_flow.visible(order, latest)
@@ -209,7 +257,7 @@ def current_review(order: dict, latest: dict | None):
 
 
 def image_payload(order_id: str, order: dict, version=None) -> dict:
-    suffix = f'?version={version}' if version and batch_flow.ROOT is not None else ''
+    suffix = f'?version={version}' if version and (batch_flow.ROOT is not None or hasattr(app.state,'version_source')) else ''
     return {phase: [{'url': f'/api/orders/{quote(order_id)}/images/{quote(phase)}/{i}{suffix}', 'name': p.name}
                     for i, p in enumerate(paths)]
             for phase, paths in order['image_paths'].items()}
@@ -222,7 +270,27 @@ def home():
     page=(HERE / 'index.html').read_text(encoding='utf-8')
     if offline_demo():
         page=page.replace('<body>', '<body class="offline-demo">').replace('<title>', '<title>离线演示 · ')
+    if not app.state.standalone:
+        page = page.replace('id="importOrders"', 'id="importOrders" hidden')
     return page
+
+
+@app.post('/api/import')
+async def import_batch(request: Request):
+    if not app.state.standalone:
+        raise HTTPException(404, "导入仅供本地独立版使用")
+    if request.headers.get("x-audit-action") != "1" or request.headers.get("sec-fetch-site") == "cross-site":
+        raise HTTPException(403, "无效操作来源")
+    length = request.headers.get("content-length", "")
+    if not length.isdecimal() or int(length) > standalone.MAX_BYTES + 4 * 1024 * 1024:
+        raise HTTPException(413, "每批最多 512 MB")
+    async with request.form(max_files=2000, max_fields=2000) as form:
+        files = form.getlist("files")
+        if not all(isinstance(f, UploadFile) for f in files):
+            raise HTTPException(422, "请检查文件格式")
+        result = await asyncio.to_thread(standalone.publish, files, form.getlist("times"))
+    await asyncio.to_thread(refresh_orders)
+    return result
 
 
 def selection_token(order, fp, cursor):
@@ -250,6 +318,46 @@ def list_orders():
             item['selection_token'] = ''
         rows.append(item)
     return rows
+
+
+@app.get('/api/orders/deleted')
+def list_deleted_orders():
+    orders = refresh_deleted_orders()
+    latest = store.latest_versions()
+    success = store.latest_success_versions()
+    active = store.active_for_screening()
+    rows = []
+    for order_id, order in sorted(orders.items()):
+        review, _, _ = current_review(order, latest.get(order_id))
+        item = summary(order, latest.get(order_id), review, success.get(order_id), active)
+        item['has_historical_review'] = bool(store.review_get(order_id) and not review)
+        item['deleted_at'] = order['deleted_at']
+        item['selection_token'] = ''
+        rows.append(item)
+    return rows
+
+
+@app.post('/api/orders/{order_id}/soft-delete')
+def soft_delete_order(order_id: str):
+    if order_id not in refresh_orders():
+        if order_id in refresh_deleted_orders():
+            raise HTTPException(409, '订单已在回收站')
+        raise HTTPException(404, '订单不存在')
+    result = store.soft_delete_order(order_id)
+    if not result:
+        raise HTTPException(409, '订单状态已变化，请刷新后重试')
+    refresh_orders()
+    return {'deleted': True, **result}
+
+
+@app.post('/api/orders/{order_id}/restore')
+def restore_deleted_order(order_id: str):
+    if order_id not in refresh_deleted_orders():
+        raise HTTPException(404, '回收站中没有这个订单')
+    if not store.restore_deleted_order(order_id):
+        raise HTTPException(409, '订单状态已变化，请刷新后重试')
+    refresh_orders()
+    return {'restored': True, 'order_id': order_id}
 
 
 def _overview():
@@ -289,10 +397,12 @@ def _overview():
     }, grouped
 
 
-_home=home_summary.Hourly(HERE/'runs'/'home_summary.json',lambda:_overview()[1].values)
+_home=home_summary.Hourly(RUNS/'home_summary.json',lambda:_overview()[1].values)
 
 
 def summary_view(counts):
+    if app.state.standalone:
+        return dict(state='disabled', aggregate_hash=home_summary.fingerprint(counts), text='')
     if not offline_demo():
         return _home.view(counts)
     if counts['待复核疑点']:
@@ -307,7 +417,7 @@ def summary_view(counts):
 @app.get('/api/stats')
 def stats():
     numbers,grouped=_overview()
-    numbers['intake']=batch_flow.intake_status()
+    numbers['intake'] = standalone.intake_status() if app.state.standalone else batch_flow.intake_status()
     numbers['executor']=_worker.status() if _worker else {}
     numbers['home_summary']=summary_view(grouped.values)
     numbers['home_processing']=grouped.local
@@ -357,6 +467,8 @@ def detail(order_id: str, version: int | None = None):
     view=screening_view(order,visible,prior,active)
     history=bool(version is not None and (not visible or current['version_no']!=versions[0]['version_no']
                  or view['processing'] in screening.PUBLIC_STATES.values()))
+    if version is not None and hasattr(app.state, 'version_source'):
+        order = app.state.version_source(order, current)
     if history:
         view=screening_view(order,current,historical=True)
     if version is not None and batch_flow.ROOT is not None:
@@ -370,6 +482,7 @@ def detail(order_id: str, version: int | None = None):
         'elder_profile_state': order.get('elder_profile_state', '已匹配'),
         'start_time': order['start_time'], 'end_time': order['end_time'],
         'address': order['address'], 'staff': order['staff'],
+        'staff_is_code': order.get('staff_is_code', False),
         'images': image_payload(order_id, order, (current or {}).get('version_no')),
         'review': None if history else review,
         'has_historical_review': bool(store.review_get(order_id) and not review and not history),
@@ -382,8 +495,8 @@ def detail(order_id: str, version: int | None = None):
         'ai': (current or {}).get('result'),
         'viewing_history': history,
         'screening': view,
-        'service_rule': audit_core.build_prompt(order['category']).split('【类别取证】',1)[1].strip().splitlines()[0]
-                        if not current or view.get('recipe')=='R3' else '',
+        'service_rule': audit_core.service_rule(order['category'])
+                        if not current or view.get('recipe')=='R3-统一' else '',
     }
     return payload
 
@@ -406,6 +519,9 @@ def version_detail(order_id: str, version_no: int):
 @app.get('/api/orders/{order_id}/images/{phase}/{index}')
 def get_image(order_id: str, phase: str, index: int, version: int | None = None):
     order = refresh_orders().get(order_id)
+    if version is not None and order and hasattr(app.state, 'version_source'):
+        saved = store.version_get(order_id, version)
+        order = app.state.version_source(order, saved) if saved else None
     if batch_flow.ROOT is not None:
         if version is not None and order:
             saved = store.version_get(order_id, version)
@@ -488,7 +604,7 @@ def export_reviews():
     active = store.active_for_screening()
     stream = io.StringIO(newline='')
     writer = csv.writer(stream)
-    writer.writerow(['订单编号', '服务类别', '老人姓名', '当前处理进度', '结果格式', 'AI照片视觉初筛', 'AI服务过程', 'AI全程核验依据', 'AI服务证据', '本次AI版本', '此前成功审次（非当前）', '人工复核结果', '人工备注', '保存时间'])
+    writer.writerow(['订单编号', '服务类别', '老人姓名', '当前处理进度', '结果格式', 'AI审核结论', 'AI服务证据', 'AI全程核验依据', '本次AI版本', '此前成功审次（非当前）', '人工复核结果', '人工备注', '保存时间'])
     for order_id, order in sorted(current_orders().items()):
         review, _, _ = current_review(order, latest.get(order_id))
         if not review:
@@ -497,7 +613,7 @@ def export_reviews():
         view=screening_view(order,version,success.get(order_id),active)
         values = [order_id, order['category'], order['elder_name'],
                   view['processing'], view['result_format'], view['visual_status'], view['process_status'], view['completion_status'],
-                  view['service_status'], (version or {}).get('version_no','') if view['processing'] not in screening.PUBLIC_STATES.values() else '',
+                  (version or {}).get('version_no','') if view['processing'] not in screening.PUBLIC_STATES.values() else '',
                   view['prior_success_no'] or '',
                   review['status'], review['note'], review['updated_at']]
         writer.writerow(["'" + v if isinstance(v, str) and v.lstrip().startswith(('=', '+', '-', '@', '\t', '\r')) else v
@@ -642,6 +758,17 @@ def jobs(limit: int = 50, order_id: str | None = None, active_only: bool = False
     return store.jobs_list(min(max(limit, 1), 200), order_id, active_only=active_only, completed=completed)
 
 
+@app.post('/api/jobs/{job_id}/cancel')
+def cancel_queued_job(job_id: int):
+    item = store.job_cancel_queued(job_id)
+    if not item:
+        existing = store.job_get(job_id)
+        if not existing:
+            raise HTTPException(404, '任务不存在')
+        raise HTTPException(409, '任务已开始或状态已变化，只能取消尚未开始的排队任务')
+    return {'cancelled': True, 'job_id': item['id'], 'order_id': item['order_id'], 'state': item['state']}
+
+
 class QueuePauseInput(BaseModel):
     paused: bool
 
@@ -754,3 +881,8 @@ def set_auto(value: AutoInput):
         raise HTTPException(409,'离线演示仅支持手动审核')
     store.setting_set('auto_enabled', '1' if value.enabled else '0')
     return {'enabled': value.enabled}
+
+
+if __name__ == '__main__':
+    import uvicorn
+    uvicorn.run(app, host='127.0.0.1', port=8010)

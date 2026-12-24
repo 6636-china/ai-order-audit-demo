@@ -14,8 +14,8 @@ import app as demo
 from types import SimpleNamespace
 def make_row(**kwargs):
     return dict(dict(processing='已审核',audit_state='已审核',result_format='分项结果',
-        visual_status='暂未发现明显疑点',service_status='有直接服务证据',
-        process_status='可见具体服务操作',completion_status='无法核验全程',
+        visual_status='暂未发现明显疑点',process_status='有明确服务证据',
+        completion_status='无法核验全程',
         category='SECRET',order_id='SECRET',note='SECRET',address='SECRET'),**kwargs)
 def tally(rows):
     x=h.Counts()
@@ -25,14 +25,14 @@ def output(key,text):
     return json.dumps({'sentences':[{'key':key,'text':text}]},ensure_ascii=False)
 def parity():
     html=(app/'index.html').read_text('utf8')
-    src=html[html.index('const HOME_RESULT_LABELS'):html.index('function evidenceOverview')]
-    rows=[make_row(result_format=f,visual_status=v,service_status=s,process_status=p,completion_status=c)
-       for f,v,s,p,c in itertools.product(['分项结果','旧版结果','?'],[*h.VISUAL,'?'],[*h.EVIDENCE,'?'],[*h.PROCESS,'?'],[*h.COMPLETE,'?'])]
+    src=html[html.index('const HOME_RESULT_LABELS'):html.index('function summaryBadges')]
+    rows=[make_row(result_format=f,visual_status=v,process_status=p,completion_status=c)
+       for f,v,p,c in itertools.product(['分项结果','旧版结果','?'],[*h.VISUAL,'?'],[*h.PROCESS,'?'],[*h.COMPLETE,'?'])]
     rows+=[make_row(audit_state=k,processing=k) for k in ('未审核','等待材料','审核失败','排队中','执行中')]
     for row in rows:row['display_band']=h.display_band(row)
-    code=src+'''const rows=JSON.parse(require('fs').readFileSync(0,'utf8'));process.stdout.write(JSON.stringify(rows.map(o=>{const b=homeAuditTotals([o]);return [b.issue,b.limited,b.clear,b.legacy,b.ungrouped,...b.evidence.values()]})))'''
+    code=src+'''const rows=JSON.parse(require('fs').readFileSync(0,'utf8'));process.stdout.write(JSON.stringify(rows.map(o=>{const b=homeAuditTotals([o]);return [b.issue,b.limited,b.clear,b.legacy,b.ungrouped]})))'''
     js=subprocess.run(['node','-e',code],input=json.dumps(rows).encode(),capture_output=True,check=True)
-    keys=['有明确疑点','证据不足','暂未发现疑点','旧口径','暂未归类',*h.EVIDENCE]
+    keys=['有明确疑点','证据不足','暂未发现疑点','旧口径','暂未归类']
     expected=json.loads(js.stdout)
     for row,exp in zip(rows,expected,strict=True):
         counts=tally([row])

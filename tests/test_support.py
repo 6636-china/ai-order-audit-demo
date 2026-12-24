@@ -8,7 +8,7 @@ from pathlib import Path
 
 class TemporaryDirectory:
     def __init__(self, prefix='test-', dir=None):
-        root=Path(os.environ.get('PR12_TEST_TMPDIR',tempfile.gettempdir()))
+        root=Path(os.environ.get('AUDIT_TEST_TMPDIR',tempfile.gettempdir()))
         root.mkdir(parents=True,exist_ok=True)
         self.name=str(root/(prefix+uuid.uuid4().hex))
         Path(self.name).mkdir()

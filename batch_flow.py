@@ -43,7 +43,10 @@ def data_root():
         raise ValueError('已配置的批次目录结构异常，未回退到旧版平铺模式')
     return None  # 显式配置的旧版根目录没有 datas 时，才使用平铺模式。
 
-ROOT = data_root()
+# Standalone scans read exports in place. Only the legacy batch pipeline moves files.
+STANDALONE = bool(os.environ.get('AUDIT_DATA_ROOT')) or not (
+    os.environ.get('DEMO_BATCH_ROOT') or os.environ.get('DEMO_ROOT'))
+ROOT = None if STANDALONE else data_root()
 LOCK = threading.RLock()
 ORDERS, PEOPLE, PICS = '服务订单详情.xlsx', '老人信息.xlsx', '服务图片'
 FIELDS = ['batch_id', 'order_id', 'version', 'status', 'saved_at', 'directory']
@@ -53,7 +56,7 @@ LOG = logging.getLogger(__name__)
 
 def safe(path):
     if (path.resolve(strict=True) != path or path.is_symlink() or path.is_junction() or
-            path.stat(follow_symlinks=False).st_file_attributes & 0x400):
+            getattr(path.stat(follow_symlinks=False), 'st_file_attributes', 0) & 0x400):
         raise ValueError('批次路径异常')
     return path
 
@@ -328,9 +331,9 @@ def visible(order, version):
     if not version:
         return version
     if order.get('archive_integrity_missing'):
-        # 旧归档缺少基线，只接受由本批实际任务生成的 R3 审次。
+        # 旧归档缺少基线，只接受由本批实际任务生成的历史 R3 或当前 R3-统一审次。
         if (version.get('status') not in ('success','failed') or
-                audit_core.recipe_label(order['category'],version) != 'R3' or
+                audit_core.recipe_label(order['category'],version) not in ('R3','R3-统一') or
                 not store.version_has_job(order['order_id'],version['version_no'],version['input_fingerprint'],
                                           'succeeded' if version['status']=='success' else 'failed')):
             return None

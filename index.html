@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>养老审单 · R3</title>
+<title>AI 养老审单</title>
 <style>
   :root {
     --bg: #f4f6fa; --card: #fff; --line: #e3e8f0; --text: #16202e; --muted: #6b7789;
@@ -89,19 +89,19 @@
     .home-bottom > .card, .home-insight-stack > .card { display: flex; flex-direction: column; }
     .home-bottom > .card { container-type: inline-size; }
     .home-bottom > .card .category-grid { flex: 1; align-content: space-evenly; }
-    .home-insight-stack { grid-template-rows: auto auto; align-content: stretch; }
-    .home-insight-stack #visualSummary, .home-insight-stack #homeEvidenceBody {
+    .home-insight-stack { grid-template-rows: minmax(0, 1fr); align-content: stretch; }
+    .home-insight-stack #visualSummary {
       display: flex; flex-direction: column; justify-content: flex-start;
     }
     .home-insight-stack .evidence-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   .home-bottom .section-title { align-items: center; flex-wrap: wrap; column-gap: 12px; row-gap: 4px; line-height: 1.25; }
   .home-caption { margin: 9px 0 0; line-height: 1.45; }
-  .home-analysis { flex: 1; margin-top: 10px; padding: 11px 14px; background: #f5f9fd; border-radius: 9px; }
+  .home-analysis { flex: 1 1 auto; min-height: 108px; display: flex; flex-direction: column; justify-content: flex-start; gap: 7px; margin-top: 10px; padding: 14px 16px; background: #f5f9fd; border-radius: 9px; }
   .home-analysis[hidden] { display: none; }
-  .home-analysis header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 5px 12px; margin-bottom: 5px; }
-  .home-analysis h3 { margin: 0; font-size: 15px; line-height: 1.4; }
-  .home-analysis p { margin: 0; color: #374b63; font-size: 14px; line-height: 1.65; white-space: normal; overflow-wrap: anywhere; }
+  .home-analysis header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 5px 12px; margin-bottom: 0; }
+  .home-analysis h3 { margin: 0; font-size: 17px; line-height: 1.4; }
+  .home-analysis p { margin: 0; color: #374b63; font-size: 15px; line-height: 1.7; white-space: normal; overflow-wrap: anywhere; }
   .home-analysis-meta { color: var(--muted); font-size: 12px; }
 
   .category-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; margin-top: 9px; }
@@ -144,21 +144,25 @@
     .home-bottom .category-item span { display: block; }
   }
   .home-review-preview { margin-top: 12px; }
-  .home-review-preview h3 { margin: 0 0 3px; font-size: 14px; color: var(--text); }
-  .home-review-preview a, .home-review-preview .priority-head { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, .9fr) minmax(0, 1fr); align-items: start; gap: 8px; padding: 5px 0; font-size: 14px; }
-  .home-review-preview a { color: var(--brand); text-decoration: none; }
-  .home-review-preview .priority-head { color: var(--muted); border-bottom: 1px solid var(--line); font-weight: 600; }
-  .home-review-preview .priority-label { display: none; }
-  .home-review-preview a:hover, .home-review-preview a:focus-visible { text-decoration: underline; }
-  .home-review-preview a span { min-width: 0; overflow-wrap: anywhere; }
-  .home-review-preview a > span:not(:first-child) { color: #475569; }
+  .home-review-preview h3 { margin: 0 0 8px; font-size: 20px; line-height: 1.27; font-weight: 750; color: var(--text); }
+  .home-review-preview .priority-scroll { max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; scrollbar-width: none; }
+  .home-review-preview .priority-scroll::-webkit-scrollbar { display: none; }
+  .home-review-preview .priority-table { width: 100%; min-width: 780px; table-layout: fixed; border-collapse: collapse; background: var(--card); }
+  .home-review-preview .priority-table th, .home-review-preview .priority-table td { padding: 8px 10px; border: 0; vertical-align: middle; }
+  .home-review-preview .priority-table th { position: sticky; top: 0; z-index: 1; background: #f7f9fc; color: var(--muted); font-size: 13px; font-weight: 650; text-align: center; }
+  .home-review-preview .priority-table thead th { text-align: center; }
+  .home-review-preview .priority-table thead th { border-bottom: 1px solid #d3dce8; }
+  .home-review-preview .priority-table thead { border-bottom: 1px solid #d3dce8; }
+  .home-review-preview .priority-table td { font-size: 14px; }
+  .home-review-preview .priority-table tbody tr + tr { border-top: 1px solid #e1e7ef; }
+  .home-review-preview .priority-table td:nth-child(1), .home-review-preview .priority-table td:nth-child(2) { text-align: left; }
+  .home-review-preview .priority-table td:nth-child(3), .home-review-preview .priority-table td:nth-child(4) { text-align: center; }
+  .home-review-preview .priority-table tbody tr:nth-child(even) { background: #fafbfd; }
+  .home-review-preview .priority-table tbody tr:hover { background: #f0f6ff; }
+  .home-review-preview .priority-link { display: block; min-width: 0; overflow: hidden; color: inherit; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+  .home-review-preview .priority-link:hover, .home-review-preview .priority-link:focus-visible { color: var(--brand); text-decoration: underline; }
+  .home-review-preview .priority-table .empty { padding: 10px; text-align: center; }
   .home-review-preview[hidden] { display: none; }
-  @media (max-width: 780px) {
-    .home-review-preview .priority-head { display: none; }
-    .home-review-preview a { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
-    .home-review-preview .priority-label { display: inline; color: var(--muted); }
-  }
-  @media (max-width: 430px) { .home-review-preview a { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
   .detail-ai-panel .version-bar { gap: 10px; padding: 10px 14px; }
   .detail-ai-panel .analysis-summary { gap: 7px; padding: 10px 11px; margin: 8px 0; }
   /* A standard desktop dashboard uses the current viewport, not a page-long scroll. */
@@ -172,18 +176,18 @@
     .home-screen .home-bottom { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); margin-top: 10px; }
     .home-screen .home-bottom > .card, .home-screen .home-insight-stack,
     .home-screen .home-insight-stack > .card { min-height: 0; }
-    .home-screen .home-insight-stack { grid-template-rows: minmax(0, 1fr) clamp(144px, 18dvh, 174px); }
+    .home-screen .home-insight-stack { grid-template-rows: minmax(0, 1fr); }
     .home-screen .home-insight-stack > .card:first-child { padding-block: 11px; }
     .home-screen .home-insight-stack #visualSummary { gap: 6px; margin-top: 8px; }
     .home-screen .home-insight-stack .visual-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); min-height: 64px; }
     .home-screen .home-insight-stack .visual-tile { min-height: 64px; }
     .home-screen .home-insight-stack .visual-tile span { white-space: normal; }
-    .home-screen .home-insight-stack .home-analysis, .home-screen .home-insight-stack #visualSummary { flex-shrink: 0; }
+    .home-screen .home-insight-stack #visualSummary { flex-shrink: 0; }
     .home-screen .home-insight-stack .home-caption { margin-top: 6px; }
     .home-screen .home-bottom > .card { contain: size; overflow: auto; overscroll-behavior: contain; }
     .home-screen .home-insight-stack > .card { overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
     .home-screen .home-review-preview:not([hidden]) { display: flex; flex-direction: column; flex: 0 0 clamp(136px, 18dvh, 196px); min-height: 0; margin-top: 10px; }
-    .home-screen .priority-scroll { flex: 1 1 0; scrollbar-gutter: stable; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+    .home-screen .priority-scroll { flex: 0 1 auto; scrollbar-gutter: stable; min-height: 0; overflow: auto; overscroll-behavior: contain; }
     .home-screen .priority-scroll .priority-head { position: sticky; top: 0; z-index: 1; background: var(--card); }
   }
   .bar-row { display: grid; grid-template-columns: 190px 1fr 52px; gap: 12px; align-items: center; margin-bottom: 9px; font-size: 14px; }
@@ -205,13 +209,36 @@
   .orders-screen .order-filter-card { display: flex; flex-direction: column; min-height: 0; min-width: 0; flex: 1 1 auto; }
   .orders-screen .filter-heading, .orders-screen .filters { flex: 0 0 auto; }
   .orders-screen .filter-heading .toolbar { flex-wrap: wrap; justify-content: end; }
+  .orders-screen .filter-heading .toolbar .btn[hidden] { display: none !important; }
   .orders-screen #tableWrap { flex: 1 1 auto; min-height: 0; min-width: 0; margin-top: 9px; overscroll-behavior: contain; }
   .orders-screen #tableWrap { scrollbar-gutter: stable; }
-  .orders-screen #tableWrap table { table-layout: fixed; min-width: 1060px; border-collapse: separate; border-spacing: 0; }
-  .orders-screen[data-batch-mode="1"] #tableWrap table { min-width: 1104px; }
+  .orders-screen #tableWrap table { table-layout: fixed; min-width: 880px; border-collapse: separate; border-spacing: 0; }
+  .orders-screen #tableWrap input[type=checkbox] { accent-color:var(--brand); width:16px; height:16px; margin:0; cursor:pointer; vertical-align:middle; }
+  .orders-screen #tableWrap td.order-time { white-space:normal; }
+  .orders-screen #tableWrap td.order-time, .orders-screen #tableWrap td.order-id { font-size:13px; }
+  .orders-screen #tableWrap td:first-child { text-align:center; }
+  .orders-screen .filter-heading .btn { height:32px; padding:0 12px; display:inline-flex; align-items:center; justify-content:center; }
+  .orders-screen #deleteConfirm { background:#fff; border-color:#efc7cb; color:#b72e40; }
+  .orders-screen #deleteConfirm:hover { background:#fff2f3; }
+  #selectionTitle { font-size:18px; line-height:1.5; color:var(--text); }
+  .orders-screen[data-selecting="0"] .select-col, .orders-screen[data-profile="0"] .profile-col { display:none; }
+  .orders-screen[data-selecting="1"] #tableWrap tbody tr { user-select:none; }
+  .orders-screen #tableWrap tbody tr.selected { background:#e8f1ff; }
+  .orders-screen #tableWrap .order-grid { font:13px Consolas,'Courier New',monospace; }
+  .order-grid td:not(.mono), .order-grid th { font-family:system-ui,'Microsoft YaHei',sans-serif; font-size:14px; }
+  .orders-screen #tableWrap .order-grid th { background:#f5f8fc; color:#344b65; padding:9px 5px; }
+  .order-grid thead :is(select,input[type=search]) { min-width:0; width:100%; height:34px; border:1px solid transparent; border-radius:6px; font:inherit; color:inherit; cursor:pointer; background:transparent; text-align:center; text-overflow:ellipsis; }
+  .order-grid thead input[type=search] { background:white; border-color:var(--line); padding:0 9px; font-weight:400; text-align:left; cursor:text; }
+  .order-grid thead select:hover, .order-grid thead select.applied { background:white; color:var(--brand); border-color:#bfd4f2; }
+  .order-grid thead :is(input,select):focus-visible { outline:2px solid #98bbeb; }
+  .order-grid td.order-time { line-height:1.55; overflow-wrap:normal; }
+  .order-grid .order-name .sub { margin:2px 0 0; font-size:12px; }
+  .orders-screen #tableWrap thead th, .orders-screen #tableWrap tbody td { padding-inline: 10px; }
+  .orders-screen #tableWrap tbody td { border-bottom-color: #e1e7ef; }
   .orders-screen #tableWrap tbody td { overflow-wrap: anywhere; }
+  .orders-screen #tableWrap tbody tr:nth-child(even) { background: #fafbfd; }
   .orders-screen #tableWrap td.order-id, .orders-screen #tableWrap td.order-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .orders-screen #tableWrap td.order-time, .orders-screen #tableWrap td.order-age { white-space: nowrap; }
+  .orders-screen #tableWrap td.order-age { white-space: nowrap; }
   .orders-screen #tableWrap .badge { max-width: 100%; white-space: normal; }
   .orders-screen #tableWrap .empty { cursor: default; }
   .orders-screen #tableWrap thead th { position: sticky; top: 0; z-index: 2; background: #fafbfd; }
@@ -226,7 +253,7 @@
   }
   table { width: 100%; border-collapse: collapse; background: #fff; }
   thead th { text-align: left; font-size: 13px; color: var(--muted); font-weight: 600; padding: 11px 12px; border-bottom: 1px solid var(--line); background: #fafbfd; white-space: nowrap; }
-  #tableWrap thead th { text-align: center; }
+  .orders-screen #tableWrap thead th { text-align: center; }
   #tableWrap tbody td.list-center { text-align: center; }
   tbody td { padding: 12px; border-bottom: 1px solid #eef2f7; vertical-align: top; }
   #tableWrap tbody td, #tableWrap tbody .rowCheck { vertical-align: middle; }
@@ -263,9 +290,9 @@
   .analysis-recommendation { color: #334155; font-size: 14px; line-height: 1.55; }
   .analysis-report { display: flex; flex-direction: column; gap: 10px; }
   .analysis-status-list { border-top: 1px solid var(--line); }
-  .analysis-status-row { display: grid; grid-template-columns: 82px 128px minmax(0, 1fr); align-items: start; column-gap: 14px; padding: 8px 2px; border-bottom: 1px solid #eef2f7; }
+  .analysis-status-row { display: grid; grid-template-columns: 112px 128px minmax(0, 1fr); align-items: start; column-gap: 14px; padding: 8px 2px; border-bottom: 1px solid #eef2f7; }
   .analysis-status-row > .badge { display: inline-flex; width: 128px; min-width: 128px; justify-content: center; text-align: center; white-space: nowrap; }
-  .analysis-status-label { color: var(--muted); font-size: 13px; font-weight: 600; }
+  .analysis-status-label { color: var(--muted); font-size: 13px; font-weight: 600; white-space: nowrap; }
   .analysis-status-detail { min-width: 0; color: #475569; font-size: 13px; line-height: 1.5; }
   .analysis-toggle-line { font-size: 14px; display: grid; grid-template-columns: minmax(0, 1fr) 16px; align-items: start; gap: 8px; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
   .analysis-triangle { justify-self: end; color: #718096; font-size: 15px; font-weight: 700; line-height: 1.2; }
@@ -414,7 +441,7 @@
   .detail-ai-panel .badge.ai-limited { background: #fef3c7; }
   .detail-ai-panel .ai-missing { color: #9a3412; font-weight: 700; }
   .detail-ai-panel .badge.ai-missing { background: #fed7aa; font-weight: 400; }
-  .detail-ai-panel .badge.ai-partial { color: #1e3a8a; background: #dbeafe; }
+  .detail-ai-panel .badge.ai-partial { color: #92400e; background: #fef3c7; }
   .detail-ai-panel .ai-clear { color: #166534; }
   .detail-ai-panel .badge.ai-clear { background: #dcfce7; }
   .detail-ai-panel .badge.ai-calm { color: #334155; background: #eef2f7; font-weight: 400; }
@@ -445,7 +472,7 @@
     .photo-viewer { height: 60vh; min-height: 340px; }
     .ai-panel-content { max-height: 60vh; }
     .ai-grid, .photos, .cards2, .review-options { grid-template-columns: 1fr; }
-    .analysis-status-row { grid-template-columns: 78px max-content minmax(0, 1fr); }
+    .analysis-status-row { grid-template-columns: 112px 128px minmax(0, 1fr); }
     .bar-row { grid-template-columns: 120px 1fr 44px; }
     .order-title { align-items: flex-start; }
     .filter-field, .filter-field input, .filter-field select { width: 100%; min-width: 0; }
@@ -523,20 +550,24 @@
   #app[aria-busy="true"]:not(:has(> .empty))::before { content: "加载中…"; position:absolute; inset:40% 0 auto; text-align:center; color:var(--muted); }
   .switch:has(#autoSwitch:disabled) { visibility:hidden; }
   .switch:has(#autoSwitch:disabled) .track, .switch:has(#autoSwitch:disabled) .track::after { transition:none; }
-  /* 首页按内容分配高度，避免卡片内部滚动遮住文字。 */
-  @media (min-width: 1121px) and (min-height: 650px) and (orientation: landscape) {
-    .home-screen { height: auto; min-height: calc(100dvh - 34px); }
-    .home-screen .home-head { max-height: none; overflow: visible; }
-    .home-screen .home-bottom { flex: 0 0 auto; grid-template-rows: auto; }
-    .home-screen .home-bottom > .card { contain: none; overflow: visible; }
-    .home-screen .home-bottom > .card .category-grid { flex: 0 0 auto; align-content: start; gap: 7px 18px; }
-    .home-screen .home-insight-stack { grid-template-rows: auto auto; align-content: start; }
-    .home-screen .home-insight-stack > .card { overflow: visible; }
-    .home-screen .home-insight-stack .home-analysis { flex: 0 0 auto; }
+  /* 首页固定视口高度，列表在卡片内滚动，避免页面级滚动。 */
+  @media (min-width: 781px) and (orientation: landscape) {
+    main:has(> .home-screen) { padding-bottom: 16px; }
+    .home-screen { height: calc(100dvh - 34px); min-height: 0; }
+    .home-screen .home-head { flex: 0 0 auto; max-height: 37dvh; overflow: auto; }
+    .home-screen .home-bottom { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); margin-top: 10px; }
+    .home-screen .home-bottom > .card { display: flex; flex-direction: column; min-height: 0; contain: size; overflow: hidden; }
+    .home-screen .home-bottom > .card .category-grid { flex: 1 1 0; min-height: 0; overflow: auto; align-content: start; gap: 7px 18px; }
+    .home-screen .home-insight-stack { min-height: 0; grid-template-rows: minmax(0, 1fr); align-content: stretch; }
+    .home-screen .home-insight-stack > .card { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+    .home-screen .home-insight-stack .home-analysis { flex: 1 1 auto; min-height: 108px; }
     .home-screen #visualSummary .visual-vacant { min-height: 30px; }
-    .home-screen .home-review-preview:not([hidden]) { flex: 1 0 auto; }
+    .home-screen .home-review-preview:not([hidden]) { display: flex; flex: 1 1 0; flex-direction: column; min-height: 120px; max-height: none; overflow: hidden; margin-top: 10px; }
+    .home-screen .priority-scroll { flex: 1 1 0; max-height: none; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+    @media (max-width: 1120px) {
+      .home-screen .home-bottom { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+    }
   }
-  .edition { background: #d3f5ec; color: #095e58; border-radius: 6px; font-size: 12px; padding: 3px 7px; vertical-align: middle; }
   .demo-label { display:none; }
   .offline-demo .demo-label { display:block; font-size:13px; color:#b6e9e3; padding:6px 10px 12px; }
   .offline-demo .brand { padding-bottom:0; }
@@ -550,12 +581,22 @@
     .offline-demo .demo-label { color:#b6e9e3; padding:0 6px; font-size:12px; }
     .home-review-preview a > span:last-child { text-align:left; }
   }
+
+  #orderImport { width:min(452px,90vw); padding:24px; border:0; border-radius:14px; color:var(--text); box-shadow:0 20px 60px #07182840; }
+  #orderImport::backdrop { background:#081a3166; }
+  #orderImport h2 { margin:0; font-size:21px; }
+  #orderImport p { color:var(--muted); font-size:14px; line-height:1.65; margin:12px 0; }
+  #orderImport .example { background:#f2f6fc; border-radius:6px; padding:10px; font-size:13px; }
+  #orderImport .choices, #orderImport footer { display:flex; gap:10px; margin-top:18px; }
+  #orderImport footer { justify-content:flex-end; padding-top:16px; border-top:1px solid var(--line); }
+  #orderImport #importMessage.error { color:var(--danger); }
+  #importOrders[hidden], #orderImport input[hidden] { display:none; }
 </style>
 </head>
 <body>
 <div class="app-shell">
   <aside class="sidebar">
-    <div class="brand">养老审单 <span class="edition">R3</span></div>
+    <div class="brand">AI 养老审单</div>
     <div class="demo-label">离线演示 · 合成数据</div>
     <nav class="sidebar-nav">
       <a href="#/" data-nav="home"><span class="nav-icon">⌂</span><span>首页</span></a>
@@ -565,6 +606,7 @@
       <label class="switch" title="开启后，新订单或照片更新且稳定时自动创建审核任务">
         <input type="checkbox" id="autoSwitch" disabled><span class="track"></span><span>自动审核</span>
       </label>
+      <button type="button" class="btn ghost-dark" id="importOrders">导入订单</button>
       <button class="btn ghost-dark" id="tasksBtn">审核任务<span class="badge-count" id="jobBadge" style="display:none">0</span></button>
       <button class="btn ghost-dark" id="exportBtn">导出复核 CSV</button>
     </div>
@@ -573,6 +615,23 @@
     <main id="app"><div class="empty" role="status">加载中…</div></main>
   </div>
 </div>
+
+<dialog id="orderImport" aria-labelledby="importTitle">
+  <form method="dialog">
+    <h2 id="importTitle">导入订单</h2>
+    <p>选择一个批次文件夹，包含「服务订单详情.xlsx」或「订单信息详情.xlsx」。请一并选入「老人信息.xlsx」和服务照片，缺少材料时会等待补齐。</p>
+    <div class="example">服务图片 / 服务类别 / 订单号 / 开始 或 结束</div>
+    <div class="choices">
+      <button class="btn" type="button" data-picker="batchFolder">选择文件夹</button>
+      <button class="btn" type="button" data-picker="batchSheets">仅选表格</button>
+      <input id="batchFolder" type="file" webkitdirectory multiple hidden>
+      <input id="batchSheets" type="file" multiple accept=".xlsx" hidden>
+    </div>
+    <p id="importMessage" role="status">也可以将批次文件夹放到 datas/pending，系统会自动扫描。</p>
+    <footer><button class="btn" id="importCancel">取消</button>
+      <button class="btn primary" type="button" id="importSubmit" disabled>确认导入</button></footer>
+  </form>
+</dialog>
 
 <aside class="drawer" id="drawer">
   <div class="drawer-head">
@@ -701,6 +760,78 @@ async function api(url, options) {
   }
   return res.json();
 }
+(() => {
+  const dialog = document.getElementById('orderImport');
+  const info = dialog.querySelector('#importMessage'), hint = info.textContent;
+  const submit = dialog.querySelector('#importSubmit');
+  const pickers = dialog.querySelectorAll('[data-picker]');
+  let selected = [], busy = false;
+  function report(message, error=false) {
+    info.textContent = message;
+    info.classList.toggle('error',error);
+  }
+  document.getElementById('importOrders').onclick = () => {
+    selected = [];
+    submit.disabled = true;
+    report(hint);
+    dialog.showModal();
+  };
+  dialog.onclose = () => {
+    selected = [];
+    dialog.querySelectorAll('input').forEach(input => input.value = '');
+  };
+  dialog.oncancel = event => { if (busy) event.preventDefault(); };
+  for (const button of pickers) {
+    const input = dialog.querySelector('#' + button.dataset.picker);
+    button.onclick = () => { input.value = ''; input.click(); };
+    input.onchange = () => {
+      selected = [];
+      submit.disabled = true;
+      let books = 0, photos = 0, bytes = 0;
+      for (const file of input.files) {
+        const path = file.webkitRelativePath ? file.webkitRelativePath.split('/').slice(1).join('/') : file.name;
+        if (/^(订单信息详情|服务订单详情)\.xlsx$/.test(path)) books++;
+        else if (/^(服务图片|服务照片)\/[^/]+\/[^/]+\/(开始|结束)\/[^/]+\.(jpg|jpeg|png|webp|bmp)$/i.test(path)) photos++;
+        else if (path !== '老人信息.xlsx') continue;
+        bytes += file.size;
+        selected.push({file,path});
+      }
+      if (books !== 1) return report('请选择直接包含一份订单表的批次文件夹，或单独选择订单表。',true);
+      if (bytes > 512*1024*1024 || selected.length > 2000) return report('每批最多 2000 个文件、512 MB。大批次请放入 datas/pending。',true);
+      report('已选 ' + (selected.length-photos) + ' 张表格、' + photos + ' 张照片。' + (photos ? '重复订单会自动跳过。' : '没有照片的订单会等待补充材料。'));
+      submit.disabled = false;
+    };
+  }
+  submit.onclick = async () => {
+    if (busy || !selected.length) return;
+    const form = new FormData();
+    for (const {file,path} of selected) {
+      form.append('files',file,path);
+      form.append('times',String(file.lastModified));
+    }
+    busy = true;
+    dialog.querySelectorAll('button').forEach(b => b.disabled = true);
+    report('正在校验订单和照片…');
+    try {
+      const r = await api('/api/import',{method:'POST',headers:{'X-Audit-Action':'1'},body:form});
+      dialog.close();
+      ordersCache = null;
+      toast('新增 ' + r.added + ' 笔，更新 ' + r.updated + ' 笔，跳过重复 ' + r.unchanged + ' 笔。');
+      if (location.hash !== '#/orders') location.hash = '#/orders';
+      else {
+        document.getElementById('batchCancel')?.click();
+        document.getElementById('resetFilters')?.click();
+        await renderList();
+      }
+      void refreshChrome();
+    } catch (error) { report(error.message,true); }
+    finally {
+      busy = false;
+      dialog.querySelectorAll('button').forEach(b => b.disabled = false);
+    }
+  };
+})();
+
 async function getOrders(force) {
   if (!ordersCache || force) ordersCache = await api('/api/orders');
   return ordersCache;
@@ -789,6 +920,8 @@ function showHomeSummary(raw, request, counts) {
   if (ready) {
     text = raw.text.replace(/[\r\n]+/g, '');
     meta = recent ? '更新于 ' + summaryTime(recent) : '';
+  } else if (raw?.state === 'disabled' && counts?.订单总数) {
+    text = '本地独立版未启用全量分析。';
   } else if (counts?.订单总数) {
     const pending = raw?.state === 'pending';
     meta = pending && due && due.getTime() > Date.now() ? '预计 ' + summaryTime(due) + ' 更新' : '';
@@ -823,7 +956,7 @@ async function renderHome() {
     <div class="home-title"><div class="home-heading"><h1>订单审核总览</h1><div class="sub">${system.offline_demo ? '12 类服务示例 · 重审使用预设回执' : 'AI 辅助筛查，人工复核后确认'}</div></div>
       <div class="home-actions">
     <div class="home-status" aria-label="系统状态">
-      <span class="status-item"><span class="dot ${system.offline_demo || worker.api_reachable || worker.bridge_enabled ? 'on' : 'err'}"></span>${system.offline_demo ? '离线演示' : worker.api_reachable ? '直连' : (worker.bridge_enabled ? 'rdterm 桥接' : '未连接')}</span>
+      <span class="status-item"><span class="dot ${system.offline_demo || worker.api_reachable || worker.bridge_enabled ? 'on' : 'err'}"></span>${system.offline_demo ? '离线演示' : stats.queue_paused ? '队列已暂停' : worker.api_reachable ? '直连' : (worker.bridge_enabled ? 'rdterm 桥接' : '未连接')}</span>
       <span class="status-item">${esc(system.model)}</span>
       <span class="status-item" id="homeAuto">自动审核 ${stats.auto_enabled ? '开' : '关'}</span>
       <span class="status-item">扫描 ${esc(system.scan_seconds)}s · 稳定 ${esc(system.quiet_seconds)}s</span>
@@ -857,10 +990,6 @@ async function renderHome() {
             <header><h3 id="homeAnalysisTitle">AI 全部订单分析</h3><span id="homeAnalysisTiming" class="home-analysis-meta"></span></header>
             <p id="homeAnalysisText" role="status"></p>
           </section>
-        </section>
-        <section class="card" aria-labelledby="homeEvidenceTitle">
-          <div class="section-title"><h2 id="homeEvidenceTitle">AI 服务证据</h2><span class="sub">按分项口径统计</span></div>
-          <div id="homeEvidenceBody"></div>
         </section>
       </div>
     </div>
@@ -901,7 +1030,6 @@ const HOME_RESULT_LABELS = [
   ['证据不足', 'limited'],
   ['暂未发现疑点', 'clear'],
 ];
-const HOME_EVIDENCE_LEVELS = ['有直接服务证据','有部分服务证据','缺少关键服务证据','无法核验'];
 function auditRowBand(row) {
   if (row.audit_state !== '已审核') return null;
   return Object.hasOwn(ORDER_AI_LABEL, row.display_band) ? row.display_band : 'ungrouped';
@@ -920,7 +1048,7 @@ function orderAuditBadge(order) {
 }
 
 function homeAuditTotals(rows) {
-  const result = {issue: 0, limited: 0, clear: 0, legacy: 0, ungrouped: 0, evidence: new Map(HOME_EVIDENCE_LEVELS.map(s => [s, 0]))};
+  const result = {issue: 0, limited: 0, clear: 0, legacy: 0, ungrouped: 0};
   const current = new Map();
   for (const row of rows) {
     if (typeof row.order_id !== 'string' || !row.order_id) continue;
@@ -930,20 +1058,8 @@ function homeAuditTotals(rows) {
     const band = auditRowBand(row);
     if (!band) continue;
     result[band]++;
-    if (band !== 'legacy' && band !== 'ungrouped' && result.evidence.has(row.service_status)) {
-      result.evidence.set(row.service_status, result.evidence.get(row.service_status) + 1);
-    }
   }
   return result;
-}
-
-function evidenceOverview(totals) {
-  const total = [...totals.evidence.values()].reduce((sum, n) => sum + n, 0);
-  const parts = [...totals.evidence].map(([label,n]) => `<div class="evidence-part">
-    <div class="evidence-count"><span>${esc(label)}</span><span><strong>${n}</strong> 笔</span></div>
-    <div class="evidence-track" aria-hidden="true"><i style="width:${total ? n * 100 / total : 0}%"></i></div>
-  </div>`).join('');
-  return `<div class="evidence-parts">${parts}</div>` + (total ? '' : '<p class="sub home-caption">暂无分项口径的服务证据结果。</p>');
 }
 
 function summaryBadges(totals) {
@@ -970,11 +1086,11 @@ function homePriorityPreview(rows) {
   ].map(([band, label]) => {
     const picks = [...take.get(band).values()].sort((a,b) => String(b.version_at || '').localeCompare(String(a.version_at || '')));
     return picks.map(row =>
-      `<a href="#/order/${encodeURIComponent(row.order_id)}"><span class="mono">${esc(row.order_id)}</span><span>${esc(categoryGroup(row.category))}</span><span>${fmtTime(row.start_time)}</span><span><span class="badge ${ORDER_AI_COLOR[band]}">${label}</span></span></a>`
+      `<tr><td><a class="priority-link mono" href="#/order/${encodeURIComponent(row.order_id)}">${esc(row.order_id)}</a></td><td><a class="priority-link" href="#/order/${encodeURIComponent(row.order_id)}">${esc(categoryGroup(row.category))}</a></td><td><a class="priority-link mono" href="#/order/${encodeURIComponent(row.order_id)}">${fmtTime(row.start_time)}</a></td><td><a class="priority-link" href="#/order/${encodeURIComponent(row.order_id)}"><span class="badge ${ORDER_AI_COLOR[band]}">${label}</span></a></td></tr>`
     ).join('');
   }).join('');
-  return '<h3>优先复核</h3><div class="priority-scroll" role="region" aria-label="待复核订单" tabindex="0"><div class="priority-head"><span>订单编号</span><span>服务类别</span><span>服务时间</span><span>复核原因</span></div>' +
-    (groups || '<div class="empty" style="padding:6px">暂无优先复核订单</div>') + '</div>';
+  return '<h3>优先复核</h3><div class="priority-scroll" role="region" aria-label="待复核订单" tabindex="0"><table class="priority-table"><colgroup><col style="width:25%"><col style="width:20%"><col style="width:25%"><col style="width:30%"></colgroup><thead><tr><th>订单编号</th><th>服务类别</th><th>服务时间</th><th>复核原因</th></tr></thead><tbody>' +
+    (groups || '<tr><td class="empty" colspan="4">暂无优先复核订单</td></tr>') + '</tbody></table></div>';
 }
 
 // Read the two endpoints together. Never publish new counters with old charts.
@@ -988,7 +1104,7 @@ function alignedHomeCounts(stats, rows) {
     const t = homeAuditTotals(rows);
     const focus = rows.filter(r => !r.review && auditRowBand(r) === 'issue').length;
     const groups = {'有明确疑点':t.issue, '待复核疑点':focus, '证据不足':t.limited,
-                    '暂未发现疑点':t.clear, '暂未归类':t.ungrouped, ...Object.fromEntries(t.evidence)};
+                    '暂未发现疑点':t.clear, '暂未归类':t.ungrouped};
     if (Object.entries(groups).some(([k,n]) => stats.home_counts[k] !== n)) return false;
   }
   return rows.length === stats.total &&
@@ -1007,8 +1123,7 @@ async function readHomeFrame(knownStats) {
   const catEntries = categoryCounts(rows);
   const catMax = Math.max(1, ...catEntries.map(([, n]) => Number(n) || 0));
   const categories = catEntries.map(([name, count]) => `<div class="category-item" title="${esc(name)}"><span>${esc(name)}</span><b>${esc(count)}</b><div class="category-meter" aria-hidden="true"><i style="width:${Math.max(0, Number(count) || 0) * 100 / catMax}%"></i></div></div>`).join('');
-  const frame = {categories, summary:summaryBadges(totals),
-    evidence:evidenceOverview(totals), preview:homePriorityPreview(rows)};
+  const frame = {categories, summary:summaryBadges(totals), preview:homePriorityPreview(rows)};
   return {stats, frame};
 }
 function renderHomeStats(stats, frame, request) {
@@ -1025,7 +1140,6 @@ function renderHomeStats(stats, frame, request) {
   if (frame) {
     setMarkup(item('categoryGrid'), frame.categories);
     setMarkup(item('visualSummary'), frame.summary);
-    setMarkup(item('homeEvidenceBody'), frame.evidence);
     const preview = item('homeReviewPreview');
     setMarkup(preview, frame.preview);
     if (preview.hidden !== !frame.preview) preview.hidden = !frame.preview;
@@ -1036,28 +1150,30 @@ function renderHomeStats(stats, frame, request) {
 
 /* ---------- 列表 ---------- */
 function captureOrderListView(screen, route) {
-  const empty = {top: 0, left: 0, selected: [], batchMode: false, busy: false};
+  const empty = {top: 0, left: 0, selected: [], busy: false};
   if (!screen || screen.dataset.route !== route) return empty;
   const wrap = screen.querySelector('#tableWrap');
   if (!wrap) return empty;
   return {
     top: wrap.scrollTop, left: wrap.scrollLeft,
     selected: [...wrap.querySelectorAll('.rowCheck:checked:not(:disabled)')].map(cb => cb.dataset.id),
-    batchMode: screen.dataset.batchMode === '1', busy: screen.dataset.busy === '1'
+    selecting: screen.dataset.selecting === '1', busy: screen.dataset.busy === '1'
   };
 }
 
 async function renderList(initialReview = '') {
   setNav('orders');
   const listRoute = location.hash;
+  const deletedMode = listRoute === '#/orders/deleted';
   const ticket = ++homeListRenderSerial;
 
   let intakeVersion = statsCache?.intake?.revision;
-  let orders = await getOrders(true);
+  let orders = deletedMode ? await api('/api/orders/deleted') : await getOrders(true);
   if (location.hash !== listRoute || ticket !== homeListRenderSerial) return;
   const priorView = captureOrderListView(app.querySelector('.orders-screen'), listRoute);
   if (priorView.busy) return;
-  let selected = new Set(priorView.selected);
+  let selecting = !deletedMode && !!priorView.selecting;
+  let selected = new Set(selecting ? priorView.selected : []);
   // Keep available choices independent from the number of matches in this snapshot.
   const keys = ['fCategory','fState','fAi','fReview','fSearch'];
   const old = document.getElementById('fCategory');
@@ -1077,17 +1193,37 @@ async function renderList(initialReview = '') {
 
   app.innerHTML = `
     <div class="orders-screen">
-    <div class="order-title"><div><h1>订单处理</h1><div class="sub" id="intakeHint" role="status">筛选订单后进入详情，查看基础信息与 AI 分析</div></div><span class="sub" id="countHint"></span></div>
+    <div class="order-title"><div><h1>${deletedMode ? '订单回收站' : '订单处理'}</h1><div class="sub" id="intakeHint" role="status">${deletedMode ? '审核历史保留；可恢复订单回到当前列表' : '筛选订单后进入详情，查看基础信息与 AI 分析'}</div></div><span class="sub" id="countHint"></span></div>
     <div class="card order-filter-card">
-      <div class="filter-heading"><b>筛选</b><div class="toolbar"><button class="btn primary small" id="batchAudit">批量重审</button><button class="btn small" id="batchCancel" style="display:none">取消</button><button class="btn small" id="resetFilters">重置筛选</button></div></div>
-      <div class="filters">
-        <label class="filter-field"><span>关键词</span><input id="fSearch" placeholder="订单编号或老人姓名"></label>
-        <label class="filter-field"><span>服务类别</span><select id="fCategory"><option value="">全部类别</option>${categories.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select></label>
-        <label class="filter-field"><span>AI 处理进度</span><select id="fState"><option value="">全部进度</option>${states.map(s => `<option value="${esc(s)}">${esc(progressLabel(s))}</option>`).join('')}</select></label>
-        <label class="filter-field"><span>AI 审核结果</span><select id="fAi"><option value="">全部结论</option>${aiStates.map(([value, label]) => `<option value="${esc(value)}">${esc(label)}</option>`).join('')}</select></label>
-        <label class="filter-field"><span>人工复核</span><select id="fReview"><option value="">全部状态</option><option value="needs-review" ${initialReview === 'needs-review' ? 'selected' : ''}>待人工复核</option>${reviewStates.map(s => `<option value="${esc(s)}">${esc(reviewLabel(s))}</option>`).join('')}</select></label>
+      <div class="filter-heading"><b id="selectionTitle">筛选</b><div class="toolbar">
+        <button class="btn primary small" id="batchMode" ${deletedMode ? 'hidden' : ''}>批量操作</button>
+        <a class="btn small" id="recycleLink" href="${deletedMode ? '#/orders' : '#/orders/deleted'}">${deletedMode ? '返回订单处理' : '回收站'}</a>
+        <button class="btn small" id="resetFilters">重置筛选</button>
+        <button class="btn primary small" id="batchAudit" hidden>批量重审</button>
+        <button class="btn small" id="deleteConfirm" hidden>批量删除</button>
+        <button class="btn small" id="batchCancel" hidden>退出批量</button>
+      </div></div>
+      <div id="tableWrap" role="region" aria-label="订单表格，区域内滚动" tabindex="0">
+        <table class="order-grid">
+          <colgroup>
+            <col class="select-col" style="width:38px"><col class="id-col">
+            <col class="profile-col" style="width:96px"><col><col style="width:119px">
+            <col style="width:103px"><col style="width:120px"><col style="width:112px">
+            ${deletedMode ? '<col style="width:78px">' : ''}
+          </colgroup>
+          <thead><tr>
+            <th class="select-col"><input type="checkbox" id="checkAll" aria-label="全选当前结果" title="全选当前结果"></th>
+            <th><input type="search" id="fSearch" aria-label="搜索订单编号或老人姓名" placeholder="订单编号或老人姓名"></th>
+            <th class="profile-col">服务对象</th>
+            <th><select id="fCategory" aria-label="服务类别"><option value="">服务类别</option>${categories.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select></th>
+            <th>服务时间</th>
+            <th><select id="fState" aria-label="AI 处理进度"><option value="">处理进度</option>${states.map(s => `<option value="${esc(s)}">${esc(progressLabel(s))}</option>`).join('')}</select></th>
+            <th><select id="fAi" aria-label="AI 审核结果"><option value="">AI 审核结果</option>${aiStates.map(([value,label]) => `<option value="${esc(value)}">${esc(label)}</option>`).join('')}</select></th>
+            <th><select id="fReview" aria-label="人工复核"><option value="">人工复核</option><option value="needs-review" ${initialReview === 'needs-review' ? 'selected' : ''}>待人工复核</option>${reviewStates.map(s => `<option value="${esc(s)}">${esc(reviewLabel(s))}</option>`).join('')}</select></th>
+            ${deletedMode ? '<th>操作</th>' : ''}
+          </tr></thead><tbody></tbody>
+        </table>
       </div>
-      <div id="tableWrap" role="region" aria-label="订单表格，区域内滚动" tabindex="0"></div>
     </div>
     </div>`;
 
@@ -1097,7 +1233,8 @@ async function renderList(initialReview = '') {
   for (const [id,value] of Object.entries(prior)) document.getElementById(id).value = value;
   const batchBtn = document.getElementById('batchAudit');
   const cancelBatch = document.getElementById('batchCancel');
-  let batchMode = priorView.batchMode, batchBusy = false;
+  const deleteConfirmBtn = document.getElementById('deleteConfirm');
+  let batchBusy = false;
   const selectable = o => o.selection_token && o.photos_ready && !o.category_conflict &&
     !['等待材料','排队中','执行中','远端状态待核','回传待取'].includes(o.audit_state);
   const draw = (resetScroll = false, heldScroll = null) => {
@@ -1116,44 +1253,45 @@ async function renderList(initialReview = '') {
     document.getElementById('countHint').textContent = `显示 ${rows.length} / ${orders.length} 笔`;
     const wrap = document.getElementById('tableWrap');
     const offset = heldScroll || {top: wrap.scrollTop, left: wrap.scrollLeft};
-    wrap.innerHTML = `<table><colgroup>
-      ${batchMode ? '<col style="width:44px">' : ''}
-      <col style="width:288px"><col style="width:118px"><col style="width:62px"><col>
-      <col style="width:192px"><col style="width:158px"><col style="width:132px">
-      </colgroup><thead><tr>
-      ${batchMode ? `<th><input type="checkbox" id="checkAll" title="全选当前结果"></th>` : ''}
-      <th>订单编号</th><th>姓名</th><th>年龄</th><th>服务类别</th><th>服务时间</th><th>AI 审核结果</th><th>人工复核</th></tr></thead><tbody>
+    const profile = orders.some(o => o.elder_name || o.elder_age);
+    document.getElementById('fSearch').placeholder = profile ? '订单编号或老人姓名' : '订单编号';
+    screen.dataset.selecting = selecting ? '1' : '0';
+    screen.dataset.profile = profile ? '1' : '0';
+    const longest = orders.reduce((n,o) => Math.max(n,o.order_id.length), 19);
+    wrap.querySelector('.id-col').style.width = 'calc(' + longest + 'ch + 24px)';
+    wrap.querySelector('table').style.minWidth = 'calc(' + longest + 'ch + ' +
+      (631 + (selecting ? 38 : 0) + (profile ? 96 : 0) + (deletedMode ? 78 : 0)) + 'px)';
+    wrap.querySelectorAll('select').forEach(el => {
+      el.classList.toggle('applied',!!el.value);
+      el.title = el.options[el.selectedIndex]?.text || '';
+    });
+    wrap.querySelector('tbody').innerHTML = `
       ${rows.length ? rows.map(o => `<tr data-id="${esc(o.order_id)}" class="${selected.has(o.order_id) ? 'selected' : ''}">
-        ${batchMode ? `<td><input type="checkbox" class="rowCheck" ${selectable(o) ? '' : 'disabled title="材料未就绪、已有任务或请刷新页面"'} data-id="${esc(o.order_id)}" ${selected.has(o.order_id) ? 'checked' : ''}></td>` : ''}
+        ${selecting ? `<td><input type="checkbox" class="rowCheck" aria-label="选择订单 ${esc(o.order_id)}" data-id="${esc(o.order_id)}" ${selected.has(o.order_id) ? 'checked' : ''}></td>` : ''}
         <td class="mono order-id" title="${esc(o.order_id)}">${esc(o.order_id)}</td>
-        <td class="list-center order-name" title="${esc(o.elder_name)}">${esc(o.elder_name)}</td>
-        <td class="list-center order-age">${o.elder_age ? esc(o.elder_age) + '岁' : ''}</td>
+        ${profile ? `<td class="list-center order-name" title="${esc(o.elder_name)}">${esc(o.elder_name || '—')}${o.elder_age ? `<div class="sub">${esc(o.elder_age)}岁</div>` : ''}</td>` : ''}
         <td class="list-center">${esc(categoryGroup(o.category))}</td>
         <td class="mono list-center order-time">${fmtTime(o.start_time)}</td>
-        <td class="list-center">${orderAuditBadge(o)}${o.display_band !== 'legacy' && o.service_status ? `<br><span class="sub">${esc(o.service_status)}</span>` : ''}${o.prior_success_no ? `<br><span class="sub">此前成功：第${esc(o.prior_success_no)}次</span>` : ''}</td>
-        <td class="list-center">${o.review ? reviewBadge(o.review.status) : (o.has_historical_review ? '<span class="badge warn" title="历史人工复核不适用于当前材料">旧复核记录</span>' : '<span class="badge">未复核</span>')}</td></tr>`).join('') :
-        `<tr><td class="empty" colspan="${batchMode ? 8 : 7}">没有符合条件的订单</td></tr>`}
-      </tbody></table>`;
+        <td class="list-center">${esc(progressLabel(o.audit_state) || '—')}</td>
+        <td class="list-center">${auditRowBand(o) || o.audit_state === '已审核' ? orderAuditBadge(o) : '—'}${o.prior_success_no ? `<br><span class="sub">此前成功：第${esc(o.prior_success_no)}次</span>` : ''}</td>
+        <td class="list-center">${o.review ? reviewBadge(o.review.status) : (o.has_historical_review ? '<span class="badge warn" title="历史人工复核不适用于当前材料">旧复核记录</span>' : '<span class="badge">未复核</span>')}</td>
+        ${deletedMode ? `<td class="list-center"><button type="button" class="btn small" data-order-restore="${esc(o.order_id)}">恢复</button></td>` : ''}</tr>`).join('') :
+        `<tr><td class="empty" colspan="${6 + Number(profile) + Number(selecting) + Number(deletedMode)}">没有符合条件的订单</td></tr>`}
+      `;
     wrap.scrollTop = resetScroll ? 0 : offset.top;
     wrap.scrollLeft = offset.left;
 
     wrap.querySelectorAll('tr[data-id]').forEach(tr => {
-      if (!batchMode) {
-        tr.onclick = ev => { if (ev.target.type !== 'checkbox') location.hash = '#/order/' + encodeURIComponent(tr.dataset.id); };
-        return;
-      }
-      const cb = tr.querySelector('.rowCheck:not(:disabled)');
-      if (cb) tr.tabIndex = 0;
-      else tr.style.cursor = 'default';
+      if (selecting) tr.tabIndex = 0;
       tr.onclick = ev => {
-        if (ev.target.closest('input[type="checkbox"]')) return;
-        ev.preventDefault();
-        if (cb) cb.click();
+        if (batchBusy || ev.target.closest('input,button')) return;
+        if (selecting) tr.querySelector('.rowCheck')?.click();
+        else location.hash = '#/order/' + encodeURIComponent(tr.dataset.id);
       };
       tr.onkeydown = ev => {
-        if (ev.target !== tr || (ev.key !== 'Enter' && ev.key !== ' ')) return;
+        if (!selecting || ev.target !== tr || !['Enter',' '].includes(ev.key)) return;
         ev.preventDefault();
-        if (cb && !ev.repeat) cb.click();
+        if (!ev.repeat && !batchBusy) tr.querySelector('.rowCheck')?.click();
       };
     });
     wrap.querySelectorAll('.rowCheck:not(:disabled)').forEach(cb => {
@@ -1164,7 +1302,7 @@ async function renderList(initialReview = '') {
         updateBatchBar();
       };
     });
-    const all = batchMode && document.getElementById('checkAll');
+    const all = screen.querySelector('#checkAll');
     if (all) all.onclick = () => {
       wrap.querySelectorAll('.rowCheck:not(:disabled)').forEach(cb => {
         cb.checked = all.checked;
@@ -1177,16 +1315,22 @@ async function renderList(initialReview = '') {
   };
 
   function updateBatchBar() {
-    screen.dataset.batchMode = batchMode ? '1' : '0';
     screen.dataset.busy = batchBusy ? '1' : '0';
-    batchBtn.textContent = batchBusy ? '提交中…' : batchMode ? '开始重审（' + selected.size + '）' : '批量重审';
-    batchBtn.disabled = batchBusy || (batchMode && (!selected.size || selected.size > 200));
-    batchBtn.title = selected.size > 200 ? '一次至多选择 200 笔' : '只重审当前勾选的订单';
-    cancelBatch.style.display = batchMode ? '' : 'none';
+    const active = selecting;
+    screen.querySelector('#batchMode').hidden = deletedMode || selecting;
+    screen.querySelector('#selectionTitle').textContent = active ? '已选 ' + selected.size + ' 笔' : '筛选';
+    screen.querySelector('#recycleLink').hidden = active;
+    screen.querySelector('#resetFilters').hidden = active;
+    batchBtn.hidden = deleteConfirmBtn.hidden = cancelBatch.hidden = !active;
+    const ready = orders.every(o => !selected.has(o.order_id) || selectable(o));
+    batchBtn.disabled = batchBusy || !selected.size || selected.size > 200 || !ready;
+    batchBtn.title = !ready ? '请只勾选材料就绪且无进行中任务的订单' : '一次至多重审 200 笔';
+    deleteConfirmBtn.disabled = batchBusy || !selected.size;
     cancelBatch.disabled = batchBusy;
-    const all = batchMode && document.getElementById('checkAll');
+    screen.querySelectorAll('.rowCheck, thead input, thead select').forEach(el => el.disabled = batchBusy);
+    const all = screen.querySelector('#checkAll');
     if (all) {
-      const available = document.getElementById('tableWrap').querySelectorAll('.rowCheck:not(:disabled)').length;
+      const available = screen.querySelectorAll('.rowCheck').length;
       all.checked = available > 0 && selected.size === available;
       all.indeterminate = selected.size > 0 && selected.size < available;
       all.disabled = batchBusy || !available;
@@ -1201,20 +1345,36 @@ async function renderList(initialReview = '') {
     selected.clear();
     draw(true);
   };
-  cancelBatch.onclick = () => {
-    if (batchBusy) return;
-    batchMode = false;
+  screen.querySelector('#batchMode').onclick = () => {
+    if (deletedMode || batchBusy) return;
+    selecting = true;
     selected.clear();
     draw();
   };
-  batchBtn.onclick = async () => {
-    if (batchBusy || batchBtn.disabled) return;
-    if (!batchMode) {
-      batchMode = true;
-      selected.clear();
-      draw();
-      return;
+  cancelBatch.onclick = () => {
+    if (batchBusy) return;
+    selecting = false;
+    selected.clear();
+    draw();
+  };
+  deleteConfirmBtn.onclick = async () => {
+    const ids = [...selected];
+    if (!selecting || deletedMode || batchBusy || !ids.length || !confirm(`确认将选中的 ${ids.length} 笔订单移入回收站？审核历史会保留；尚未开始的排队任务会取消。`)) return;
+    batchBusy = true; updateBatchBar();
+    const failures = [];
+    for (const id of ids) {
+      try { await api('/api/orders/' + encodeURIComponent(id) + '/soft-delete', {method:'POST'}); }
+      catch (e) { failures.push(id + '：' + e.message); }
     }
+    ordersCache = null;
+    batchBusy = false; selected.clear(); updateBatchBar();
+    if (screen.isConnected && listRoute === location.hash) await renderList();
+    void refreshChrome();
+    if (failures.length) alert(`已处理 ${ids.length - failures.length} 笔，${failures.length} 笔未删除：\n${failures.join('\n')}`);
+    else toast(`已移入回收站 ${ids.length} 笔`);
+  };
+  batchBtn.onclick = async () => {
+    if (!selecting || batchBusy || batchBtn.disabled) return;
     const checked = new Set([...document.getElementById('tableWrap').querySelectorAll('.rowCheck:checked:not(:disabled)')].map(cb => cb.dataset.id));
     const selection = Object.fromEntries(orders.filter(o => selectable(o) && selected.has(o.order_id) && checked.has(o.order_id))
       .map(o => [o.order_id, o.selection_token]));
@@ -1235,7 +1395,6 @@ async function renderList(initialReview = '') {
     } finally {
       ordersCache = null;
       if (document.getElementById('batchAudit') === batchBtn) {
-        batchMode = false;
         batchBusy = false;
         selected.clear();
         draw();
@@ -1255,17 +1414,19 @@ async function renderList(initialReview = '') {
   }
   showIntake(statsCache?.intake);
   screen.syncIntake = async info => {
+    if (deletedMode) return;
     showIntake(info);
-    if (!info?.revision || intakeVersion === info.revision || batchBusy) return;
+    const revision = JSON.stringify([info?.revision,statsCache?.total,statsCache?.versions,statsCache?.jobs,statsCache?.reviewed]);
+    if (batchBusy || (info?.revision && intakeVersion === revision)) return;
     const updated = await getOrders(true);
     if (!screen.isConnected || batchBusy || listRoute !== location.hash) return;
-    intakeVersion = info.revision;
+    intakeVersion = revision;
     if (JSON.stringify(orders) === JSON.stringify(updated)) return;
     const retained = new Map(orders.filter(o => selected.has(o.order_id)).map(o => [o.order_id, o.selection_token]));
     orders = updated;
-    selected = new Set(orders.filter(o => selectable(o) && retained.get(o.order_id) === o.selection_token).map(o => o.order_id));
+    selected = new Set(orders.filter(o => retained.has(o.order_id) && retained.get(o.order_id) === o.selection_token).map(o => o.order_id));
     const category = document.getElementById('fCategory'), value = category.value;
-    category.replaceChildren(new Option('全部类别', ''), ...categoryOptions(orders,value).map(c => new Option(c,c)));
+    category.replaceChildren(new Option('服务类别', ''), ...categoryOptions(orders,value).map(c => new Option(c,c)));
     category.value = value;
     draw();
   };
@@ -1303,29 +1464,30 @@ function photoViewer(images) {
 
 function aiTone(value) {
   // Presentation only: exact model labels, never inferred from the explanation.
-  if (['发现疑点，建议人工复核','发现疑点','存在明确不一致','发现可见篡改迹象','明显矛盾','存在明显场景差异'].includes(value)) return 'ai-issue';
-  if (value === '缺少关键服务证据') return 'ai-missing';
-  if (['有部分服务证据','部分相关','可能同一住所'].includes(value)) return 'ai-partial';
-  if (['已验证','有直接服务证据','同一可识别区域','明显相关','未见可见篡改迹象','暂未发现明显疑点'].includes(value)) return 'ai-clear';
+  if (['发现疑点，建议人工复核','发现疑点','存在明确不一致','发现可见篡改迹象','存在明显场景差异'].includes(value)) return 'ai-issue';
+  if (['有部分服务线索','仅有弱关联线索','可见部分操作','仅见人员或工具','可能同一住所','局部变化'].includes(value)) return 'ai-partial';
+  if (['已验证','同一可识别区域','有明确服务证据','可见具体服务操作','未见可见篡改迹象','暂未发现明显疑点'].includes(value)) return 'ai-clear';
   return 'ai-calm';
 }
 const fixedLabels = (...values) => Object.fromEntries(values.map(v => [v, v]));
 const DETAIL_AI_LABELS = {
   identity: {'无法验证':'无法确认', '已验证':'身份一致', '存在明确不一致':'身份不一致'},
   scene: fixedLabels('同一可识别区域','可能同一住所','存在明显场景差异','无法确认'),
+  service: fixedLabels('可见具体服务操作','可见部分操作','仅见人员或工具','未见对应操作','无法判断'),
+  serviceEvidence: fixedLabels('有明确服务证据','有部分服务线索','仅有弱关联线索','未见服务相关线索','无法判断'),
+  authenticity: {...fixedLabels('发现可见篡改迹象'), '未见可见篡改迹象':'未见篡改现象', '无法判断':'无法确认'},
   evidence: {...fixedLabels('有直接服务证据','有部分服务证据','缺少关键服务证据'), '无法核验':'无法确认'},
   relevance: {...fixedLabels('明显相关','部分相关','明显矛盾'), '无法核验':'无法确认'},
-  authenticity: {...fixedLabels('发现可见篡改迹象'), '未见可见篡改迹象':'未见篡改现象', '无法判断':'无法确认'},
 };
 function aiPanelBadge(field, value, legacy) {
-  const options = DETAIL_AI_LABELS[field];
-  const known = typeof value === 'string' && Object.hasOwn(options, value);
+  const options = DETAIL_AI_LABELS[field] || Object.create(null);
+  const known = typeof value === 'string' && Object.prototype.hasOwnProperty.call(options, value);
   const label = known ? options[value] : '未评估';
-  const tone = legacy ? '' : known ? aiTone(value) : 'ai-calm';
+  const tone = legacy ? '' : (field === 'evidence' || field === 'relevance') ? 'ai-calm' : known ? aiTone(value) : 'ai-calm';
   return `<span class="badge${tone ? ' ' + tone : ''}">${esc(label)}</span>`;
 }
 
-function aiSection(ai, note = '', legacy = false) {
+function legacyAiSection(ai, note = '', legacy = false) {
   const identity = ai.elder_identity || {};
   const relevance = ai.service_relevance || {};
   const auth = ai.photo_authenticity || {};
@@ -1403,6 +1565,68 @@ function aiSection(ai, note = '', legacy = false) {
     </div>`;
 }
 
+function aiSection(ai) {
+  const identity = ai.elder_identity || {};
+  const service = ai.service_assessment || {};
+  const completion = service.completion || {};
+  const auth = ai.photo_authenticity || {};
+  const scene = ai.scene_assessment || {};
+  const review = ai.review_summary || {};
+  const observations = ai.photo_observations || [];
+  const findings = review.findings || [];
+  const gaps = review.evidence_gaps || [];
+  const recommendation = review.recommendation || '';
+  const recommendationRef = review.recommendation_reference || null;
+  const needsMaterial = recommendationRef?.kind === '补充材料';
+  const statusRow = (field, label, status, detail, refs) => `<div class="analysis-status-row">
+    <span class="analysis-status-label">${label}</span>${aiPanelBadge(field, status, false)}
+    <div class="analysis-status-detail">
+      <button type="button" class="analysis-toggle-line" aria-expanded="false" data-detail-label="${esc(label)}" aria-label="展开${esc(label)}详情">
+        <span class="analysis-one-line">${esc(detail || '未提供独立依据')}${detail && Array.isArray(refs) && refs.length ? '（' + esc(refs.join('、')) + '）' : ''}</span><span class="analysis-triangle">+</span>
+      </button>
+    </div>
+  </div>`;
+  const sceneDetail = [
+    scene.basis || '',
+    scene.change_level ? `前后变化：${scene.change_level}` : ''
+  ].filter(Boolean).join('；');
+  const serviceDetail = [
+    service.basis || '',
+    `全程核验：${completion.level || '—'}`,
+    completion.basis || ''
+  ].filter(Boolean).join('；');
+  return `
+    <div class="analysis-report">
+      <div class="analysis-status-list">
+        ${statusRow('identity', '老人身份', identity.status, identity.basis, [])}
+        ${statusRow('scene', '场景关联', scene.relation_level, sceneDetail, scene.photo_ids)}
+        ${statusRow('serviceEvidence', '服务证据', service.level, serviceDetail, service.photo_ids)}
+        ${statusRow('authenticity', '可见篡改迹象', auth.status, auth.basis, auth.photo_ids)}
+      </div>
+      <div class="analysis-focus-grid">
+        <section class="analysis-focus-block"><h3>复核重点</h3>
+          <div class="k sub">疑点与异常</div>${flagList(findings)}
+          <div class="k sub${needsMaterial ? ' ai-missing' : ''}" style="margin-top:8px">证据缺失</div>${list(gaps)}
+          ${recommendation ? `<div class="analysis-recommendation" style="margin-top:8px"><b>下一步建议：</b>${esc(recommendation)}${recommendationRef?.photo_ids?.length ? `（${esc(recommendationRef.photo_ids.join('、'))}）` : ''}</div>` : ''}
+        </section>
+      </div>
+      <details class="analysis-details">
+        <summary>查看场景对照与逐张照片观察（${observations.length} 张）</summary>
+        <div class="analysis-detail-group"><h3>场景关联</h3>
+          <p><b>固定参照：</b>${esc((scene.visual_anchors || []).join('；') || '—')}</p>
+          <p><b>可观察变化：</b>${esc((scene.comparisons || []).join('；') || '—')}</p>
+        </div>
+        <div class="analysis-detail-group"><h3>逐张照片观察</h3>
+          ${observations.map(p => `<div class="analysis-observation">
+            <b>${esc(p.photo_id || '')}</b> <span class="badge">${esc(p.stage || '')}</span>
+            <p>人物：${esc(p.people_visible || '—')} · 疑似老人：${esc(p.suspected_older_adult || '—')} · 人脸：${esc(p.face_visibility || '—')} · 工作人员：${esc(p.staff_visible || '—')}</p>
+            ${p.visible_facts && p.visible_facts.length ? `<p><b>可见事实：</b>${esc(p.visible_facts.join('；'))}</p>` : ''}
+          </div>`).join('') || '<p>无逐张观察记录</p>'}
+        </div>
+      </details>
+    </div>`;
+}
+
 function versionPanel(detail, viewKey) {
   const versions = detail.versions || [];
   if (!versions.length) {
@@ -1463,26 +1687,27 @@ function analysisBody(detail) {
   const screen = detail.screening;
   if (screen && screen.processing !== '已审核') return '';
   const ai = detail.ai || {};
-  const process=ai.service_process, completion=ai.service_completion;
-  const actions=Array.isArray(process?.observations) ? process.observations : [];
-  const evidence=process && completion ? `<div class="analysis-report">
-    <div class="analysis-recommendation"><b>AI 观察到的服务过程：</b>${esc(process.level || '—')}</div>
-    ${actions.map(a => `<div class="sub">${esc(a?.photo_id)}：${esc(a?.action)}</div>`).join('')}
-    <div class="analysis-recommendation"><b>AI 全程核验依据：</b>${esc(completion.level || '—')}</div>
-    <div class="sub">${esc(completion.basis || '')}</div></div>` :
-    '<div class="sub">旧版结果：服务过程和全程核验未单独评分，以下为当时的 AI 原始记录。</div>';
   const legacy=screen?.display_band==='legacy';
-  const visual=esc(ai.visual_screening_status || '');
-  const rawSummary=!visual ? '' : legacy
-    ? `<p>当时的照片初筛：${visual}</p>`
-    : `<details class="sub"><summary>查看照片初筛原文</summary><p>${visual}</p></details>`;
-  const note=rawSummary+evidence+(ai.human_review_recommendation ? `<div class="analysis-recommendation">AI 原始建议：${esc(ai.human_review_recommendation)}</div>` : '');
   let content;
-  try { content=aiSection(ai, note, legacy); }
-  catch { content=note + '<div class="banner warn">原始字段格式不完整，不能作为可靠结论。</div>'; }
+  try {
+    if (legacy) {
+      const process=ai.service_process, completion=ai.service_completion;
+      const evidence=process && completion ? `<div class="analysis-report">
+        <div class="analysis-recommendation"><b>AI 全程核验依据：</b>${esc(completion.level || '—')}</div>
+        <div class="sub">${esc(completion.basis || '')}</div></div>` :
+        '<div class="sub">旧版结果：服务过程和全程核验未单独评分，以下为当时的 AI 原始记录。</div>';
+      const visual=esc(ai.visual_screening_status || '');
+      const note=(visual ? `<p>当时的照片初筛：${visual}</p>` : '')+evidence+
+        (ai.human_review_recommendation ? `<div class="analysis-recommendation">AI 原始建议：${esc(ai.human_review_recommendation)}</div>` : '');
+      content=legacyAiSection(ai,note,true);
+    } else {
+      content=aiSection(ai);
+    }
+  } catch {
+    content='<div class="banner warn">原始字段格式不完整，不能作为可靠结论。</div>';
+  }
   return legacy ? `<details class="analysis-details"><summary>查看历史原文（未计入按类统计）</summary>${content}</details>` : content;
 }
-
 function reviewPanel(detail) {
   const review = detail.review || {};
   return `<div class="review-form" id="reviewCard">
@@ -1512,7 +1737,8 @@ async function checkAuditConsistency(detail, banner) {
   const rows = (detail.versions || []).filter(v => v.status === 'success' &&
     Number.isSafeInteger(v.version_no) && v.version_no > 0 && outcomes.has(v.ai_status));
   if (new Set(rows.map(v => v.ai_status)).size < 2) return;
-  let first = current.status === 'success' ? current.result?.visual_screening_status : null;
+  const resultStatus = result => result?.review_summary?.status ?? result?.visual_screening_status;
+  let first = current.status === 'success' ? resultStatus(current.result) : null;
   if (first && !outcomes.has(first)) return;
   let firstNo = current.version_no, checks = 0;
   for (const row of rows) {
@@ -1529,7 +1755,7 @@ async function checkAuditConsistency(detail, banner) {
           { signal: controller.signal, cache: 'no-store' });
         if (!banner.isConnected || currentDetail !== detail) return;
         if (v.order_id !== oid || v.version_no !== row.version_no || v.status !== 'success' ||
-            v.created_at !== row.created_at || v.result?.visual_screening_status !== row.ai_status) continue;
+            v.created_at !== row.created_at || resultStatus(v.result) !== row.ai_status) continue;
         prior = [v.input_fingerprint, v.model, v.prompt_sha];
         if (comparisonCache.size >= 8) comparisonCache.delete(comparisonCache.keys().next().value);
         comparisonCache.set(key, prior);
@@ -1661,7 +1887,7 @@ async function renderDetail(orderId, versionNo = null) {
           <div class="crumb"><a class="btn small" href="#/orders">返回订单处理</a></div>
           <div class="detail-head">
             <div>
-              <h1 style="margin-bottom:7px">${esc(detail.elder_name)} <span class="sub">${esc(detail.elder_age)}岁</span></h1>
+              <h1 style="margin-bottom:7px">${esc(detail.elder_name || '订单详情')} ${detail.elder_age ? `<span class="sub">${esc(detail.elder_age)}岁</span>` : ''}</h1>
               <div class="toolbar"><span class="badge">订单编号：${esc(detail.order_id)}</span>${activeJob ? stateBadge(activeJob.state) : ''}</div>
               ${detail.elder_profile_complete === false ? '<div class="banner warn">老人档案不完整，当前订单无法判定审核状态。</div>' : ''}
               ${detail.archive_integrity_missing ? '<div class="banner warn">此历史批次没有原始完整性摘要，当前结果依据本次审核时的材料生成。</div>' : ''}
@@ -1669,7 +1895,7 @@ async function renderDetail(orderId, versionNo = null) {
           </div>
           <div class="meta">
             <div><span>服务类别</span>${esc(categoryGroup(detail.category))}</div>
-            <div><span>执行人员</span>${esc(detail.staff || '—')}</div>
+            <div><span>${detail.staff_is_code ? '执行人编码' : '执行人员'}</span>${esc(detail.staff || '—')}</div>
             <div><span>开始时间</span>${fmtTime(detail.start_time)}</div>
             <div><span>结束时间</span>${fmtTime(detail.end_time)}</div>
             <div style="grid-column:1/-1"><span>服务地址</span>${esc(detail.address || '—')}</div>
@@ -2029,7 +2255,35 @@ async function stopReviewBatch(batch, btn) {
 
 let drawerRequest = 0;
 const pendingResubmits = new Set();
+const pendingTaskCancels = new Set();
 document.addEventListener('click', async event => {
+  const restoreOrderButton = event.target.closest('button[data-order-restore]');
+  if (restoreOrderButton) {
+    const orderId = restoreOrderButton.dataset.orderRestore;
+    restoreOrderButton.disabled = true;
+    try {
+      await api('/api/orders/' + encodeURIComponent(orderId) + '/restore', {method:'POST'});
+      ordersCache = null;
+      toast('订单已恢复到订单处理');
+      await renderList();
+      void refreshChrome();
+    } catch (e) { toast(e.message); restoreOrderButton.disabled = false; }
+    return;
+  }
+  const cancelJobButton = event.target.closest('button[data-cancel-job]');
+  if (cancelJobButton) {
+    const id = cancelJobButton.dataset.cancelJob;
+    if (pendingTaskCancels.has(id) || !confirm('取消这个尚未开始的任务？任务记录会保留；已经开始或已完成的任务不会删除。')) return;
+    pendingTaskCancels.add(id); cancelJobButton.disabled = true;
+    try {
+      await api('/api/jobs/' + encodeURIComponent(id) + '/cancel', {method:'POST'});
+      ordersCache = null;
+      toast('未开始任务已取消，记录保留');
+      void refreshTaskTab(); void refreshChrome();
+    } catch (e) { toast(e.message); }
+    finally { pendingTaskCancels.delete(id); if (document.getElementById('drawer').classList.contains('open')) void refreshTaskTab(); }
+    return;
+  }
   const restoreButton = event.target.closest('button[data-restore-direct]');
   if (restoreButton) {
     const modal=document.getElementById('directRestoreModal');
@@ -2166,6 +2420,7 @@ async function loadJobs() {
         ${j.direct_restore_receipt ? `<button class="btn small" type="button" data-restore-direct="${j.id}">提交原始回执</button>` : ''}
         ${j.direct_close ? `<button class="btn small" type="button" data-close-direct="${j.id}">关闭挂起</button>` : ''}
         ${j.can_resubmit && !j.direct_retry && !j.direct_verify_retry ? `<button class="btn small" type="button" data-retry-held="${j.id}">重新提交审核</button>` : ''}
+         ${j.state === 'queued' && !j.started_at ? `<button class="btn small" type="button" data-cancel-job="${j.id}">取消未开始任务</button>` : ''}
       </div>`).join(''));
   } catch (e) { if (request !== drawerRequest || activeJobTab !== 'live') return;
     setMarkup(document.getElementById('liveJobRows'), `<div class="empty">${esc(e.message)}</div>`);

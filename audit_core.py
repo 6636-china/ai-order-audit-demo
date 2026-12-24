@@ -4,8 +4,10 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 from bridge.remote_job import model_payload, parse_json_response
 import screening
+import screening_legacy
 import socket
 import zipfile
 from pathlib import Path
@@ -15,16 +17,25 @@ from urllib.error import URLError
 
 HERE = Path(__file__).resolve().parent
 ARCHIVE = Path(os.environ.get('DEMO_ARCHIVE', HERE / 'archive'))
-PROMPT_FILE = HERE / 'prompts' / 'round4_model_v4.txt'
+COMMON_PROMPT_FILE = HERE / 'prompts' / 'common.txt'
+SERVICE_RULES_FILE = HERE / 'prompts' / 'service_rules.json'
 CONFIG_FILE = Path(os.environ.get('DEMO_CONFIG', HERE / 'config.json'))
 
-ALLOWED_ENUMS = {
+LEGACY_ALLOWED_ENUMS = {
     'elder_identity.status': {'已验证', '无法验证', '存在明确不一致'},
     'service_relevance.level': {'明显相关', '部分相关', '无法核验', '明显矛盾'},
     'photo_authenticity.status': {'发现可见篡改迹象', '未见可见篡改迹象', '无法判断'},
     'scene_relation.level': {'同一可识别区域', '可能同一住所', '存在明显场景差异', '无法确认'},
     'visual_screening_status': {'暂未发现明显疑点', '发现疑点，建议人工复核', '证据不足'},
     'service_evidence_sufficiency.level': {'有直接服务证据', '有部分服务证据', '缺少关键服务证据', '无法核验'},
+}
+ALLOWED_ENUMS = {
+    'elder_identity.status': {'无法验证'},
+    'photo_authenticity.status': {'发现可见篡改迹象', '未见可见篡改迹象', '无法判断'},
+    'scene_assessment.relation_level': {'同一可识别区域', '可能同一住所', '存在明显场景差异', '无法确认'},
+    'scene_assessment.change_level': {'明确可比变化', '局部变化', '缺乏直接对照', '无法判断'},
+    'service_assessment.level': {'有明确服务证据', '有部分服务线索', '仅有弱关联线索', '未见服务相关线索', '无法判断'},
+    'review_summary.status': {'暂未发现明显疑点', '发现疑点，建议人工复核', '证据不足'},
 }
 
 DEFAULT_CONFIG = {
@@ -71,36 +82,16 @@ def load_config() -> dict:
     return data
 
 
-def prompt_text() -> str:
-    mtime = PROMPT_FILE.stat().st_mtime
-    if _prompt_cache['mtime'] != mtime:
-        _prompt_cache.update(mtime=mtime, text=PROMPT_FILE.read_text(encoding='utf-8'))
-    return _prompt_cache['text']
-
-
 # 只选择受控规则，原始类别仍作为结构化数据传入。
 PREVIOUS_V4_SHA = '002b75a321b8573f0fce1196a2c5cc1b48529ea43ad242984f16f924237bd5fc'
-_CLEAN = "清洁或助洁：先定位需要清洁的具体对象。手持布或工具接触目标表面且可见擦拭，或同一对象有清晰可比的清洁变化，可支持对应环节。仅站在工具旁、拿着工具摆拍、只见干净房间，均不足以证明清洁操作。"
-_CARE = "托养：核对托养场景、对象在场、照护或集体活动和阶段覆盖。记录哪些阶段可见，单张静态照或首尾时间戳不证明服务时长，不要求特定活动。"
-_OTHER = "其他服务或未明确类别：仅按已提供的项目说明和可见事实判断，不编造必做项目。项目不明时说明核验边界，不套用其他类别。"
-_RULES = {
-    "上门探访": "上门探访：核对前后是否同场景、对象是否在场、可见互动。相同门框或固定参照能对齐，同一门口前后照且老人入镜，至少是部分到访证据，应引用相关图号；若可核对当次探访互动，可支持直接证据。仅有协议且无到访现场或本次联系线索，缺少关键到访证据。不强制进门、交谈、体检或照料，不因身份或时长无法核验否认到访线索。",
-    "清洁卫生服务": _CLEAN, "区补清洁卫生服务": _CLEAN, "助洁服务": _CLEAN, "清洁": _CLEAN,
-    "高层建筑玻璃清洁": "高层玻璃清洁：对象须对应玻璃或窗面，核对可见擦拭或同一玻璃可比的前后变化。只见其他区域清洁、玻璃或工具不足以核对玻璃清洁，不从反光或光线变化推断效果。仅有协议特写和人物留影、没有玻璃清洁线索或独立冲突时，玻璃清洁缺关键服务证据，视觉结论为“证据不足”。",
-    "康复护理": "康复护理：核对具体康复或护理动作、作用对象和使用方式。可见协助老人屈伸训练、辅助移位或具体护理操作，承认所示步骤。仅见器材或单人静态照不证明实施或完成，不能凭设备名称推断项目。",
-    "全日托养": "全日"+_CARE, "日间托养": "日间"+_CARE,
-    "信息采集": "信息采集：核对能否联系到本次采集的询问记录、填写、录入或核对线索。空白表格、旧材料或单独合影不证明本次采集。不要转录个人信息。",
-    "代购": "代购：核对本次订单、对应物品、购买或交付线索及关联。分别说明支持哪一环，只有物品不能推断已交付。",
-    "健康监测": "健康监测：核对测量动作、设备使用状态或能关联本次对象的读数。闲置设备、来源不明的读数不能证明本次测量，不作诊断。",
-}
-
 def prompt_sha(category: str = '') -> str:
     return hashlib.sha256(build_prompt(category).encode('utf-8')).hexdigest()[:16]
 
 
 # Frozen category recipe at cd3e9508, before relevance had its own basis.
 # Bound receipts require all 64 characters. Saved versions retain the original 16.
-EVIDENCE_REVISION = 'category-combined-r3'
+EVIDENCE_REVISION = 'audit-v7-consolidated-r1'
+CURRENT_OUTPUT_VERSION = screening.VERSION
 SERVICE_NAMES = (
     '上门探访（社区居家）',
     '代购（社区居家）',
@@ -115,8 +106,6 @@ SERVICE_NAMES = (
     '清洁卫生服务',
     '高层建筑玻璃清洁',
 )
-_SERVICE_FILES = {name.split('（')[0]: HERE / 'prompts' / 'by-service' / (name + '.txt')
-                  for name in SERVICE_NAMES}
 _CATEGORY_R1 = {
     '上门探访': '13a0c0e23a7e05b6e38d47a7bf4a62ead4ffe35033b6da432dcb23c5d17954a0',
     '清洁卫生服务': 'e802a2facedea464275834ef280b031724a9d8c89d249a2a007495bfde8d66fb',
@@ -151,21 +140,21 @@ _CATEGORY_R2 = {
 }
 
 _CATEGORY_R3 = {
-    '上门探访': ('上门探访（社区居家）.txt', '26222d799702ae73a3149d3ffeee6d025d64625cc3437944cb82e881628da5d7', '42b752d192ba147d8f7822892f28fa3c873f83a6f05c191954cb881b8224ce0f'),
-    '代购': ('代购（社区居家）.txt', 'a29b19865faff6b7024762c7d20cdd4770fb117ccab78af1a96de6d067fef5cb', 'ed638ccd7971b3fd9ff49c79bb880c29a46bc169a0038e85415a5205f1c9f8e6'),
-    '信息采集': ('信息采集（社区居家）.txt', 'c770a04df2a981bfd995bbe86c77e0019086eabfd47c08790c010ab74eb9c65e', '26154b3e95f1715758967af836a8ba38f613682916268677f46cf5331d0c763f'),
-    '健康监测': ('健康监测（社区居家）.txt', 'd3e2c7aca34b5e88cab6ccf6e377c54fdaf97494e000e14176c95f803a1c58a5', '7053f67d575ec2299d633831325d0f685221c468352805b7b3833f1d4b947857'),
-    '全日托养': ('全日托养（社区养老）.txt', '5ae8ed0200760e7e2d615a2c98a75b7acb391cedd436eb1ee3f517ba1255feca', '9407d3e3d9b166e80c058c15a31cadea9271efa631580510a21fc9e80a92fbed'),
-    '其他服务': ('其他服务（社区养老）.txt', '02c4c1efb13aff3dc93a6465ad9513949a8a88ca7541da03a9f5a199d875f138', '73b4b0280518df180f90bd56ed2823a605af4b164a7296f69fe512d5dc81e8d7'),
-    '助洁服务': ('助洁服务（社区居家）.txt', '92e32f30eabbdf8dbf0889b6cff45f040c267721c5ed52d827a9173a9eb0fc67', '2acf68cc1c1cab4ba06d929db4fffbc6218b723a4b1d8f9f3c07cfef3f3b9353'),
-    '区补清洁卫生服务': ('区补清洁卫生服务.txt', '4b10810c11d07f0cf3b9c62836c56c35ae21c871df809a3673038fa9b764dfba', '29c8faf1ec57b6ee27cf313f9f078410115b700d7f02835c25c20789c599e36e'),
-    '康复护理': ('康复护理（社区养老）.txt', '06484cde6f3a070d338f38166b8c054b6eef3159997a0ad91de381f3c4449c30', 'edc870edb184e6060a0bb0e05041ca0991a7fbca121d61b01900056557595dc0'),
-    '日间托养': ('日间托养（社区养老）.txt', '1cb2ad14bcbf156140dad1eb9061fffec90cd01984ee772a9500bd3659a6881f', 'de0dd1ba52ab86af228f5a208d4145ea8fdb537a6c46c7f93d28383c415abab9'),
-    '清洁卫生服务': ('清洁卫生服务.txt', '166eeea7836b4d7ebd76c5d7716d198f73efc34f27205719ccd8db114a80481a', '84d6a843d5c11fb5d58c27b53fbda16bed45ae60af7fd5963fecabd075cb20a0'),
-    '高层建筑玻璃清洁': ('高层建筑玻璃清洁.txt', 'e62cff6be728573e3cd6e38ee373dd88b2ceeea9a2fd5d8b8b90be5085125253', '828b0266572780d84bfb039fc207f7227042fdddf776f1a441c05702d3b42fd8'),
+    '上门探访': ('home_visit.txt', '26222d799702ae73a3149d3ffeee6d025d64625cc3437944cb82e881628da5d7', '42b752d192ba147d8f7822892f28fa3c873f83a6f05c191954cb881b8224ce0f'),
+    '代购': ('purchase_service.txt', 'a29b19865faff6b7024762c7d20cdd4770fb117ccab78af1a96de6d067fef5cb', 'ed638ccd7971b3fd9ff49c79bb880c29a46bc169a0038e85415a5205f1c9f8e6'),
+    '信息采集': ('information_collection.txt', 'c770a04df2a981bfd995bbe86c77e0019086eabfd47c08790c010ab74eb9c65e', '26154b3e95f1715758967af836a8ba38f613682916268677f46cf5331d0c763f'),
+    '健康监测': ('health_monitoring.txt', 'd3e2c7aca34b5e88cab6ccf6e377c54fdaf97494e000e14176c95f803a1c58a5', '7053f67d575ec2299d633831325d0f685221c468352805b7b3833f1d4b947857'),
+    '全日托养': ('full_day_care.txt', '5ae8ed0200760e7e2d615a2c98a75b7acb391cedd436eb1ee3f517ba1255feca', '9407d3e3d9b166e80c058c15a31cadea9271efa631580510a21fc9e80a92fbed'),
+    '其他服务': ('other_service.txt', '02c4c1efb13aff3dc93a6465ad9513949a8a88ca7541da03a9f5a199d875f138', '73b4b0280518df180f90bd56ed2823a605af4b164a7296f69fe512d5dc81e8d7'),
+    '助洁服务': ('cleaning_assistance.txt', '92e32f30eabbdf8dbf0889b6cff45f040c267721c5ed52d827a9173a9eb0fc67', '2acf68cc1c1cab4ba06d929db4fffbc6218b723a4b1d8f9f3c07cfef3f3b9353'),
+    '区补清洁卫生服务': ('subsidized_cleaning.txt', '4b10810c11d07f0cf3b9c62836c56c35ae21c871df809a3673038fa9b764dfba', '29c8faf1ec57b6ee27cf313f9f078410115b700d7f02835c25c20789c599e36e'),
+    '康复护理': ('rehabilitation_care.txt', '06484cde6f3a070d338f38166b8c054b6eef3159997a0ad91de381f3c4449c30', 'edc870edb184e6060a0bb0e05041ca0991a7fbca121d61b01900056557595dc0'),
+    '日间托养': ('day_care.txt', '1cb2ad14bcbf156140dad1eb9061fffec90cd01984ee772a9500bd3659a6881f', 'de0dd1ba52ab86af228f5a208d4145ea8fdb537a6c46c7f93d28383c415abab9'),
+    '清洁卫生服务': ('cleaning_service.txt', '166eeea7836b4d7ebd76c5d7716d198f73efc34f27205719ccd8db114a80481a', '84d6a843d5c11fb5d58c27b53fbda16bed45ae60af7fd5963fecabd075cb20a0'),
+    '高层建筑玻璃清洁': ('high_rise_window_cleaning.txt', 'e62cff6be728573e3cd6e38ee373dd88b2ceeea9a2fd5d8b8b90be5085125253', '828b0266572780d84bfb039fc207f7227042fdddf776f1a441c05702d3b42fd8'),
 }
 
-R3_PROMPT_DIR = HERE / 'prompts' / 'by-service'
+LEGACY_PROMPT_DIR = HERE / 'archive' / 'prompts' / 'legacy'
 R3_CASE_GUARD = '执行口径：只凭能可靠归属于本次的可见证据给直接证据。普通到场或老人入镜、常备设备、长期使用床位本身不证明本次服务；缺少当次可辨联系（可核对时间、对象、用品用途或特异状态的相互印证等）只给部分或不足，不要求这些要素同时齐全。不把订单类别或编号当作约定服务明细；若现有输入未明确提供实际约定范围或完成要求，不以猜测范围、缺照片或缺完成证明报明确冲突。照片可核对本单发生不等于核实身份、完成程度、时长或全程。'
 
 def _category_key(category: str) -> str:
@@ -184,8 +173,11 @@ def previous_category_sha(category: str) -> str:
 
 
 def previous_prompt_digests(category: str) -> tuple[str,...]:
+    """Frozen prompt digests accepted only for historical task recovery and no-auto-duplicate checks."""
     key = _category_key(category)
-    return (previous_category_sha(category), _CATEGORY_R2.get(key, _CATEGORY_R2['']), PREVIOUS_V4_SHA)
+    legacy_r3 = _CATEGORY_R3.get(key, _CATEGORY_R3['其他服务'])[2]
+    return tuple(dict.fromkeys((previous_category_sha(category), _CATEGORY_R2.get(key, _CATEGORY_R2['']),
+                                legacy_r3, PREVIOUS_V4_SHA)))
 
 
 def _r3_recipe(category: str):
@@ -196,22 +188,25 @@ def _r3_recipe(category: str):
 
 
 def current_prompt_digest(category: str) -> str:
-    return _r3_recipe(category)[2]
+    return hashlib.sha256(build_prompt(category).encode('utf-8')).hexdigest()
+
+
+def expected_output_version(category: str, prefix: str) -> str | None:
+    if prefix == current_prompt_digest(category)[:16]:
+        return CURRENT_OUTPUT_VERSION
+    if prefix in {sha[:16] for sha in previous_prompt_digests(category)}:
+        return screening_legacy.VERSION
+    return None
 
 
 def aligned_prompt(category: str, prefix: str) -> bool:
-    # R2 and R3 share the aligned audit.v4 output checks. Earlier verified recipes stay readable.
-    return prefix in (current_prompt_digest(category)[:16], previous_prompt_digests(category)[1][:16])
+    return expected_output_version(category, prefix) is not None
 
 
 def r2_sha(category: str) -> str:
-    """只用于识别旧审次和核对原任务包。"""
+    """Return the frozen R2 digest; do not rebuild it with the current output schema."""
     key = _category_key(category)
-    template = prompt_text().strip()
-    if template.count('{service_rule}') != 1:
-        raise ValueError('类别取证模板缺失或重复')
-    previous = template.replace('{service_rule}', _RULES.get(key, _OTHER)) + chr(10) + screening.output_template()
-    return hashlib.sha256(previous.encode()).hexdigest()
+    return _CATEGORY_R2.get(key, _CATEGORY_R2[''])
 
 
 def historical_recipes(category):
@@ -219,13 +214,17 @@ def historical_recipes(category):
 
 
 def recipe_label(category: str, version: dict) -> str:
-    # 初始导入记录上的摘要可能是导入时的模板，不能据此推断原始口径。
+    # Imported archive receipts do not reveal which prompt was originally used.
     if version.get('source') not in ('manual','auto','batch'):
         return '旧版'
     sha = version.get('prompt_sha')
+    key = _category_key(category)
+    legacy_r3 = _CATEGORY_R3.get(key, _CATEGORY_R3['其他服务'])[2][:16]
     if sha == current_prompt_digest(category)[:16]:
+        return 'R3-统一'
+    if sha == legacy_r3:
         return 'R3'
-    if sha == previous_prompt_digests(category)[1][:16]:
+    if sha == _CATEGORY_R2.get(key, _CATEGORY_R2[''])[:16]:
         return 'R2'
     if sha == previous_category_sha(category)[:16]:
         return 'R1'
@@ -233,24 +232,56 @@ def recipe_label(category: str, version: dict) -> str:
 
 
 def category_version(category: str, version: dict) -> bool:
-    return (version.get('source') in ('manual','auto','batch') and
-            version.get('prompt_sha') in (previous_category_sha(category)[:16],
-                                          previous_prompt_digests(category)[1][:16],current_prompt_digest(category)[:16]))
+    if version.get('source') not in ('manual','auto','batch'):
+        return False
+    sha = version.get('prompt_sha')
+    return sha in {current_prompt_digest(category)[:16],
+                   previous_category_sha(category)[:16],
+                   _CATEGORY_R2.get(_category_key(category), _CATEGORY_R2[''])[:16],
+                   _CATEGORY_R3.get(_category_key(category), _CATEGORY_R3['其他服务'])[2][:16]}
+
+
+_SERVICE_RULES_REQUIRED = {
+    '上门探访','代购','信息采集','健康监测','全日托养','其他服务',
+    '助洁服务','区补清洁卫生服务','康复护理','日间托养','清洁卫生服务','高层建筑玻璃清洁'
+}
+_prompt_cache = {'common_mtime':None,'rules_mtime':None,'common':None,'rules':None}
+
+
+def _load_prompt_sources():
+    common_mtime=COMMON_PROMPT_FILE.stat().st_mtime_ns
+    rules_mtime=SERVICE_RULES_FILE.stat().st_mtime_ns
+    if (_prompt_cache['common_mtime']!=common_mtime or
+            _prompt_cache['rules_mtime']!=rules_mtime):
+        common=COMMON_PROMPT_FILE.read_text(encoding='utf-8').strip()
+        rules=json.loads(SERVICE_RULES_FILE.read_text(encoding='utf-8'))
+        if not isinstance(rules,dict) or set(rules)!=_SERVICE_RULES_REQUIRED:
+            raise ValueError('audit.v7 服务类别规则缺失或类别集合不匹配')
+        if any(not isinstance(value,str) or not value.strip() for value in rules.values()):
+            raise ValueError('audit.v7 服务类别规则存在空内容')
+        _prompt_cache.update(common_mtime=common_mtime,rules_mtime=rules_mtime,
+                                common=common,rules=rules)
+    return _prompt_cache['common'],_prompt_cache['rules']
+
+
+def service_rule(category: str) -> str:
+    _,rules=_load_prompt_sources()
+    key=_category_key(category)
+    if key=='清洁':
+        key='清洁卫生服务'
+    return rules.get(key,rules['其他服务'])
 
 
 def build_prompt(category: str) -> str:
-    filename, source_sha, runtime_sha = _r3_recipe(category)
-    raw = (R3_PROMPT_DIR / filename).read_text(encoding='utf-8').strip()
-    if hashlib.sha256(raw.encode('utf-8')).hexdigest() != source_sha:
-        raise ValueError('分类 R3 提示词与已审版本不符')
-    body, sample = raw.rsplit(chr(10), 1)
-    if sample != screening.output_template():
-        raise ValueError('R3 输出结构与审核契约不同')
-    prompt = body + chr(10) + R3_CASE_GUARD + chr(10) + sample
-    if hashlib.sha256(prompt.encode('utf-8')).hexdigest() != runtime_sha:
-        raise ValueError('R3 运行提示词指纹不符')
-    return prompt
-
+    common,rules=_load_prompt_sources()
+    if common.count('{service_rule}')!=1:
+        raise ValueError('audit.v7 通用提示词必须且只能包含一个类别规则占位符')
+    key=_category_key(category)
+    if key=='清洁':
+        key='清洁卫生服务'
+    rule=rules.get(key,rules['其他服务'])
+    prompt=common.replace('{service_rule}','【类别取证】\\n'+rule)
+    return prompt+chr(10)+screening.output_template()
 
 def fingerprint(order: dict, photo_signature: list, config: dict, *, prompt_signature=None) -> str:
     payload = {
@@ -310,7 +341,12 @@ def parse_api_body(response: bytes) -> tuple[dict, str, dict]:
 
 def call_api(config: dict, key: str, prompt: str, order_id: str, start: list[Path], end: list[Path], *,
              category: str, on_stage=None, on_response=None) -> tuple[dict, str, dict]:
-    payload=model_payload(config,prompt,order_id,category,{'开始':start,'结束':end})
+    payload = model_payload(config, prompt, order_id, category, {'开始': start, '结束': end})
+    if config.get('json_mode') == 'audit.v7':
+        from v7_format import response_format
+        payload['response_format'] = response_format(len(start), len(end))
+    elif config.get('json_mode'):
+        payload['response_format'] = {'type': 'json_object'}
     request = Request(
         config['api_url'],
         data=json.dumps(payload).encode('utf-8'),
@@ -336,18 +372,32 @@ def call_api(config: dict, key: str, prompt: str, order_id: str, start: list[Pat
     return parse_api_body(raw_response)
 
 
-def validate_round4(data: dict, counts: dict | None = None, *, aligned=False) -> list[str]:
-    if not isinstance(data,dict):
+def validate_round4(data: dict, counts: dict | None = None, *, aligned=False, expected_version=None) -> list[str]:
+    if not isinstance(data, dict):
         return ['模型响应不是对象']
+    version = data.get('schema_version')
+    if expected_version is not None and version != expected_version:
+        return ['模型回执版本与原提示词版本不匹配']
     if counts is not None:
-        return screening.validate(data,counts,aligned=aligned)
-    # No-count mode is used only to inspect legacy stored versions.
-    if 'schema_version' in data:
-        observations=data.get('photo_observations')
-        if not isinstance(observations,list):
+        if version == screening.VERSION:
+            return screening.validate(data, counts, aligned=aligned)
+        if version == screening_legacy.VERSION:
+            return screening_legacy.validate(data, counts, aligned=aligned)
+        return ['模型回执版本缺失或不受支持']
+
+    # No-count mode is used only to inspect saved receipts and historical archives.
+    if version in (screening.VERSION, screening_legacy.VERSION):
+        observations = data.get('photo_observations')
+        if not isinstance(observations, list):
             return ['逐图观察格式异常']
-        inferred={stage:sum(screening.obj(p).get('stage')==stage for p in observations) for stage in ('开始','结束')}
-        return screening.validate(data,inferred)
+        inferred = {stage: sum(screening_legacy.obj(p).get('stage') == stage for p in observations)
+                    for stage in ('开始', '结束')}
+        validator = screening.validate if version == screening.VERSION else screening_legacy.validate
+        return validator(data, inferred)
+    if version is not None:
+        return ['未知模型回执版本']
+
+    # Very old schema-less archive entries remain inspectable; never use this path for live inference.
     errors: list[str] = []
     required = [
         'elder_identity', 'service_relevance', 'photo_authenticity', 'scene_relation',
@@ -359,18 +409,17 @@ def validate_round4(data: dict, counts: dict | None = None, *, aligned=False) ->
         if key not in data:
             errors.append(f'缺少字段: {key}')
     checks = [
-        ('elder_identity.status', screening.obj(data.get('elder_identity')).get('status')),
-        ('service_relevance.level', screening.obj(data.get('service_relevance')).get('level')),
-        ('photo_authenticity.status', screening.obj(data.get('photo_authenticity')).get('status')),
-        ('scene_relation.level', screening.obj(data.get('scene_relation')).get('level')),
+        ('elder_identity.status', screening_legacy.obj(data.get('elder_identity')).get('status')),
+        ('service_relevance.level', screening_legacy.obj(data.get('service_relevance')).get('level')),
+        ('photo_authenticity.status', screening_legacy.obj(data.get('photo_authenticity')).get('status')),
+        ('scene_relation.level', screening_legacy.obj(data.get('scene_relation')).get('level')),
         ('visual_screening_status', data.get('visual_screening_status')),
-        ('service_evidence_sufficiency.level', screening.obj(data.get('service_evidence_sufficiency')).get('level')),
+        ('service_evidence_sufficiency.level', screening_legacy.obj(data.get('service_evidence_sufficiency')).get('level')),
     ]
     for name, value in checks:
-        if not isinstance(value,str) or value not in ALLOWED_ENUMS[name]:
+        if not isinstance(value, str) or value not in LEGACY_ALLOWED_ENUMS[name]:
             errors.append(f'枚举值非法 {name}={value!r}')
     return errors
-
 
 def load_archive_results() -> dict[str, dict]:
     results: dict[str, dict] = {}

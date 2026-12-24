@@ -39,6 +39,21 @@ def lane():
         yield False
         return
     try:
+        if os.name == 'posix':
+            import fcntl
+            with store.DB.with_suffix('.lane.lock').open('a+b') as handle:
+                try:
+                    fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    yield False
+                    return
+                OWNER.active = True
+                try:
+                    yield True
+                finally:
+                    OWNER.active = False
+                    fcntl.flock(handle, fcntl.LOCK_UN)
+            return
         if os.name != 'nt':
             yield False  # Unsupported host cannot promise the same interprocess lock.
             return
@@ -187,7 +202,7 @@ def _bound_input(job, rec, config, runs, order):
     return folder,digest[:16]
 
 
-def validated(path,tid,counts, *, fenced_sha=None, aligned=True):
+def validated(path,tid,counts, *, fenced_sha=None, aligned=True, expected_version=None):
     check(batch.safe(path).is_file() and 0<path.stat().st_size<=2_000_000,'回执为空或长度异常')
     source=path.read_bytes()
     try:
@@ -221,7 +236,7 @@ def validated(path,tid,counts, *, fenced_sha=None, aligned=True):
             raise ReceiptRejected('已收到远端回执，但模型原始 JSON 无效',doc['raw']) from exc
         if parsed!=doc['result']:
             raise ReceiptRejected('已收到远端回执，但原始 JSON 与结果字段不一致',doc['raw'])
-    errors=audit_core.validate_round4(doc['result'],counts,aligned=aligned)
+    errors=audit_core.validate_round4(doc['result'],counts,aligned=aligned,expected_version=expected_version)
     if errors:
         raise ReceiptRejected('已收到远端回执，但 Schema 校验失败：'+errors[0],doc.get('raw',''))
     return doc
@@ -238,9 +253,12 @@ def accept(job,rec,config,runs,order, *, fenced_sha=None):
         check(job['state'] in HELD and job['reason']=='manual' and rec.get('stage')=='operator'
               and job.get('version_no') is None and paths[0]==folder/'result.recovered',
               '不是停在原任务上的人工请求')
+    expected_version=audit_core.expected_output_version(order['category'],prompt_signature)
+    check(expected_version is not None,'原提示词无法确定回执版本')
     try:
         doc=validated(paths[0],rec['task'],counts,fenced_sha=fenced_sha,
-                      aligned=audit_core.aligned_prompt(order['category'],prompt_signature))
+                      aligned=audit_core.aligned_prompt(order['category'],prompt_signature),
+                      expected_version=expected_version)
     except ReceiptRejected as exc:
         return reject(job,rec,config,runs,order,exc)
     if paths[0]!=final and fenced_sha is None:

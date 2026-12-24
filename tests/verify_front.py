@@ -1,40 +1,66 @@
 from pathlib import Path
 import sys,json,subprocess,itertools
 here=Path(__file__).resolve().parent
-live=Path(__file__).resolve().parents[1]
-src=live
-sys.path[:0]=[str(src),str(live)]
+live=here.parent
+sys.path[:0]=[str(live),str(here)]
 import home_summary as h,app
 rows=[]
-for f,v,s,p,c in itertools.product(['分项结果','旧版结果','?'],[*h.VISUAL,'?'],[*h.EVIDENCE,'?'],[*h.PROCESS,'?'],[*h.COMPLETE,'?']):
-    row=dict(order_id='mock',processing='已审核',audit_state='已审核',result_format=f,visual_status=v,service_status=s,process_status=p,completion_status=c)
-    counts=h.Counts()
-    counts.add(row,True)
-    if f=='分项结果' and p in h.PROCESS and c in h.COMPLETE and s=='有部分服务证据' and v=='暂未发现明显疑点':
-        assert counts.values['证据不足']==1 and counts.values['暂未归类']==0
+for f,v,p,c in itertools.product(['分项结果','旧版结果','?'],[*h.VISUAL,'?'],[*h.PROCESS,'?'],[*h.COMPLETE,'?']):
+    row=dict(order_id='mock',processing='已审核',audit_state='已审核',result_format=f,
+             visual_status=v,process_status=p,completion_status=c,scene_status='无法确认')
+    counts=h.Counts();counts.add(row,True)
     rows.append(row)
-assert hasattr(h,'display_band')
 for row in rows:
     row['display_band']=h.display_band(row)
-    if row['result_format']=='分项结果' and row['process_status'] in h.PROCESS and row['completion_status'] in h.COMPLETE and row['visual_status'] in h.VISUAL and row['service_status'] in h.EVIDENCE:
-        expected='issue' if row['visual_status']==h.VISUAL[1] else ('clear' if row['service_status']==h.EVIDENCE[0] and row['visual_status']==h.VISUAL[0] else 'limited')
+    if row['result_format']=='分项结果' and row['process_status'] in h.PROCESS and row['completion_status'] in h.COMPLETE and row['visual_status'] in h.VISUAL:
+        expected='issue' if row['visual_status']==h.VISUAL[1] else ('clear' if row['visual_status']==h.VISUAL[0] else 'limited')
         assert row['display_band']==expected
 for state in ['审核失败','未审核','执行中','远端状态待核','回传待取']:
     row=dict(rows[0],processing=state,audit_state=state)
-    row['display_band']=h.display_band(row)
-    assert row['display_band'] is None
-    rows.append(row)
-html=(src/'index.html').read_text('utf8')
+    assert h.display_band(row) is None
+html=(live/'index.html').read_text('utf8')
 assert "esc(review.note || '')" in html
 assert "has_historical_review" in html
 assert "archive_integrity_missing" in html
 assert "['limited', '证据不足，待人工核实']" in html
 assert "? '未分类' : raw.trim()" in html
 assert "version_no: detail.current_version_no" in html
-js=html[html.index('const HOME_RESULT_LABELS'):html.index('function evidenceOverview')]
-js+=html[html.index('function resultBody('):html.index('function analysisBody(')]
+assert "function legacyAiSection(" in html and "function aiSection(ai)" in html
+assert "service_status" not in html and "homeEvidenceTitle" not in html
+home_markup=html[html.index('async function renderHome()'):html.index('// Display grouping only')]
+home_start=home_markup.index('<div class="home-bottom">')
+analysis_start=home_markup.index('<section id="homeAnalysis" class="home-analysis"')
+priority_start=home_markup.index('id="homeReviewPreview"')
+analysis_close=home_markup.index('</section>',analysis_start)
+visual_close=home_markup.index('</section>',analysis_close+len('</section>'))
+visual_start=home_markup.index('<section class="card" aria-labelledby="homeVisualTitle">')
+assert home_start < visual_start < analysis_start < analysis_close < visual_close < priority_start
+assert home_markup.count('id="homeAnalysis"')==1
+assert 'AI 全部订单分析' in home_markup[analysis_start:analysis_close]
+assert 'grid-template-columns: 112px 128px minmax(0, 1fr)' in html
+assert 'white-space: nowrap; }' in html[html.index('.analysis-status-label'):html.index('.analysis-status-detail')]
+assert '.home-screen { height: calc(100dvh - 34px); min-height: 0; }' in html
+assert 'category-grid { flex: 1 1 0; min-height: 0; overflow: auto;' in html
+assert 'home-review-preview h3 { margin: 0 0 8px; font-size: 20px;' in html
+assert 'home-review-preview:not([hidden]) { display: flex; flex: 1 1 0;' in html
+assert 'class="priority-table"' in html and '<thead><tr><th>订单编号</th>' in html
+assert '.home-review-preview .priority-table th, .home-review-preview .priority-table td { padding: 8px 10px; border: 0;' in html
+assert '.home-review-preview .priority-table thead th { text-align: center; }' in html
+assert '.home-review-preview .priority-scroll::-webkit-scrollbar { display: none; }' in html
+assert '.orders-screen #tableWrap table { table-layout: fixed; min-width: 880px; border-collapse: separate;' in html
+assert '.orders-screen #tableWrap thead th { text-align: center; }' in html
+assert '.orders-screen .filter-heading .toolbar .btn[hidden] { display: none !important; }' in html
+assert 'id="deleteSelect"' not in html and 'id="deleteConfirm"' in html
+assert 'id="checkAll"' in html and "批量删除" in html
+assert "${deletedMode ? '<th>操作</th>' : ''}" in html
+assert 'id="batchMode"' in html and '批量操作' in html and 'id="selectionTitle"' in html
+assert '确认将选中的 ${ids.length} 笔订单移入回收站' in html
+assert 'button[data-order-restore]' in html and "'/api/orders/' + encodeURIComponent(id) + '/soft-delete'" in html
+assert "data-cancel-job=\"${j.id}\"" in html
+assert 'border-left: 1px solid #dce3ec' not in html
+js=html[html.index('const HOME_RESULT_LABELS'):html.index('function summaryBadges')]
 js+="""
-const esc=String,aiTone=()=>'',auditBadge=String;
+const esc=String,auditBadge=String;
 const rows=JSON.parse(require('fs').readFileSync(0,'utf8'));
 const assert=require('node:assert');
 for(const row of rows){
@@ -43,11 +69,7 @@ for(const row of rows){
  if(!band)continue;
  assert.strictEqual(totals[band],1);
  assert(orderAuditBadge(row).includes(ORDER_AI_LABEL[band]));
- const ai={visual_screening_status:row.visual_status,service_evidence_sufficiency:{level:row.service_status},service_process:{level:row.process_status},service_completion:{level:row.completion_status}};
- const body=resultBody({version:{status:'success'},screening:row,ai});
- assert(body.includes(ORDER_AI_LABEL[band]));
- if(band==='limited')assert(!body.includes('ai-clear'));
 }
 """
 subprocess.run(['node','-e',js],input=json.dumps(rows).encode(),check=True)
-print('PASS list, filter, detail and dashboard',len(rows))
+print('PASS list, filter and dashboard parity',len(rows))
