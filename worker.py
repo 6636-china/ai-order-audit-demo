@@ -20,7 +20,7 @@ import bridge_recovery as recovery
 import store
 
 HERE = Path(__file__).resolve().parent
-RUNS = HERE / 'runs'
+RUNS = Path(os.environ.get('DEMO_RUNS', HERE / 'runs'))
 
 
 # Historical orders remain opt-in. A verified local reset can arm exactly one scan.

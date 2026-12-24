@@ -47,12 +47,13 @@ assert 'class="priority-table"' in html and '<thead><tr><th>订单编号</th>' i
 assert '.home-review-preview .priority-table th, .home-review-preview .priority-table td { padding: 8px 10px; border: 0;' in html
 assert '.home-review-preview .priority-table thead th { text-align: center; }' in html
 assert '.home-review-preview .priority-scroll::-webkit-scrollbar { display: none; }' in html
-assert '.orders-screen #tableWrap table { table-layout: fixed; min-width: 1280px; border-collapse: separate;' in html
+assert '.orders-screen #tableWrap table { table-layout: fixed; min-width: 880px; border-collapse: separate;' in html
 assert '.orders-screen #tableWrap thead th { text-align: center; }' in html
 assert '.orders-screen .filter-heading .toolbar .btn[hidden] { display: none !important; }' in html
-assert 'id="deleteSelect"' in html and 'id="deleteConfirm"' in html
+assert 'id="deleteSelect"' not in html and 'id="deleteConfirm"' in html
+assert 'id="checkAll"' in html and "批量删除" in html
 assert "${deletedMode ? '<th>操作</th>' : ''}" in html
-assert 'colspan="${(batchMode || deleteMode ? 8 : 7) + (deletedMode ? 1 : 0)}"' in html
+assert 'id="batchMode"' in html and '批量操作' in html and 'id="selectionTitle"' in html
 assert '确认将选中的 ${ids.length} 笔订单移入回收站' in html
 assert 'button[data-order-restore]' in html and "'/api/orders/' + encodeURIComponent(id) + '/soft-delete'" in html
 assert "data-cancel-job=\"${j.id}\"" in html

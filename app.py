@@ -44,6 +44,8 @@ def current_orders() -> dict[str, dict]:
 
 def load_order_source() -> dict[str, dict]:
     global _all_orders
+    if hasattr(app.state, 'order_source'):
+        return app.state.order_source()
     try:
         data = app.state.samples if offline_demo() else batch_flow.load_orders()
     except FileNotFoundError:
@@ -238,7 +240,7 @@ def current_review(order: dict, latest: dict | None):
 
 
 def image_payload(order_id: str, order: dict, version=None) -> dict:
-    suffix = f'?version={version}' if version and batch_flow.ROOT is not None else ''
+    suffix = f'?version={version}' if version and (batch_flow.ROOT is not None or hasattr(app.state,'version_source')) else ''
     return {phase: [{'url': f'/api/orders/{quote(order_id)}/images/{quote(phase)}/{i}{suffix}', 'name': p.name}
                     for i, p in enumerate(paths)]
             for phase, paths in order['image_paths'].items()}
@@ -358,7 +360,7 @@ def _overview():
     }, grouped
 
 
-_home=home_summary.Hourly(HERE/'runs'/'home_summary.json',lambda:_overview()[1].values)
+_home=home_summary.Hourly(RUNS/'home_summary.json',lambda:_overview()[1].values)
 
 
 def summary_view(counts):
@@ -426,6 +428,8 @@ def detail(order_id: str, version: int | None = None):
     view=screening_view(order,visible,prior,active)
     history=bool(version is not None and (not visible or current['version_no']!=versions[0]['version_no']
                  or view['processing'] in screening.PUBLIC_STATES.values()))
+    if version is not None and hasattr(app.state, 'version_source'):
+        order = app.state.version_source(order, current)
     if history:
         view=screening_view(order,current,historical=True)
     if version is not None and batch_flow.ROOT is not None:
@@ -475,6 +479,9 @@ def version_detail(order_id: str, version_no: int):
 @app.get('/api/orders/{order_id}/images/{phase}/{index}')
 def get_image(order_id: str, phase: str, index: int, version: int | None = None):
     order = refresh_orders().get(order_id)
+    if version is not None and order and hasattr(app.state, 'version_source'):
+        saved = store.version_get(order_id, version)
+        order = app.state.version_source(order, saved) if saved else None
     if batch_flow.ROOT is not None:
         if version is not None and order:
             saved = store.version_get(order_id, version)
