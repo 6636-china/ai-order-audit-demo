@@ -8,7 +8,7 @@ app=stage.parent
 
 sys.path[:0]=[str(app)]
 
-import home_summary as h
+from audit import home_summary as h
 from test_support import TemporaryDirectory
 import app as demo
 from types import SimpleNamespace

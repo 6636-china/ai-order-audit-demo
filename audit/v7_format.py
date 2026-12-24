@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 def response_format(start_count, end_count):
-    contract = Path(__file__).parent / "contracts" / "output.schema.json"
+    contract = Path(__file__).resolve().parents[1] / "contracts" / "output.schema.json"
     schema = json.loads(contract.read_text(encoding="utf-8"))
 
     # XGrammar cannot compile uniqueItems and the contract's text patterns.

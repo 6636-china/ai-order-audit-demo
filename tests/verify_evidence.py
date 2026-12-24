@@ -4,7 +4,7 @@ import sys,hashlib,json
 here=Path(__file__).resolve().parent
 src=here.parent
 sys.path[:0]=[str(src),str(here)]
-import audit_core as core,screening,home_summary as home
+from audit import audit_core as core, screening, home_summary as home
 from contract_fixture import v7_example
 
 names=[

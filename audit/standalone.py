@@ -16,12 +16,10 @@ from xml.etree.ElementTree import ParseError
 from fastapi import HTTPException
 from PIL import Image
 
-import batch_flow
-import catalog
-import store
-from worker import material_key
+from . import batch_flow, catalog, store
+from .worker import material_key
 
-ROOT = Path(os.environ.get("AUDIT_DATA_ROOT") or Path(__file__).parent / "datas").expanduser().resolve()
+ROOT = Path(os.environ.get("AUDIT_DATA_ROOT") or Path(__file__).resolve().parents[1] / "datas").expanduser().resolve()
 MAX_BYTES = 512 * 1024 * 1024
 BOOKS = {"订单信息详情.xlsx", "服务订单详情.xlsx"}
 ORDER = r"[A-Za-z0-9_-]{1,80}"

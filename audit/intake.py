@@ -8,8 +8,7 @@ from pathlib import Path
 import openpyxl
 from PIL import Image
 
-import catalog
-import store
+from . import catalog, store
 
 WAIT = 'Excel 正在保存或文件仍在复制，等待重试'
 STAGES = ('开始', '结束')
@@ -137,7 +136,7 @@ def master():
 def seed_profiles():
     # Explicit, operator-only initialization from the one owner-approved historical workbook.
     # No automatic learning from pending, TEST or arbitrary sources. Not a web endpoint.
-    import batch_flow as flow
+    from . import batch_flow as flow
     _,processed = flow.roots()
     batch = os.environ.get('DEMO_ELDER_SEED_BATCH','').strip()
     if not flow.valid_id(batch) or batch.upper().startswith('TEST'):

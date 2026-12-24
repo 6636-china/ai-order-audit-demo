@@ -13,13 +13,9 @@ import zipfile
 from uuid import uuid4
 from pathlib import Path
 
-import audit_core
-import catalog
-import batch_flow
-import bridge_recovery as recovery
-import store
+from . import audit_core, catalog, batch_flow, bridge_recovery as recovery, store
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[1]
 RUNS = Path(os.environ.get('DEMO_RUNS', HERE / 'runs'))
 
 

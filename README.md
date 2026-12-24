@@ -19,17 +19,29 @@ python -m venv .venv
 
 ## 核心目录与模块流程
 
+根目录的 `app.py` 是唯一的 Python 入口，`index.html` 是审单页面。后端 12 个模块集中在 [audit/](audit/) 下。包内使用相对导入，入口和测试通过 `audit` 包导入模块。
+
+| 目录 | 职责 |
+| --- | --- |
+| `audit/` | 导入、扫描、队列、推理、校验、存储和首页统计 |
+| `bridge/` | 请求与回执处理、桥接执行脚本 |
+| `prompts/`、`contracts/` | 提示词、服务规则和输入输出协议 |
+| `tests/` | 合成数据回归测试 |
+| `archive/` | 演示入口、历史提示词和部署快照 |
+
+配置、`datas/`、`runs/` 和默认数据库仍以仓库根目录为基准，无需迁入 `audit/`。
+
 ```mermaid
 flowchart TD
-    A["app.py · 本地入口"] --> B["standalone.py + catalog.py · 导入与扫描"]
-    B --> C["batch_flow.py · 材料指纹与版本匹配"]
-    C --> D["worker.py · 队列与执行"]
-    D --> E["audit_core.py + v7_format.py · 模型调用与结构化输出"]
-    P["prompts/common.txt + service_rules.json · 12 类服务规则"] --> E
+    A["app.py · 本地入口"] --> B["audit/standalone.py + audit/catalog.py · 导入与扫描"]
+    B --> C["audit/batch_flow.py · 材料指纹与版本匹配"]
+    C --> D["audit/worker.py · 队列与执行"]
+    D --> E["audit/audit_core.py + audit/v7_format.py · 模型调用与结构化输出"]
+    P["prompts/common.txt + prompts/service_rules.json · 12 类服务规则"] --> E
     S["contracts/ · 输入与输出协议"] --> E
-    E --> F["screening.py · 结果校验"]
-    F --> G["store.py · 本地任务、审次与复核记录"]
-    G --> H["app.py + home_summary.py + index.html · 查询、展示与复核"]
+    E --> F["audit/screening.py · 结果校验"]
+    F --> G["audit/store.py · 本地任务、审次与复核记录"]
+    G --> H["app.py + audit/home_summary.py + index.html · 查询、展示与复核"]
     B --> H
 ```
 

@@ -14,7 +14,8 @@ def forbidden(*args, **kwargs):
 
 async def verify(root):
     api = offline_demo.create_demo(root)
-    import app, store, audit_core
+    import app
+    from audit import store, audit_core
     assert store.DB.parent == root
     with patch.object(audit_core,'api_reachable',forbidden), patch.object(audit_core,'call_api',forbidden):
         async with api.router.lifespan_context(api):

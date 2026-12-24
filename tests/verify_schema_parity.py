@@ -4,7 +4,7 @@ from pathlib import Path
 here=Path(__file__).resolve().parent
 src=here.parent
 sys.path[:0]=[str(src),str(here)]
-import screening,audit_core,screening_legacy
+from audit import screening, audit_core, screening_legacy
 from contract_fixture import v7_example,example
 
 schema=json.loads((src/'contracts'/'output.schema.json').read_text('utf-8'))

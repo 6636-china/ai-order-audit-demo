@@ -14,9 +14,7 @@ import zipfile
 from contextlib import closing, contextmanager
 from pathlib import Path
 
-import audit_core
-import batch_flow as batch
-import store
+from . import audit_core, batch_flow as batch, store
 from bridge.remote_job import parse_json_response
 
 PREFIX = 'bridge-recovery:v1:'

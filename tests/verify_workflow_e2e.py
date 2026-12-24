@@ -16,13 +16,9 @@ src=here.parent
 sys.path.insert(0,str(src))
 from test_support import TemporaryDirectory
 import app
-import audit_core
-import batch_flow
-import bridge_recovery
-import screening
-import store
-import worker as worker_mod
-import intake
+from audit import (
+    audit_core, batch_flow, bridge_recovery, screening, store, worker as worker_mod, intake,
+)
 import openpyxl
 from PIL import Image
 from contract_fixture import v7_example

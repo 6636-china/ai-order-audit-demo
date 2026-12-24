@@ -15,10 +15,7 @@ from pathlib import Path
 from zipfile import BadZipFile
 
 import time
-import intake
-import audit_core
-import catalog
-import store
+from . import intake, audit_core, catalog, store
 
 # Work from the same root in both start_demo.bat and uvicorn direct launch.
 def data_root():

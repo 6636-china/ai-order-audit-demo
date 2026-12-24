@@ -5,8 +5,6 @@ import asyncio
 import csv
 import json
 import zipfile
-import bridge_recovery
-from worker import RUNS
 import io
 import os
 import sqlite3
@@ -21,15 +19,11 @@ from starlette.datastructures import UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, Response
 from pydantic import BaseModel
 
-import audit_core
-import home_summary
-import screening
-import screening_legacy
-import catalog
-import batch_flow
-import store
-import standalone
-from worker import AuditWorker, material_key, restore_direct_receipt
+from audit import (
+    bridge_recovery, audit_core, home_summary, screening, screening_legacy,
+    catalog, batch_flow, store, standalone,
+)
+from audit.worker import RUNS, AuditWorker, material_key, restore_direct_receipt
 
 HERE = Path(__file__).resolve().parent
 ALLOWED = {'审核通过', '确认存在异常', '需要补充材料', '其他问题'}

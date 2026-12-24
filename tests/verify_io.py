@@ -3,7 +3,8 @@ import copy, json, sys
 here=Path(__file__).resolve().parent
 src=here.parent
 sys.path[:0]=[str(src),str(here)]
-import audit_core, screening, screening_legacy, contract_fixture
+from audit import audit_core, screening, screening_legacy
+import contract_fixture
 from bridge.remote_job import model_payload,parse_json_response
 
 with __import__('tempfile').TemporaryDirectory() as t:

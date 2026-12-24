@@ -3,7 +3,8 @@ import sys,json,subprocess,itertools
 here=Path(__file__).resolve().parent
 live=here.parent
 sys.path[:0]=[str(live),str(here)]
-import home_summary as h,app
+from audit import home_summary as h
+import app
 rows=[]
 for f,v,p,c in itertools.product(['分项结果','旧版结果','?'],[*h.VISUAL,'?'],[*h.PROCESS,'?'],[*h.COMPLETE,'?']):
     row=dict(order_id='mock',processing='已审核',audit_state='已审核',result_format=f,
