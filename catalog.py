@@ -103,13 +103,12 @@ def load_orders() -> dict[str, dict]:
     return orders
 
 
-def _build(order_id: str, row: dict, category: str, folder: Path | None, elders: dict) -> dict:
+def _build(order_id: str, row: dict, category: str, folder: Path | None, elders: dict, *, images=None) -> dict:
     elder_code = text(row.get('被服务人编码'))
     elder = elders.get(elder_code, {})
     elder_complete = bool(elder_code and text(elder.get('name')) and text(elder.get('年龄')))
-    images = {}
-    for phase in ('开始', '结束'):
-        images[phase] = photo_files(folder / phase if folder else None)
+    if images is None:
+        images = {phase: photo_files(folder / phase if folder else None) for phase in ('开始', '结束')}
     end_time = text(row.get('服务结束时间'))
     ready = bool(images['开始']) and bool(images['结束'])
     return {

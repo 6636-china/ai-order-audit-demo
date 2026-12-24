@@ -175,6 +175,7 @@ class AuditWorker(threading.Thread):
         self.refresh_orders = refresh_orders
         self.stop_event = threading.Event()
         self.lock = threading.Lock()
+        self.scan_while_paused = False
         self.last_scan = 0.0
         self.last_error = ''
         self.current_job = None
@@ -223,6 +224,8 @@ class AuditWorker(threading.Thread):
 
     def scan(self, config: dict) -> None:
         if store.setting_get(store.QUEUE_PAUSED, '0') == '1':
+            if self.scan_while_paused:
+                self.refresh_orders()
             return
         batch_flow.reconcile(config)
         orders = self.refresh_orders()
@@ -570,7 +573,8 @@ class AuditWorker(threading.Thread):
             'last_finished': self.last_finished,
             'last_scan_epoch': self.last_scan,
             'executor': self.executor_mode or config.get('executor', 'auto'),
-            'api_reachable': audit_core.api_reachable(config, timeout=0.5),
+            'api_reachable': (None if store.setting_get(store.QUEUE_PAUSED, '0') == '1'
+                              else audit_core.api_reachable(config, timeout=0.5)),
             'bridge_enabled': bool((config.get('bridge') or {}).get('enabled')),
             'counts': counts,
         }

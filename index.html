@@ -581,6 +581,16 @@
     .offline-demo .demo-label { color:#b6e9e3; padding:0 6px; font-size:12px; }
     .home-review-preview a > span:last-child { text-align:left; }
   }
+
+  #orderImport { width:min(452px,90vw); padding:24px; border:0; border-radius:14px; color:var(--text); box-shadow:0 20px 60px #07182840; }
+  #orderImport::backdrop { background:#081a3166; }
+  #orderImport h2 { margin:0; font-size:21px; }
+  #orderImport p { color:var(--muted); font-size:14px; line-height:1.65; margin:12px 0; }
+  #orderImport .example { background:#f2f6fc; border-radius:6px; padding:10px; font-size:13px; }
+  #orderImport .choices, #orderImport footer { display:flex; gap:10px; margin-top:18px; }
+  #orderImport footer { justify-content:flex-end; padding-top:16px; border-top:1px solid var(--line); }
+  #orderImport #importMessage.error { color:var(--danger); }
+  #importOrders[hidden], #orderImport input[hidden] { display:none; }
 </style>
 </head>
 <body>
@@ -596,6 +606,7 @@
       <label class="switch" title="开启后，新订单或照片更新且稳定时自动创建审核任务">
         <input type="checkbox" id="autoSwitch" disabled><span class="track"></span><span>自动审核</span>
       </label>
+      <button type="button" class="btn ghost-dark" id="importOrders">导入订单</button>
       <button class="btn ghost-dark" id="tasksBtn">审核任务<span class="badge-count" id="jobBadge" style="display:none">0</span></button>
       <button class="btn ghost-dark" id="exportBtn">导出复核 CSV</button>
     </div>
@@ -604,6 +615,23 @@
     <main id="app"><div class="empty" role="status">加载中…</div></main>
   </div>
 </div>
+
+<dialog id="orderImport" aria-labelledby="importTitle">
+  <form method="dialog">
+    <h2 id="importTitle">导入订单</h2>
+    <p>选择一个批次文件夹，包含「服务订单详情.xlsx」或「订单信息详情.xlsx」。请一并选入「老人信息.xlsx」和服务照片，缺少材料时会等待补齐。</p>
+    <div class="example">服务图片 / 服务类别 / 订单号 / 开始 或 结束</div>
+    <div class="choices">
+      <button class="btn" type="button" data-picker="batchFolder">选择文件夹</button>
+      <button class="btn" type="button" data-picker="batchSheets">仅选表格</button>
+      <input id="batchFolder" type="file" webkitdirectory multiple hidden>
+      <input id="batchSheets" type="file" multiple accept=".xlsx" hidden>
+    </div>
+    <p id="importMessage" role="status">也可以将批次文件夹放到 datas/pending，系统会自动扫描。</p>
+    <footer><button class="btn" id="importCancel">取消</button>
+      <button class="btn primary" type="button" id="importSubmit" disabled>确认导入</button></footer>
+  </form>
+</dialog>
 
 <aside class="drawer" id="drawer">
   <div class="drawer-head">
@@ -732,6 +760,78 @@ async function api(url, options) {
   }
   return res.json();
 }
+(() => {
+  const dialog = document.getElementById('orderImport');
+  const info = dialog.querySelector('#importMessage'), hint = info.textContent;
+  const submit = dialog.querySelector('#importSubmit');
+  const pickers = dialog.querySelectorAll('[data-picker]');
+  let selected = [], busy = false;
+  function report(message, error=false) {
+    info.textContent = message;
+    info.classList.toggle('error',error);
+  }
+  document.getElementById('importOrders').onclick = () => {
+    selected = [];
+    submit.disabled = true;
+    report(hint);
+    dialog.showModal();
+  };
+  dialog.onclose = () => {
+    selected = [];
+    dialog.querySelectorAll('input').forEach(input => input.value = '');
+  };
+  dialog.oncancel = event => { if (busy) event.preventDefault(); };
+  for (const button of pickers) {
+    const input = dialog.querySelector('#' + button.dataset.picker);
+    button.onclick = () => { input.value = ''; input.click(); };
+    input.onchange = () => {
+      selected = [];
+      submit.disabled = true;
+      let books = 0, photos = 0, bytes = 0;
+      for (const file of input.files) {
+        const path = file.webkitRelativePath ? file.webkitRelativePath.split('/').slice(1).join('/') : file.name;
+        if (/^(订单信息详情|服务订单详情)\.xlsx$/.test(path)) books++;
+        else if (/^(服务图片|服务照片)\/[^/]+\/[^/]+\/(开始|结束)\/[^/]+\.(jpg|jpeg|png|webp|bmp)$/i.test(path)) photos++;
+        else if (path !== '老人信息.xlsx') continue;
+        bytes += file.size;
+        selected.push({file,path});
+      }
+      if (books !== 1) return report('请选择直接包含一份订单表的批次文件夹，或单独选择订单表。',true);
+      if (bytes > 512*1024*1024 || selected.length > 2000) return report('每批最多 2000 个文件、512 MB。大批次请放入 datas/pending。',true);
+      report('已选 ' + (selected.length-photos) + ' 张表格、' + photos + ' 张照片。' + (photos ? '重复订单会自动跳过。' : '没有照片的订单会等待补充材料。'));
+      submit.disabled = false;
+    };
+  }
+  submit.onclick = async () => {
+    if (busy || !selected.length) return;
+    const form = new FormData();
+    for (const {file,path} of selected) {
+      form.append('files',file,path);
+      form.append('times',String(file.lastModified));
+    }
+    busy = true;
+    dialog.querySelectorAll('button').forEach(b => b.disabled = true);
+    report('正在校验订单和照片…');
+    try {
+      const r = await api('/api/import',{method:'POST',headers:{'X-Audit-Action':'1'},body:form});
+      dialog.close();
+      ordersCache = null;
+      toast('新增 ' + r.added + ' 笔，更新 ' + r.updated + ' 笔，跳过重复 ' + r.unchanged + ' 笔。');
+      if (location.hash !== '#/orders') location.hash = '#/orders';
+      else {
+        document.getElementById('batchCancel')?.click();
+        document.getElementById('resetFilters')?.click();
+        await renderList();
+      }
+      void refreshChrome();
+    } catch (error) { report(error.message,true); }
+    finally {
+      busy = false;
+      dialog.querySelectorAll('button').forEach(b => b.disabled = false);
+    }
+  };
+})();
+
 async function getOrders(force) {
   if (!ordersCache || force) ordersCache = await api('/api/orders');
   return ordersCache;
@@ -820,6 +920,8 @@ function showHomeSummary(raw, request, counts) {
   if (ready) {
     text = raw.text.replace(/[\r\n]+/g, '');
     meta = recent ? '更新于 ' + summaryTime(recent) : '';
+  } else if (raw?.state === 'disabled' && counts?.订单总数) {
+    text = '本地独立版未启用全量分析。';
   } else if (counts?.订单总数) {
     const pending = raw?.state === 'pending';
     meta = pending && due && due.getTime() > Date.now() ? '预计 ' + summaryTime(due) + ' 更新' : '';
@@ -854,7 +956,7 @@ async function renderHome() {
     <div class="home-title"><div class="home-heading"><h1>订单审核总览</h1><div class="sub">${system.offline_demo ? '12 类服务示例 · 重审使用预设回执' : 'AI 辅助筛查，人工复核后确认'}</div></div>
       <div class="home-actions">
     <div class="home-status" aria-label="系统状态">
-      <span class="status-item"><span class="dot ${system.offline_demo || worker.api_reachable || worker.bridge_enabled ? 'on' : 'err'}"></span>${system.offline_demo ? '离线演示' : worker.api_reachable ? '直连' : (worker.bridge_enabled ? 'rdterm 桥接' : '未连接')}</span>
+      <span class="status-item"><span class="dot ${system.offline_demo || worker.api_reachable || worker.bridge_enabled ? 'on' : 'err'}"></span>${system.offline_demo ? '离线演示' : stats.queue_paused ? '队列已暂停' : worker.api_reachable ? '直连' : (worker.bridge_enabled ? 'rdterm 桥接' : '未连接')}</span>
       <span class="status-item">${esc(system.model)}</span>
       <span class="status-item" id="homeAuto">自动审核 ${stats.auto_enabled ? '开' : '关'}</span>
       <span class="status-item">扫描 ${esc(system.scan_seconds)}s · 稳定 ${esc(system.quiet_seconds)}s</span>
