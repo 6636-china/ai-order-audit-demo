@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 from contextlib import closing
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[2]
 SAMPLES = {
     '上门探访': ('门框与蓝色门牌清晰可见', '同一门口，长者在门边自然交流', '固定参照与对象在场相互印证，支持本次到访。'),
     '代购': ('委托单要求购买一袋大米', '交接单标注本单已交付，品名仅为食用油', '委托与最终交接清单的唯一品名不同，需核对是否有变更记录。'),

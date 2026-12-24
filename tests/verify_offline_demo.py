@@ -5,7 +5,7 @@ from unittest.mock import patch
 from test_support import TemporaryDirectory
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-import offline_demo
+from archive.demo import offline_demo
 
 
 def forbidden(*args, **kwargs):

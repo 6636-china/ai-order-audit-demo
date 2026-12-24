@@ -154,7 +154,7 @@ _CATEGORY_R3 = {
     '高层建筑玻璃清洁': ('high_rise_window_cleaning.txt', 'e62cff6be728573e3cd6e38ee373dd88b2ceeea9a2fd5d8b8b90be5085125253', '828b0266572780d84bfb039fc207f7227042fdddf776f1a441c05702d3b42fd8'),
 }
 
-LEGACY_PROMPT_DIR = HERE / 'prompts' / 'legacy'
+LEGACY_PROMPT_DIR = HERE / 'archive' / 'prompts' / 'legacy'
 R3_CASE_GUARD = '执行口径：只凭能可靠归属于本次的可见证据给直接证据。普通到场或老人入镜、常备设备、长期使用床位本身不证明本次服务；缺少当次可辨联系（可核对时间、对象、用品用途或特异状态的相互印证等）只给部分或不足，不要求这些要素同时齐全。不把订单类别或编号当作约定服务明细；若现有输入未明确提供实际约定范围或完成要求，不以猜测范围、缺照片或缺完成证明报明确冲突。照片可核对本单发生不等于核实身份、完成程度、时长或全程。'
 
 def _category_key(category: str) -> str:
