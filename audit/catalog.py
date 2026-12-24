@@ -7,7 +7,7 @@ from pathlib import Path
 
 import openpyxl
 
-ROOT = Path(os.environ.get('DEMO_ROOT', Path(__file__).resolve().parent))
+ROOT = Path(os.environ.get('DEMO_ROOT', Path(__file__).resolve().parents[1]))
 PHOTO_ROOTS = [ROOT / '服务图片', ROOT / 'inbox' / 'photos']
 INBOX = ROOT / 'inbox'
 EXTS = {'.jpg', '.jpeg', '.png', '.webp', '.bmp'}

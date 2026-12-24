@@ -47,7 +47,7 @@ def card(path, number, service, phase, text):
 
 
 def samples(root):
-    import audit_core, catalog
+    from audit import audit_core, catalog
     orders={}
     for i,category in enumerate(audit_core.SERVICE_NAMES,1):
         key=category.split('（')[0]
@@ -118,8 +118,9 @@ def create_demo(root):
     os.environ.update(DEMO_ROOT=str(root),DEMO_DB=str(root/'demo.sqlite3'),
                       DEMO_CONFIG=str(root/'offline.json'),DEMO_ARCHIVE=str(root/'empty'),
                       AUDIT_MODEL='模拟回执',AUDIT_EXECUTOR='simulation',AUDIT_API_URL='offline://local')
-    import app, audit_core, batch_flow, store
-    from worker import AuditWorker
+    import app
+    from audit import audit_core, batch_flow, store
+    from audit.worker import AuditWorker
     from bridge.remote_job import model_payload, parse_json_response
     if store.DB!=root/'demo.sqlite3' or batch_flow.ROOT is not None or audit_core.CONFIG_FILE!=root/'offline.json':
         raise RuntimeError('演示环境未隔离，请在独立进程中启动')

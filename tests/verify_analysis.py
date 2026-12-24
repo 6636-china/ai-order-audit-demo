@@ -2,7 +2,7 @@ from pathlib import Path
 import sys,json
 here=Path(__file__).resolve().parent
 sys.path[:0]=[str(here.parent),str(here)]
-import home_summary as h
+from audit import home_summary as h
 x=h.Counts()
 for action in ['有部分服务线索','仅有弱关联线索']:
     x.add(dict(processing='已审核',result_format='分项结果',visual_status='证据不足',

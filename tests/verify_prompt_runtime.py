@@ -20,7 +20,11 @@ tmp=Path(_tmpdir.name).resolve()
 data=tmp/'datas';(data/'pending').mkdir(parents=True);(data/'processed').mkdir()
 os.environ.update(DEMO_ROOT=str(tmp),DEMO_BATCH_ROOT=str(data),DEMO_DB=str(tmp/'reviews.sqlite3'),
                   DEMO_CONFIG=str(tmp/'config.json'),DEMO_ARCHIVE=str(tmp/'never'))
-import screening,screening_legacy,contract_fixture,audit_core as core,app,worker,bridge_recovery as recover,batch_flow as batch,store
+from audit import screening, screening_legacy
+import contract_fixture
+from audit import audit_core as core
+import app
+from audit import worker, bridge_recovery as recover, batch_flow as batch, store
 from bridge.remote_job import model_payload
 assert store.DB.parent==tmp
 store.init()

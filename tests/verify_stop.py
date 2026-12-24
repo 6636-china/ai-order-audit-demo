@@ -13,7 +13,8 @@ sys.path[:0]=[str(app)]
 with TemporaryDirectory(dir=stage,prefix='.offline-cancel-') as tmp:
     root=Path(tmp)
     os.environ['DEMO_DB']=str(root/'test.sqlite3')
-    import app as api,store,worker,batch_flow
+    import app as api
+    from audit import store, worker, batch_flow
     assert store.DB==root/'test.sqlite3'
     store.init()
     pause_id=store.job_enqueue('PAUSE-SYN','fp-pause','manual')

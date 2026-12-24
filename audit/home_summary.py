@@ -13,10 +13,7 @@ from contextlib import suppress
 from datetime import datetime
 from pathlib import Path
 
-import audit_core
-import bridge_recovery
-import screening
-import store
+from . import audit_core, bridge_recovery, screening, store
 from bridge.remote_job import parse_json_response
 
 VISUAL=screening.FIELDS['review_summary']['status']

@@ -1,15 +1,16 @@
 from __future__ import annotations
 
 import sqlite3
+import sys
 import tempfile
 import os
 from pathlib import Path
 
 import openpyxl
 
-import batch_flow
-import intake
-import store
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from audit import batch_flow, intake, store
 
 
 def reset_store(path: Path):
@@ -139,7 +140,7 @@ def test_legacy_archive_without_manifest_is_explicitly_unverified(tmp: Path):
     old={'status':'success','input_fingerprint':'legacy','source':'initial'}
     assert batch_flow.visible(order,old) is None
     reset_store(tmp/'legacy-reaudit.sqlite3')
-    import audit_core
+    from audit import audit_core
     config={'model':'synthetic'}
     fp=batch_flow.fingerprint(order,config)
     jid=store.job_enqueue('SYN-001',fp,'manual')

@@ -6,8 +6,7 @@ import json
 import os
 import re
 from bridge.remote_job import model_payload, parse_json_response
-import screening
-import screening_legacy
+from . import screening, screening_legacy
 import socket
 import zipfile
 from pathlib import Path
@@ -15,7 +14,7 @@ from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 from urllib.error import URLError
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[1]
 ARCHIVE = Path(os.environ.get('DEMO_ARCHIVE', HERE / 'archive'))
 COMMON_PROMPT_FILE = HERE / 'prompts' / 'common.txt'
 SERVICE_RULES_FILE = HERE / 'prompts' / 'service_rules.json'
@@ -343,7 +342,7 @@ def call_api(config: dict, key: str, prompt: str, order_id: str, start: list[Pat
              category: str, on_stage=None, on_response=None) -> tuple[dict, str, dict]:
     payload = model_payload(config, prompt, order_id, category, {'开始': start, '结束': end})
     if config.get('json_mode') == 'audit.v7':
-        from v7_format import response_format
+        from .v7_format import response_format
         payload['response_format'] = response_format(len(start), len(end))
     elif config.get('json_mode'):
         payload['response_format'] = {'type': 'json_object'}

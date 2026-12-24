@@ -17,7 +17,9 @@ sandbox=TemporaryDirectory(prefix='order-audit-synthetic-')
 work=Path(sandbox.name);data=work/'datas';pend=data/'pending';done=data/'processed'
 pend.mkdir(parents=True);done.mkdir()
 os.environ.update(DEMO_BATCH_ROOT=str(data),DEMO_ROOT=str(work),DEMO_DB=str(work/'reviews.sqlite3'),DEMO_CONFIG=str(work/'config.json'),DEMO_ARCHIVE=str(work/'none'),DEMO_ELDER_SEED_BATCH='SYNTH-SEED')
-import batch_flow as b,app,worker,store,audit_core
+from audit import batch_flow as b
+import app
+from audit import worker, store, audit_core
 assert b.ROOT==data and store.DB.parent==work and Path(app.__file__).parent==TARGET
 cfg={'model':'SIM','quiet_seconds':0,'executor':'bridge'}
 audit_core.load_config=lambda:cfg
@@ -168,7 +170,7 @@ class Import(unittest.TestCase):
  def test_21_empty_master(self):
   batch('B',withpeople=False);self.bad('补档');self.assertFalse((work/'elders.sqlite3').exists())
  def prime(self):
-  import intake
+  from audit import intake
   _,a,e,f=batch('SYNTH-SEED',['OLD'],canonical=True,history=True)
   people(e,4)
   return intake, e, intake.seed_profiles()
@@ -235,7 +237,7 @@ class Import(unittest.TestCase):
    return real(p)
   with patch.object(b,'file_sha',blocked):self.bad('等待重试')
  def test_31_reference_material_not_touched(self):
-  import intake
+  from audit import intake
   batch('TEST-1',['TEST01'],canonical=True,history=True)
   with self.assertRaises((ValueError,FileNotFoundError)):intake.seed_profiles()
   self.assertFalse((work/'elders.sqlite3').exists())
@@ -260,7 +262,7 @@ class Import(unittest.TestCase):
   photo(d/'服务照片'/'类别0'/'A'/'开始'/'bonus.png');photo(d/'服务照片'/'类别0'/'E'/'结束'/'bonus.png')
   lock=d/'~$老人信息.xlsx';lock.write_bytes(b'owner')
   people(done/'SYNTH-SEED'/'老人信息.xlsx',10)
-  import intake
+  from audit import intake
   intake.seed_profiles()
   self.assertFalse([r for r in app.list_orders() if not r['archived']])
   self.assertIn('等待重试',str(app.stats()['intake']['notices']))

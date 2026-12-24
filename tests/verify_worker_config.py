@@ -17,9 +17,9 @@ with TemporaryDirectory(prefix='worker-config-retry-') as tmp:
     os.environ.update(DEMO_DB=str(Path(tmp) / 'reviews.sqlite3'),
                       DEMO_ROOT=str(tmp), DEMO_BATCH_ROOT='',
                       DEMO_CONFIG=str(Path(tmp) / 'config.json'))
-    import audit_core
-    import store
-    import worker
+    from audit import audit_core
+    from audit import store
+    from audit import worker
 
     store.init()
     instance = worker.AuditWorker(lambda: {}, lambda: {})

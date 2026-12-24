@@ -5,7 +5,7 @@ here=Path(__file__).resolve().parent
 live=Path(__file__).resolve().parents[1]
 src=live
 sys.path[:0]=[str(src),str(live)]
-import home_summary as h
+from audit import home_summary as h
 from test_support import TemporaryDirectory
 counts=h.Counts()
 counts.add({'processing':'未审核'},True)

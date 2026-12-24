@@ -9,7 +9,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[1]
 DB = Path(os.environ.get('DEMO_DB', HERE / 'reviews.sqlite3'))
 _lock = threading.RLock()
 

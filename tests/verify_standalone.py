@@ -132,7 +132,8 @@ def verify(root):
                       DEMO_ARCHIVE=str(root / 'none'), AUDIT_API_URL='http://127.0.0.1:1/v1/chat/completions',
                       AUDIT_EXECUTOR='direct', VLLM_API_KEY='synthetic-unused')
     (root / 'config.json').write_text('{"scan_seconds":1}', 'utf8')
-    import app, audit_core, store
+    import app
+    from audit import audit_core, store
     archive = package(data / 'processed/history', ['SYN-OLD'])
     folder = package(root / 'upload', ['SYN-A', 'SYN-B'])
     sheet = excel(root / '订单信息详情.xlsx', ['订单编号', '服务类别'], [['SYN-X', '助洁']])
