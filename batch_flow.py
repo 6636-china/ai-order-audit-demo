@@ -43,7 +43,10 @@ def data_root():
         raise ValueError('已配置的批次目录结构异常，未回退到旧版平铺模式')
     return None  # 显式配置的旧版根目录没有 datas 时，才使用平铺模式。
 
-ROOT = data_root()
+# Standalone scans read exports in place. Only the legacy batch pipeline moves files.
+STANDALONE = bool(os.environ.get('AUDIT_DATA_ROOT')) or not (
+    os.environ.get('DEMO_BATCH_ROOT') or os.environ.get('DEMO_ROOT'))
+ROOT = None if STANDALONE else data_root()
 LOCK = threading.RLock()
 ORDERS, PEOPLE, PICS = '服务订单详情.xlsx', '老人信息.xlsx', '服务图片'
 FIELDS = ['batch_id', 'order_id', 'version', 'status', 'saved_at', 'directory']

@@ -1,6 +1,7 @@
 """AI 养老服务订单辅助审单 Demo：浏览、复核、审核任务与版本。"""
 from __future__ import annotations
 
+import asyncio
 import csv
 import json
 import zipfile
@@ -15,7 +16,8 @@ from pathlib import Path
 from urllib.parse import quote
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from starlette.datastructures import UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, Response
 from pydantic import BaseModel
 
@@ -26,6 +28,7 @@ import screening_legacy
 import catalog
 import batch_flow
 import store
+import standalone
 from worker import AuditWorker, material_key, restore_direct_receipt
 
 HERE = Path(__file__).resolve().parent
@@ -46,6 +49,8 @@ def load_order_source() -> dict[str, dict]:
     global _all_orders
     if hasattr(app.state, 'order_source'):
         return app.state.order_source()
+    if app.state.standalone:
+        return standalone.scan()
     try:
         data = app.state.samples if offline_demo() else batch_flow.load_orders()
     except FileNotFoundError:
@@ -107,7 +112,14 @@ def import_initial_versions() -> None:
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     global _worker
+    app.state.standalone = batch_flow.STANDALONE and not offline_demo() and not hasattr(app.state, 'order_source')
+    if app.state.standalone:
+        audit_core.DEFAULT_CONFIG.update(executor='direct', json_mode='audit.v7')
     store.init()
+    if app.state.standalone:
+        # A restart must never resume an old queue or arm automatic review.
+        store.queue_pause_set(True)
+        store.setting_set('auto_enabled', '0')
     refresh_orders()
     if offline_demo():
         store.setting_set('auto_enabled','0')
@@ -120,20 +132,25 @@ async def lifespan(_: FastAPI):
             _worker.stop()
             _worker.join()
         return
-    if batch_flow.ROOT is None:
+    if batch_flow.ROOT is None and not app.state.standalone:
         import_initial_versions()
         migrate_fingerprints()
     _worker = AuditWorker(current_orders, refresh_orders)
+    _worker.scan_while_paused = app.state.standalone
     _worker.start()
-    _home.start()
+    if not app.state.standalone:
+        _home.start()
     try:
         yield
     finally:
         _home.stop()
         _worker.stop()
+        if app.state.standalone:
+            _worker.join(timeout=5)
 
 
 app = FastAPI(title='AI养老服务订单辅助审单', lifespan=lifespan)
+app.state.standalone = False
 
 
 def offline_demo():
@@ -253,7 +270,27 @@ def home():
     page=(HERE / 'index.html').read_text(encoding='utf-8')
     if offline_demo():
         page=page.replace('<body>', '<body class="offline-demo">').replace('<title>', '<title>离线演示 · ')
+    if not app.state.standalone:
+        page = page.replace('id="importOrders"', 'id="importOrders" hidden')
     return page
+
+
+@app.post('/api/import')
+async def import_batch(request: Request):
+    if not app.state.standalone:
+        raise HTTPException(404, "导入仅供本地独立版使用")
+    if request.headers.get("x-audit-action") != "1" or request.headers.get("sec-fetch-site") == "cross-site":
+        raise HTTPException(403, "无效操作来源")
+    length = request.headers.get("content-length", "")
+    if not length.isdecimal() or int(length) > standalone.MAX_BYTES + 4 * 1024 * 1024:
+        raise HTTPException(413, "每批最多 512 MB")
+    async with request.form(max_files=2000, max_fields=2000) as form:
+        files = form.getlist("files")
+        if not all(isinstance(f, UploadFile) for f in files):
+            raise HTTPException(422, "请检查文件格式")
+        result = await asyncio.to_thread(standalone.publish, files, form.getlist("times"))
+    await asyncio.to_thread(refresh_orders)
+    return result
 
 
 def selection_token(order, fp, cursor):
@@ -364,6 +401,8 @@ _home=home_summary.Hourly(RUNS/'home_summary.json',lambda:_overview()[1].values)
 
 
 def summary_view(counts):
+    if app.state.standalone:
+        return dict(state='disabled', aggregate_hash=home_summary.fingerprint(counts), text='')
     if not offline_demo():
         return _home.view(counts)
     if counts['待复核疑点']:
@@ -378,7 +417,7 @@ def summary_view(counts):
 @app.get('/api/stats')
 def stats():
     numbers,grouped=_overview()
-    numbers['intake']=batch_flow.intake_status()
+    numbers['intake'] = standalone.intake_status() if app.state.standalone else batch_flow.intake_status()
     numbers['executor']=_worker.status() if _worker else {}
     numbers['home_summary']=summary_view(grouped.values)
     numbers['home_processing']=grouped.local
@@ -443,6 +482,7 @@ def detail(order_id: str, version: int | None = None):
         'elder_profile_state': order.get('elder_profile_state', '已匹配'),
         'start_time': order['start_time'], 'end_time': order['end_time'],
         'address': order['address'], 'staff': order['staff'],
+        'staff_is_code': order.get('staff_is_code', False),
         'images': image_payload(order_id, order, (current or {}).get('version_no')),
         'review': None if history else review,
         'has_historical_review': bool(store.review_get(order_id) and not review and not history),
@@ -841,3 +881,8 @@ def set_auto(value: AutoInput):
         raise HTTPException(409,'离线演示仅支持手动审核')
     store.setting_set('auto_enabled', '1' if value.enabled else '0')
     return {'enabled': value.enabled}
+
+
+if __name__ == '__main__':
+    import uvicorn
+    uvicorn.run(app, host='127.0.0.1', port=8010)
