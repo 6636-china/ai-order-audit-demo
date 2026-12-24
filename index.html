@@ -212,14 +212,33 @@
   .orders-screen .filter-heading .toolbar .btn[hidden] { display: none !important; }
   .orders-screen #tableWrap { flex: 1 1 auto; min-height: 0; min-width: 0; margin-top: 9px; overscroll-behavior: contain; }
   .orders-screen #tableWrap { scrollbar-gutter: stable; }
-  .orders-screen #tableWrap table { table-layout: fixed; min-width: 1280px; border-collapse: separate; border-spacing: 0; }
-  .orders-screen[data-batch-mode="1"] #tableWrap table { min-width: 1324px; }
+  .orders-screen #tableWrap table { table-layout: fixed; min-width: 880px; border-collapse: separate; border-spacing: 0; }
+  .orders-screen #tableWrap input[type=checkbox] { accent-color:var(--brand); width:16px; height:16px; margin:0; cursor:pointer; vertical-align:middle; }
+  .orders-screen #tableWrap td.order-time { white-space:normal; }
+  .orders-screen #tableWrap td.order-time, .orders-screen #tableWrap td.order-id { font-size:13px; }
+  .orders-screen #tableWrap td:first-child { text-align:center; }
+  .orders-screen .filter-heading .btn { height:32px; padding:0 12px; display:inline-flex; align-items:center; justify-content:center; }
+  .orders-screen #deleteConfirm { background:#fff; border-color:#efc7cb; color:#b72e40; }
+  .orders-screen #deleteConfirm:hover { background:#fff2f3; }
+  #selectionTitle { font-size:18px; line-height:1.5; color:var(--text); }
+  .orders-screen[data-selecting="0"] .select-col, .orders-screen[data-profile="0"] .profile-col { display:none; }
+  .orders-screen[data-selecting="1"] #tableWrap tbody tr { user-select:none; }
+  .orders-screen #tableWrap tbody tr.selected { background:#e8f1ff; }
+  .orders-screen #tableWrap .order-grid { font:13px Consolas,'Courier New',monospace; }
+  .order-grid td:not(.mono), .order-grid th { font-family:system-ui,'Microsoft YaHei',sans-serif; font-size:14px; }
+  .orders-screen #tableWrap .order-grid th { background:#f5f8fc; color:#344b65; padding:9px 5px; }
+  .order-grid thead :is(select,input[type=search]) { min-width:0; width:100%; height:34px; border:1px solid transparent; border-radius:6px; font:inherit; color:inherit; cursor:pointer; background:transparent; text-align:center; text-overflow:ellipsis; }
+  .order-grid thead input[type=search] { background:white; border-color:var(--line); padding:0 9px; font-weight:400; text-align:left; cursor:text; }
+  .order-grid thead select:hover, .order-grid thead select.applied { background:white; color:var(--brand); border-color:#bfd4f2; }
+  .order-grid thead :is(input,select):focus-visible { outline:2px solid #98bbeb; }
+  .order-grid td.order-time { line-height:1.55; overflow-wrap:normal; }
+  .order-grid .order-name .sub { margin:2px 0 0; font-size:12px; }
   .orders-screen #tableWrap thead th, .orders-screen #tableWrap tbody td { padding-inline: 10px; }
   .orders-screen #tableWrap tbody td { border-bottom-color: #e1e7ef; }
   .orders-screen #tableWrap tbody td { overflow-wrap: anywhere; }
   .orders-screen #tableWrap tbody tr:nth-child(even) { background: #fafbfd; }
   .orders-screen #tableWrap td.order-id, .orders-screen #tableWrap td.order-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .orders-screen #tableWrap td.order-time, .orders-screen #tableWrap td.order-age { white-space: nowrap; }
+  .orders-screen #tableWrap td.order-age { white-space: nowrap; }
   .orders-screen #tableWrap .badge { max-width: 100%; white-space: normal; }
   .orders-screen #tableWrap .empty { cursor: default; }
   .orders-screen #tableWrap thead th { position: sticky; top: 0; z-index: 2; background: #fafbfd; }
@@ -1029,14 +1048,14 @@ function renderHomeStats(stats, frame, request) {
 
 /* ---------- 列表 ---------- */
 function captureOrderListView(screen, route) {
-  const empty = {top: 0, left: 0, selected: [], batchMode: false, busy: false};
+  const empty = {top: 0, left: 0, selected: [], busy: false};
   if (!screen || screen.dataset.route !== route) return empty;
   const wrap = screen.querySelector('#tableWrap');
   if (!wrap) return empty;
   return {
     top: wrap.scrollTop, left: wrap.scrollLeft,
     selected: [...wrap.querySelectorAll('.rowCheck:checked:not(:disabled)')].map(cb => cb.dataset.id),
-    batchMode: screen.dataset.batchMode === '1', busy: screen.dataset.busy === '1'
+    selecting: screen.dataset.selecting === '1', busy: screen.dataset.busy === '1'
   };
 }
 
@@ -1051,7 +1070,8 @@ async function renderList(initialReview = '') {
   if (location.hash !== listRoute || ticket !== homeListRenderSerial) return;
   const priorView = captureOrderListView(app.querySelector('.orders-screen'), listRoute);
   if (priorView.busy) return;
-  let selected = new Set(deletedMode ? [] : priorView.selected);
+  let selecting = !deletedMode && !!priorView.selecting;
+  let selected = new Set(selecting ? priorView.selected : []);
   // Keep available choices independent from the number of matches in this snapshot.
   const keys = ['fCategory','fState','fAi','fReview','fSearch'];
   const old = document.getElementById('fCategory');
@@ -1073,20 +1093,35 @@ async function renderList(initialReview = '') {
     <div class="orders-screen">
     <div class="order-title"><div><h1>${deletedMode ? '订单回收站' : '订单处理'}</h1><div class="sub" id="intakeHint" role="status">${deletedMode ? '审核历史保留；可恢复订单回到当前列表' : '筛选订单后进入详情，查看基础信息与 AI 分析'}</div></div><span class="sub" id="countHint"></span></div>
     <div class="card order-filter-card">
-      <div class="filter-heading"><b>筛选</b><div class="toolbar"><a class="btn small" href="${deletedMode ? '#/orders' : '#/orders/deleted'}">${deletedMode ? '返回订单处理' : '订单回收站'}</a>
-        <button class="btn primary small" id="batchAudit" ${deletedMode ? 'hidden' : ''}>批量重审</button>
-        <button class="btn small" id="deleteSelect" ${deletedMode ? 'hidden' : ''}>选择删除</button>
-        <button class="btn danger small" id="deleteConfirm" hidden>移入回收站（0）</button>
-        <button class="btn small" id="batchCancel" style="display:none">取消</button>
-        <button class="btn small" id="resetFilters">重置筛选</button></div></div>
-      <div class="filters">
-        <label class="filter-field"><span>关键词</span><input id="fSearch" placeholder="订单编号或老人姓名"></label>
-        <label class="filter-field"><span>服务类别</span><select id="fCategory"><option value="">全部类别</option>${categories.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select></label>
-        <label class="filter-field"><span>AI 处理进度</span><select id="fState"><option value="">全部进度</option>${states.map(s => `<option value="${esc(s)}">${esc(progressLabel(s))}</option>`).join('')}</select></label>
-        <label class="filter-field"><span>AI 审核结果</span><select id="fAi"><option value="">全部结论</option>${aiStates.map(([value, label]) => `<option value="${esc(value)}">${esc(label)}</option>`).join('')}</select></label>
-        <label class="filter-field"><span>人工复核</span><select id="fReview"><option value="">全部状态</option><option value="needs-review" ${initialReview === 'needs-review' ? 'selected' : ''}>待人工复核</option>${reviewStates.map(s => `<option value="${esc(s)}">${esc(reviewLabel(s))}</option>`).join('')}</select></label>
+      <div class="filter-heading"><b id="selectionTitle">筛选</b><div class="toolbar">
+        <button class="btn primary small" id="batchMode" ${deletedMode ? 'hidden' : ''}>批量操作</button>
+        <a class="btn small" id="recycleLink" href="${deletedMode ? '#/orders' : '#/orders/deleted'}">${deletedMode ? '返回订单处理' : '回收站'}</a>
+        <button class="btn small" id="resetFilters">重置筛选</button>
+        <button class="btn primary small" id="batchAudit" hidden>批量重审</button>
+        <button class="btn small" id="deleteConfirm" hidden>批量删除</button>
+        <button class="btn small" id="batchCancel" hidden>退出批量</button>
+      </div></div>
+      <div id="tableWrap" role="region" aria-label="订单表格，区域内滚动" tabindex="0">
+        <table class="order-grid">
+          <colgroup>
+            <col class="select-col" style="width:38px"><col class="id-col">
+            <col class="profile-col" style="width:96px"><col><col style="width:119px">
+            <col style="width:103px"><col style="width:120px"><col style="width:112px">
+            ${deletedMode ? '<col style="width:78px">' : ''}
+          </colgroup>
+          <thead><tr>
+            <th class="select-col"><input type="checkbox" id="checkAll" aria-label="全选当前结果" title="全选当前结果"></th>
+            <th><input type="search" id="fSearch" aria-label="搜索订单编号或老人姓名" placeholder="订单编号或老人姓名"></th>
+            <th class="profile-col">服务对象</th>
+            <th><select id="fCategory" aria-label="服务类别"><option value="">服务类别</option>${categories.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select></th>
+            <th>服务时间</th>
+            <th><select id="fState" aria-label="AI 处理进度"><option value="">处理进度</option>${states.map(s => `<option value="${esc(s)}">${esc(progressLabel(s))}</option>`).join('')}</select></th>
+            <th><select id="fAi" aria-label="AI 审核结果"><option value="">AI 审核结果</option>${aiStates.map(([value,label]) => `<option value="${esc(value)}">${esc(label)}</option>`).join('')}</select></th>
+            <th><select id="fReview" aria-label="人工复核"><option value="">人工复核</option><option value="needs-review" ${initialReview === 'needs-review' ? 'selected' : ''}>待人工复核</option>${reviewStates.map(s => `<option value="${esc(s)}">${esc(reviewLabel(s))}</option>`).join('')}</select></th>
+            ${deletedMode ? '<th>操作</th>' : ''}
+          </tr></thead><tbody></tbody>
+        </table>
       </div>
-      <div id="tableWrap" role="region" aria-label="订单表格，区域内滚动" tabindex="0"></div>
     </div>
     </div>`;
 
@@ -1096,10 +1131,8 @@ async function renderList(initialReview = '') {
   for (const [id,value] of Object.entries(prior)) document.getElementById(id).value = value;
   const batchBtn = document.getElementById('batchAudit');
   const cancelBatch = document.getElementById('batchCancel');
-  const deleteSelectBtn = document.getElementById('deleteSelect');
   const deleteConfirmBtn = document.getElementById('deleteConfirm');
-  let batchMode = !deletedMode && priorView.batchMode, batchBusy = false;
-  let deleteMode = false;
+  let batchBusy = false;
   const selectable = o => o.selection_token && o.photos_ready && !o.category_conflict &&
     !['等待材料','排队中','执行中','远端状态待核','回传待取'].includes(o.audit_state);
   const draw = (resetScroll = false, heldScroll = null) => {
@@ -1118,43 +1151,45 @@ async function renderList(initialReview = '') {
     document.getElementById('countHint').textContent = `显示 ${rows.length} / ${orders.length} 笔`;
     const wrap = document.getElementById('tableWrap');
     const offset = heldScroll || {top: wrap.scrollTop, left: wrap.scrollLeft};
-    wrap.innerHTML = `<table><colgroup>
-      ${deletedMode ? '<col style="width:20%"><col style="width:11%"><col style="width:5%"><col style="width:10%"><col style="width:15%"><col style="width:14%"><col style="width:10%"><col style="width:13%">' : (batchMode || deleteMode) ? '<col style="width:44px"><col style="width:21%"><col style="width:11%"><col style="width:6%"><col style="width:10%"><col style="width:16%"><col style="width:16%"><col style="width:14%">' : '<col style="width:22%"><col style="width:12%"><col style="width:6%"><col style="width:10%"><col style="width:16%"><col style="width:16%"><col style="width:14%">'}
-      </colgroup><thead><tr>
-      ${(batchMode || deleteMode) ? `<th><input type="checkbox" id="checkAll" title="全选当前结果"></th>` : ''}
-      <th>订单编号</th><th>姓名</th><th>年龄</th><th>服务类别</th><th>服务时间</th><th>AI 审核结果</th><th>人工复核</th>${deletedMode ? '<th>操作</th>' : ''}</tr></thead><tbody>
+    const profile = orders.some(o => o.elder_name || o.elder_age);
+    document.getElementById('fSearch').placeholder = profile ? '订单编号或老人姓名' : '订单编号';
+    screen.dataset.selecting = selecting ? '1' : '0';
+    screen.dataset.profile = profile ? '1' : '0';
+    const longest = orders.reduce((n,o) => Math.max(n,o.order_id.length), 19);
+    wrap.querySelector('.id-col').style.width = 'calc(' + longest + 'ch + 24px)';
+    wrap.querySelector('table').style.minWidth = 'calc(' + longest + 'ch + ' +
+      (631 + (selecting ? 38 : 0) + (profile ? 96 : 0) + (deletedMode ? 78 : 0)) + 'px)';
+    wrap.querySelectorAll('select').forEach(el => {
+      el.classList.toggle('applied',!!el.value);
+      el.title = el.options[el.selectedIndex]?.text || '';
+    });
+    wrap.querySelector('tbody').innerHTML = `
       ${rows.length ? rows.map(o => `<tr data-id="${esc(o.order_id)}" class="${selected.has(o.order_id) ? 'selected' : ''}">
-        ${(batchMode || deleteMode) ? `<td><input type="checkbox" class="rowCheck" ${batchMode && !selectable(o) ? 'disabled title="材料未就绪、已有任务或请刷新页面"' : ''} data-id="${esc(o.order_id)}" ${selected.has(o.order_id) ? 'checked' : ''}></td>` : ''}
+        ${selecting ? `<td><input type="checkbox" class="rowCheck" aria-label="选择订单 ${esc(o.order_id)}" data-id="${esc(o.order_id)}" ${selected.has(o.order_id) ? 'checked' : ''}></td>` : ''}
         <td class="mono order-id" title="${esc(o.order_id)}">${esc(o.order_id)}</td>
-        <td class="list-center order-name" title="${esc(o.elder_name)}">${esc(o.elder_name)}</td>
-        <td class="list-center order-age">${o.elder_age ? esc(o.elder_age) + '岁' : ''}</td>
+        ${profile ? `<td class="list-center order-name" title="${esc(o.elder_name)}">${esc(o.elder_name || '—')}${o.elder_age ? `<div class="sub">${esc(o.elder_age)}岁</div>` : ''}</td>` : ''}
         <td class="list-center">${esc(categoryGroup(o.category))}</td>
         <td class="mono list-center order-time">${fmtTime(o.start_time)}</td>
-        <td class="list-center">${orderAuditBadge(o)}${o.prior_success_no ? `<br><span class="sub">此前成功：第${esc(o.prior_success_no)}次</span>` : ''}</td>
+        <td class="list-center">${esc(progressLabel(o.audit_state) || '—')}</td>
+        <td class="list-center">${auditRowBand(o) || o.audit_state === '已审核' ? orderAuditBadge(o) : '—'}${o.prior_success_no ? `<br><span class="sub">此前成功：第${esc(o.prior_success_no)}次</span>` : ''}</td>
         <td class="list-center">${o.review ? reviewBadge(o.review.status) : (o.has_historical_review ? '<span class="badge warn" title="历史人工复核不适用于当前材料">旧复核记录</span>' : '<span class="badge">未复核</span>')}</td>
         ${deletedMode ? `<td class="list-center"><button type="button" class="btn small" data-order-restore="${esc(o.order_id)}">恢复</button></td>` : ''}</tr>`).join('') :
-        `<tr><td class="empty" colspan="${(batchMode || deleteMode ? 8 : 7) + (deletedMode ? 1 : 0)}">没有符合条件的订单</td></tr>`}
-      </tbody></table>`;
+        `<tr><td class="empty" colspan="${6 + Number(profile) + Number(selecting) + Number(deletedMode)}">没有符合条件的订单</td></tr>`}
+      `;
     wrap.scrollTop = resetScroll ? 0 : offset.top;
     wrap.scrollLeft = offset.left;
 
     wrap.querySelectorAll('tr[data-id]').forEach(tr => {
-      if (!batchMode && !deleteMode) {
-        tr.onclick = ev => { if (ev.target.type !== 'checkbox' && !ev.target.closest('button')) location.hash = '#/order/' + encodeURIComponent(tr.dataset.id); };
-        return;
-      }
-      const cb = tr.querySelector('.rowCheck:not(:disabled)');
-      if (cb) tr.tabIndex = 0;
-      else tr.style.cursor = 'default';
+      if (selecting) tr.tabIndex = 0;
       tr.onclick = ev => {
-        if (ev.target.closest('input[type="checkbox"]')) return;
-        ev.preventDefault();
-        if (cb) cb.click();
+        if (batchBusy || ev.target.closest('input,button')) return;
+        if (selecting) tr.querySelector('.rowCheck')?.click();
+        else location.hash = '#/order/' + encodeURIComponent(tr.dataset.id);
       };
       tr.onkeydown = ev => {
-        if (ev.target !== tr || (ev.key !== 'Enter' && ev.key !== ' ')) return;
+        if (!selecting || ev.target !== tr || !['Enter',' '].includes(ev.key)) return;
         ev.preventDefault();
-        if (cb && !ev.repeat) cb.click();
+        if (!ev.repeat && !batchBusy) tr.querySelector('.rowCheck')?.click();
       };
     });
     wrap.querySelectorAll('.rowCheck:not(:disabled)').forEach(cb => {
@@ -1165,7 +1200,7 @@ async function renderList(initialReview = '') {
         updateBatchBar();
       };
     });
-    const all = (batchMode || deleteMode) && document.getElementById('checkAll');
+    const all = screen.querySelector('#checkAll');
     if (all) all.onclick = () => {
       wrap.querySelectorAll('.rowCheck:not(:disabled)').forEach(cb => {
         cb.checked = all.checked;
@@ -1178,22 +1213,22 @@ async function renderList(initialReview = '') {
   };
 
   function updateBatchBar() {
-    screen.dataset.batchMode = batchMode ? '1' : '0';
     screen.dataset.busy = batchBusy ? '1' : '0';
-    if (!batchBtn || !cancelBatch) return;
-    batchBtn.hidden = deletedMode || deleteMode;
-    deleteSelectBtn.hidden = batchMode || deletedMode;
-    deleteConfirmBtn.hidden = !deleteMode;
-    deleteConfirmBtn.textContent = `移入回收站（${selected.size}）`;
+    const active = selecting;
+    screen.querySelector('#batchMode').hidden = deletedMode || selecting;
+    screen.querySelector('#selectionTitle').textContent = active ? '已选 ' + selected.size + ' 笔' : '筛选';
+    screen.querySelector('#recycleLink').hidden = active;
+    screen.querySelector('#resetFilters').hidden = active;
+    batchBtn.hidden = deleteConfirmBtn.hidden = cancelBatch.hidden = !active;
+    const ready = orders.every(o => !selected.has(o.order_id) || selectable(o));
+    batchBtn.disabled = batchBusy || !selected.size || selected.size > 200 || !ready;
+    batchBtn.title = !ready ? '请只勾选材料就绪且无进行中任务的订单' : '一次至多重审 200 笔';
     deleteConfirmBtn.disabled = batchBusy || !selected.size;
-    batchBtn.textContent = batchBusy ? '提交中…' : batchMode ? '开始重审（' + selected.size + '）' : '批量重审';
-    batchBtn.disabled = batchBusy || (batchMode && (!selected.size || selected.size > 200));
-    batchBtn.title = selected.size > 200 ? '一次至多选择 200 笔' : '只重审当前勾选的订单';
-    cancelBatch.style.display = batchMode || deleteMode ? '' : 'none';
     cancelBatch.disabled = batchBusy;
-    const all = (batchMode || deleteMode) && document.getElementById('checkAll');
+    screen.querySelectorAll('.rowCheck, thead input, thead select').forEach(el => el.disabled = batchBusy);
+    const all = screen.querySelector('#checkAll');
     if (all) {
-      const available = document.getElementById('tableWrap').querySelectorAll('.rowCheck:not(:disabled)').length;
+      const available = screen.querySelectorAll('.rowCheck').length;
       all.checked = available > 0 && selected.size === available;
       all.indeterminate = selected.size > 0 && selected.size < available;
       all.disabled = batchBusy || !available;
@@ -1208,22 +1243,21 @@ async function renderList(initialReview = '') {
     selected.clear();
     draw(true);
   };
-  cancelBatch.onclick = () => {
-    if (batchBusy) return;
-    batchMode = false;
-    deleteMode = false;
+  screen.querySelector('#batchMode').onclick = () => {
+    if (deletedMode || batchBusy) return;
+    selecting = true;
     selected.clear();
     draw();
   };
-  deleteSelectBtn.onclick = () => {
-    if (batchBusy || batchMode || deletedMode) return;
-    deleteMode = true;
+  cancelBatch.onclick = () => {
+    if (batchBusy) return;
+    selecting = false;
     selected.clear();
     draw();
   };
   deleteConfirmBtn.onclick = async () => {
     const ids = [...selected];
-    if (!deleteMode || batchBusy || !ids.length || !confirm(`确认将选中的 ${ids.length} 笔订单移入回收站？审核历史会保留；尚未开始的排队任务会取消。`)) return;
+    if (!selecting || deletedMode || batchBusy || !ids.length || !confirm(`确认将选中的 ${ids.length} 笔订单移入回收站？审核历史会保留；尚未开始的排队任务会取消。`)) return;
     batchBusy = true; updateBatchBar();
     const failures = [];
     for (const id of ids) {
@@ -1231,20 +1265,14 @@ async function renderList(initialReview = '') {
       catch (e) { failures.push(id + '：' + e.message); }
     }
     ordersCache = null;
-    batchBusy = false; deleteMode = false; selected.clear();
-    await renderList();
+    batchBusy = false; selected.clear(); updateBatchBar();
+    if (screen.isConnected && listRoute === location.hash) await renderList();
     void refreshChrome();
     if (failures.length) alert(`已处理 ${ids.length - failures.length} 笔，${failures.length} 笔未删除：\n${failures.join('\n')}`);
     else toast(`已移入回收站 ${ids.length} 笔`);
   };
   batchBtn.onclick = async () => {
-    if (batchBusy || batchBtn.disabled) return;
-    if (!batchMode) {
-      batchMode = true;
-      selected.clear();
-      draw();
-      return;
-    }
+    if (!selecting || batchBusy || batchBtn.disabled) return;
     const checked = new Set([...document.getElementById('tableWrap').querySelectorAll('.rowCheck:checked:not(:disabled)')].map(cb => cb.dataset.id));
     const selection = Object.fromEntries(orders.filter(o => selectable(o) && selected.has(o.order_id) && checked.has(o.order_id))
       .map(o => [o.order_id, o.selection_token]));
@@ -1265,7 +1293,6 @@ async function renderList(initialReview = '') {
     } finally {
       ordersCache = null;
       if (document.getElementById('batchAudit') === batchBtn) {
-        batchMode = false;
         batchBusy = false;
         selected.clear();
         draw();
@@ -1285,18 +1312,19 @@ async function renderList(initialReview = '') {
   }
   showIntake(statsCache?.intake);
   screen.syncIntake = async info => {
-    showIntake(info);
     if (deletedMode) return;
-    if (!info?.revision || intakeVersion === info.revision || batchBusy) return;
+    showIntake(info);
+    const revision = JSON.stringify([info?.revision,statsCache?.total,statsCache?.versions,statsCache?.jobs,statsCache?.reviewed]);
+    if (batchBusy || (info?.revision && intakeVersion === revision)) return;
     const updated = await getOrders(true);
     if (!screen.isConnected || batchBusy || listRoute !== location.hash) return;
-    intakeVersion = info.revision;
+    intakeVersion = revision;
     if (JSON.stringify(orders) === JSON.stringify(updated)) return;
     const retained = new Map(orders.filter(o => selected.has(o.order_id)).map(o => [o.order_id, o.selection_token]));
     orders = updated;
-    selected = new Set(orders.filter(o => selectable(o) && retained.get(o.order_id) === o.selection_token).map(o => o.order_id));
+    selected = new Set(orders.filter(o => retained.has(o.order_id) && retained.get(o.order_id) === o.selection_token).map(o => o.order_id));
     const category = document.getElementById('fCategory'), value = category.value;
-    category.replaceChildren(new Option('全部类别', ''), ...categoryOptions(orders,value).map(c => new Option(c,c)));
+    category.replaceChildren(new Option('服务类别', ''), ...categoryOptions(orders,value).map(c => new Option(c,c)));
     category.value = value;
     draw();
   };
@@ -1757,7 +1785,7 @@ async function renderDetail(orderId, versionNo = null) {
           <div class="crumb"><a class="btn small" href="#/orders">返回订单处理</a></div>
           <div class="detail-head">
             <div>
-              <h1 style="margin-bottom:7px">${esc(detail.elder_name)} <span class="sub">${esc(detail.elder_age)}岁</span></h1>
+              <h1 style="margin-bottom:7px">${esc(detail.elder_name || '订单详情')} ${detail.elder_age ? `<span class="sub">${esc(detail.elder_age)}岁</span>` : ''}</h1>
               <div class="toolbar"><span class="badge">订单编号：${esc(detail.order_id)}</span>${activeJob ? stateBadge(activeJob.state) : ''}</div>
               ${detail.elder_profile_complete === false ? '<div class="banner warn">老人档案不完整，当前订单无法判定审核状态。</div>' : ''}
               ${detail.archive_integrity_missing ? '<div class="banner warn">此历史批次没有原始完整性摘要，当前结果依据本次审核时的材料生成。</div>' : ''}
@@ -1765,7 +1793,7 @@ async function renderDetail(orderId, versionNo = null) {
           </div>
           <div class="meta">
             <div><span>服务类别</span>${esc(categoryGroup(detail.category))}</div>
-            <div><span>执行人员</span>${esc(detail.staff || '—')}</div>
+            <div><span>${detail.staff_is_code ? '执行人编码' : '执行人员'}</span>${esc(detail.staff || '—')}</div>
             <div><span>开始时间</span>${fmtTime(detail.start_time)}</div>
             <div><span>结束时间</span>${fmtTime(detail.end_time)}</div>
             <div style="grid-column:1/-1"><span>服务地址</span>${esc(detail.address || '—')}</div>

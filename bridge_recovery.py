@@ -39,6 +39,21 @@ def lane():
         yield False
         return
     try:
+        if os.name == 'posix':
+            import fcntl
+            with store.DB.with_suffix('.lane.lock').open('a+b') as handle:
+                try:
+                    fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    yield False
+                    return
+                OWNER.active = True
+                try:
+                    yield True
+                finally:
+                    OWNER.active = False
+                    fcntl.flock(handle, fcntl.LOCK_UN)
+            return
         if os.name != 'nt':
             yield False  # Unsupported host cannot promise the same interprocess lock.
             return

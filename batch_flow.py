@@ -53,7 +53,7 @@ LOG = logging.getLogger(__name__)
 
 def safe(path):
     if (path.resolve(strict=True) != path or path.is_symlink() or path.is_junction() or
-            path.stat(follow_symlinks=False).st_file_attributes & 0x400):
+            getattr(path.stat(follow_symlinks=False), 'st_file_attributes', 0) & 0x400):
         raise ValueError('批次路径异常')
     return path
 

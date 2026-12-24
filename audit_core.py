@@ -342,6 +342,11 @@ def parse_api_body(response: bytes) -> tuple[dict, str, dict]:
 def call_api(config: dict, key: str, prompt: str, order_id: str, start: list[Path], end: list[Path], *,
              category: str, on_stage=None, on_response=None) -> tuple[dict, str, dict]:
     payload = model_payload(config, prompt, order_id, category, {'开始': start, '结束': end})
+    if config.get('json_mode') == 'audit.v7':
+        from v7_format import response_format
+        payload['response_format'] = response_format(len(start), len(end))
+    elif config.get('json_mode'):
+        payload['response_format'] = {'type': 'json_object'}
     request = Request(
         config['api_url'],
         data=json.dumps(payload).encode('utf-8'),
