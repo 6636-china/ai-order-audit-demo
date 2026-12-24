@@ -16,7 +16,20 @@ ServicePhotos/
 /datas/
 /processed/
 /pending/
-/archive/
+# Only source snapshots belong in Git. Keep local receipts and exports private.
+/archive/**
+!/archive/README.md
+!/archive/demo/
+!/archive/demo/offline_demo.py
+!/archive/demo/start_demo.bat
+!/archive/demo/start_offline_demo.bat
+!/archive/prompts/
+!/archive/prompts/legacy/
+!/archive/prompts/legacy/*.txt
+!/archive/service_deploy/
+!/archive/service_deploy/service.py
+!/archive/service_deploy/Dockerfile
+!/archive/service_deploy/.dockerignore
 *.xlsx
 *.csv
 *.jpg

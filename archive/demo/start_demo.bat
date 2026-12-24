@@ -1,6 +1,6 @@
 @echo off
 setlocal
-cd /d "%~dp0"
+cd /d "%~dp0..\.." || exit /b 1
 set "SYSTEM_TMP=%TEMP%\ai-order-audit-system-%RANDOM%.json"
 curl.exe -fsS -o "%SYSTEM_TMP%" --max-time 2 http://127.0.0.1:8010/api/system >NUL 2>&1
 if not errorlevel 1 (
