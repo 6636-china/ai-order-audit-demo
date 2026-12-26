@@ -17,7 +17,7 @@ from fastapi import HTTPException
 from openpyxl import load_workbook
 from PIL import Image
 
-from . import batch_flow, catalog, store
+from . import batch_flow, catalog, store, supplements
 from .worker import material_key
 
 ROOT = Path(os.environ.get("AUDIT_DATA_ROOT") or Path(__file__).resolve().parents[1] / "datas").expanduser().resolve()
@@ -88,7 +88,7 @@ def read_tables(path, result, elders, sources):
 
 
 @lru_cache(maxsize=32)
-def tables(books, revision, *, upload=False):
+def tables(books, revision, *, upload=False, profiles_only=False):
     result, elders, sources = {}, {}, {}
     for path in books:
         try:
@@ -101,6 +101,10 @@ def tables(books, revision, *, upload=False):
             raise
         except Exception as exc:
             raise ImportIssue(f"{path.name} 无法读取，请关闭占用或重新另存为 .xlsx") from exc
+    if profiles_only:
+        if result or not elders:
+            raise ImportIssue("补充材料只接受老人表或照片，请将含订单表的批次切换为导入订单")
+        return elders
     if not result:
         raise ImportIssue("未识别订单表，请在前 10 行提供“订单号”或“订单编号”列")
     return result, elders
@@ -149,6 +153,7 @@ def read_batch(folder, archived=False, *, upload=False):
         staff = row["执行人姓名"] or row["执行人员姓名"]
         order.update(staff=staff or row["执行人编码"], staff_is_code=not staff and bool(row["执行人编码"]),
                      archived=archived, batch_id="standalone",
+                     _source_row=row, _source_profile=elders.get(order["elder_code"]),
                      input_row=batch_flow.digest([row, elders.get(order["elder_code"])]),
                      local_only=bool(row["终止时间"]) or not order["end_time"])
         result[oid] = order
@@ -173,7 +178,7 @@ def batches():
 
 
 def scan():
-    # Select one intact export per order. Never merge photos from different batches.
+    # Select one intact export, then attach only explicitly bound supplements.
     orders, ranks, notices, revisions = {}, {}, [], {}
     with _lock:
         # Protect even failed attempts without a version and archived IDs exported again.
@@ -200,6 +205,7 @@ def scan():
                 log.warning("跳过暂不可读的批次，下轮重试 (%s)", type(exc).__name__)
                 reason = str(exc) if isinstance(exc, ImportIssue) else "请检查表格、照片目录或文件占用"
                 notices.append(dict(batch=folder.name, reason=reason))
+        supplements.restore(ROOT, orders, notices, safe_parts, revisions)
         for oid in manual_only.intersection(orders):
             orders[oid]["local_only"] = True
         _report.update(revision=batch_flow.digest([revisions, notices]), notices=notices)
@@ -250,7 +256,7 @@ def validate(path):
             img.verify()
 
 
-def publish(files, times):
+def publish(files, times, *, supplement=False, selected=None):
     inbox = ROOT / "pending"
     inbox.mkdir(parents=True, exist_ok=True)
     try:
@@ -261,7 +267,10 @@ def publish(files, times):
     try:
         if not files or (times and len(times) != len(files)):
             raise ValueError
-        if sum((f.filename or "").lower().endswith(".xlsx") for f in files) not in (1, 2):
+        books = sum((f.filename or "").lower().endswith(".xlsx") for f in files)
+        if supplement and (books > 1 or (books and selected)):
+            raise ImportIssue("补充档案时只选一份老人表，订单详情中仅可补照片")
+        if not supplement and books not in (1, 2):
             raise ImportIssue("请选择一份订单表，可附一份老人表")
         checks = []
         total = 0
@@ -285,6 +294,13 @@ def publish(files, times):
             if times and len(parts) == 5:
                 stamp = int(times[i]) / 1000
                 os.utime(path, (stamp, stamp))
+        if supplement:
+            people = {}
+            if books:
+                book = next(p for p in folder.iterdir() if p.suffix.lower() == ".xlsx" and p.is_file())
+                people = tables((book,), (book.stat().st_mtime_ns,), upload=True, profiles_only=True)
+            with _lock:
+                return supplements.publish(folder, checks, people, scan(), selected=selected)
         batch, _ = read_batch(folder, upload=True)
         if not batch or sum(len(photo_ids(o)) for o in batch.values()) != sum("/" in k for k, _ in checks):
             raise HTTPException(422, "请检查订单号、照片目录，且每批只放一份订单表")

@@ -59,12 +59,15 @@ def browser_checks(url, folder, sheet, get):
         expect(loc('.home-screen')).to_contain_text('队列已暂停')
         assert loc('#importOrders').bounding_box()['y'] < loc('#tasksBtn').bounding_box()['y']
 
-        def upload(picker, path):
+        def upload(picker, path, *, extra=False):
             loc('#importOrders').click()
+            if extra:
+                loc('#supplementBatch').click()
             with page.expect_file_chooser() as chooser:
                 loc(f'[data-picker="{picker}"]').click()
             chooser.value.set_files(str(path))
-            with page.expect_response(url + '/api/import') as reply:
+            endpoint = '/api/import?supplement=true' if extra else '/api/import'
+            with page.expect_response(url + endpoint) as reply:
                 loc('#importSubmit').click()
             response = reply.value
             assert response.ok, response.text()
@@ -97,6 +100,33 @@ def browser_checks(url, folder, sheet, get):
         expect(loc('#importMessage')).to_contain_text('第 3 行')
         expect(loc('#importMessage')).to_contain_text('第 2 行重复')
         loc('#importCancel').click()
+        people = excel(folder.parent / '补档.xlsx', ['用户编码', '姓名', '年龄'],
+                       [['U-X', '合成补档', 74], ['U-MISSING', '未匹配', 66]])
+        result = upload('batchSheets', people, extra=True)
+        assert result['profiles'] == result['unmatched_profiles'] == 1
+        assert upload('batchSheets', people, extra=True)['unchanged'] == 1
+        album = folder.parent / '服务照片'
+        start = album / '助洁/SYN-X/开始'
+        start.mkdir(parents=True)
+        Image.new('RGB', (16,16), 'orange').save(start/'start.png')
+        assert upload('batchFolder', album, extra=True)['photos'] == 1
+        assert upload('batchFolder', album, extra=True)['duplicate_photos'] == 1
+        expect(loc('[data-filter=end] b')).to_have_text('1')
+        expect(loc('[data-filter=start] b')).to_have_text('0')
+        loc('tr[data-id="SYN-X"] td.order-id').click()
+        expect(loc('#app')).to_contain_text('合成补档')
+        expect(loc('#app')).to_contain_text('74岁')
+        loc('#addOrderPhotos').click()
+        end = folder.parent/'end.png'
+        Image.new('RGB', (16,16), 'blue').save(end)
+        loc('#endFiles').set_input_files(str(end))
+        with page.expect_response(url + '/api/import?supplement=true') as reply:
+            loc('#importSubmit').click()
+        assert reply.value.json()['photos'] == 1
+        expect(loc('#orderImport')).not_to_be_visible()
+        assert all(len(v) == 1 for v in get('/api/orders/SYN-X')['images'].values())
+        loc('[data-nav=orders]').click()
+        expect(loc('[data-filter=complete] b')).to_have_text('5')
         loc('thead #fCategory').select_option(label='助洁')
         expect(loc('tr[data-id]')).to_have_count(1)
         loc('#resetFilters').click()
@@ -155,7 +185,7 @@ def verify(root):
     from audit import audit_core, store
     archive = package(data / 'processed/history', ['SYN-OLD'])
     folder = package(root / 'upload', ['SYN-A', 'SYN-B'])
-    sheet = excel(root / '月度订单导出.xlsx', ['订单导出'], [['订单编号', '服务类别'], ['SYN-X', '助洁']])
+    sheet = excel(root / '月度订单导出.xlsx', ['订单导出'], [['订单编号', '服务类别', '被服务人编码'], ['SYN-X', '助洁', 'U-X']])
     store.init()
     store.version_add('SYN-FAIL', source='manual', status='failed', fingerprint='old')
     with socket.socket() as sock, patch.object(audit_core, 'api_reachable') as probe, \

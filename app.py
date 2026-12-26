@@ -254,7 +254,7 @@ def current_review(order: dict, latest: dict | None):
 
 
 def image_payload(order_id: str, order: dict, version=None) -> dict:
-    suffix = f'?version={version}' if version and (batch_flow.ROOT is not None or hasattr(app.state,'version_source')) else ''
+    suffix = f'?version={version}' if version and (app.state.standalone or batch_flow.ROOT is not None or hasattr(app.state,'version_source')) else ''
     return {phase: [{'url': f'/api/orders/{quote(order_id)}/images/{quote(phase)}/{i}{suffix}', 'name': p.name}
                     for i, p in enumerate(paths)]
             for phase, paths in order['image_paths'].items()}
@@ -273,7 +273,7 @@ def home():
 
 
 @app.post('/api/import')
-async def import_batch(request: Request):
+async def import_batch(request: Request, supplement: bool = False):
     if not app.state.standalone:
         raise HTTPException(404, "导入仅供本地独立版使用")
     if request.headers.get("x-audit-action") != "1" or request.headers.get("sec-fetch-site") == "cross-site":
@@ -285,7 +285,14 @@ async def import_batch(request: Request):
         files = form.getlist("files")
         if not all(isinstance(f, UploadFile) for f in files):
             raise HTTPException(422, "请检查文件格式")
-        result = await asyncio.to_thread(standalone.publish, files, form.getlist("times"))
+        selected = None
+        if "order_id" in form or "material" in form:
+            oid, material = form.get("order_id"), form.get("material")
+            if not supplement or not isinstance(oid, str) or not isinstance(material, str):
+                raise HTTPException(422, "订单补充参数无效")
+            selected = (oid, material)
+        result = await asyncio.to_thread(standalone.publish, files, form.getlist("times"),
+                                         supplement=supplement, selected=selected)
     active = await asyncio.to_thread(refresh_orders)
     result["in_trash"] = len(set(result["order_ids"]) & store.deleted_order_ids())
     result["visible"] = sum(oid in active for oid in result["order_ids"])
@@ -474,6 +481,9 @@ def detail(order_id: str, version: int | None = None):
         order = app.state.version_source(order, current)
     if history:
         view=screening_view(order,current,historical=True)
+    missing_snapshot = app.state.standalone and version is not None and not visible
+    if missing_snapshot:
+        order = dict(order, image_paths={'开始': [], '结束': []})
     if version is not None and batch_flow.ROOT is not None:
         order = batch_flow.for_version(order, current) or dict(order, image_paths={'开始': [], '结束': []})
     payload = {
@@ -497,6 +507,7 @@ def detail(order_id: str, version: int | None = None):
         'version': current,
         'ai': (current or {}).get('result'),
         'viewing_history': history,
+        'missing_snapshot': missing_snapshot,
         'screening': view,
         'service_rule': audit_core.service_rule(order['category'])
                         if not current or view.get('recipe')=='R3-统一' else '',
@@ -522,6 +533,9 @@ def version_detail(order_id: str, version_no: int):
 @app.get('/api/orders/{order_id}/images/{phase}/{index}')
 def get_image(order_id: str, phase: str, index: int, version: int | None = None):
     order = refresh_orders().get(order_id)
+    if version is not None and order and app.state.standalone:
+        if not batch_flow.visible(order, store.version_get(order_id, version)):
+            raise HTTPException(404, '当前照片与所选审次不匹配')
     if version is not None and order and hasattr(app.state, 'version_source'):
         saved = store.version_get(order_id, version)
         order = app.state.version_source(order, saved) if saved else None
