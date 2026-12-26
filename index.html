@@ -54,7 +54,7 @@
   .stat .value { font-size: 23px; font-weight: 700; line-height: 1.1; }
   .stat .hint { color: var(--muted); font-size: 12px; }
   .section { margin-top: 12px; }
-  .stats-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+  .stats-strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
   .home-status { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; padding: 10px 12px; background: #fff; border: 1px solid var(--line); border-radius: 9px; font-size: 13px; }
   .home-title, .section-title { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .home-title { display: grid; grid-template-columns: minmax(165px, 1fr) minmax(0, auto); }
@@ -96,12 +96,43 @@
     .home-insight-stack .evidence-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   .home-bottom .section-title { align-items: center; flex-wrap: wrap; column-gap: 12px; row-gap: 4px; line-height: 1.25; }
+  .home-screen a.stat, a.category-item { color:inherit; }
+  .home-screen a.stat:hover, a.category-item:hover { background:#f1f6ff; color:var(--brand); text-decoration:none; }
+  #materialOverview { flex:none; margin-bottom:16px; padding-bottom:16px; border-bottom:1px solid var(--line); }
+  .material-summary { display:flex; align-items:center; gap:7px; font-size:14px; color:#13725e; }
+  .material-summary.pending { color:var(--warn); }
+  .material-summary::before { content:""; width:7px; height:7px; border-radius:50%; background:currentColor; }
+  .material-body { display:grid; grid-template-columns:34% 1fr; align-items:center; gap:12px; margin-top:12px; }
+  .material-ring { display:grid; place-content:center; justify-self:center; width:min(114px,100%); aspect-ratio:1; border-radius:50%; text-align:center; line-height:1.35; color:#182c42;
+    background:radial-gradient(closest-side,#fff 84%,transparent 86%),conic-gradient(#218574 var(--rate),#e8eef3 0); }
+  .material-ring strong { font-size:22px; font-variant-numeric:tabular-nums; }
+  .material-ring small { color:var(--muted); font-size:12px; }
+  .material-links { min-width:0; }
+  .material-links a { display:flex; align-items:center; gap:10px; padding:7px 8px; color:#374b63; font-size:14px; border-radius:7px; }
+  .material-links a:hover, .material-links a:focus-visible { color:var(--brand); background:#f3f7fc; text-decoration:none; }
+  .material-links svg { box-sizing:content-box; width:17px; height:17px; padding:5px; border-radius:7px; background:#eaf2ff; color:#3266b8; }
+  .material-links a:nth-child(2) svg { background:#e7f6f2; color:#197966; }
+  .material-links a:nth-child(3) svg { background:#f1effc; color:#7153b3; }
+  .material-links b { margin-left:auto; color:var(--muted); font-size:16px; font-variant-numeric:tabular-nums; }
+  .material-links .pending b, #homeStats #statMissing { color:var(--warn); }
+  .material-links a::after { content:""; width:6px; height:6px; border:solid #8d9caf; border-width:1.5px 1.5px 0 0; transform:rotate(45deg); }
+  @media(max-width:400px) {
+    .material-body { gap:5px; }
+    .material-ring strong { font-size:18px; }
+    .material-links a { gap:6px; padding-inline:4px; }
+  }
+  #homeStats #statComplete { color:#197566; }
   .home-caption { margin: 9px 0 0; line-height: 1.45; }
   .home-analysis { flex: 1 1 auto; min-height: 108px; display: flex; flex-direction: column; justify-content: flex-start; gap: 7px; margin-top: 10px; padding: 14px 16px; background: #f5f9fd; border-radius: 9px; }
   .home-analysis[hidden] { display: none; }
   .home-analysis header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 5px 12px; margin-bottom: 0; }
   .home-analysis h3 { margin: 0; font-size: 17px; line-height: 1.4; }
   .home-analysis p { margin: 0; color: #374b63; font-size: 15px; line-height: 1.7; white-space: normal; overflow-wrap: anywhere; }
+  .home-recent { margin-top:16px; border-top:1px solid var(--line); padding-top:14px; }
+  .home-recent a { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:3px 12px; padding:11px 0; color:var(--text); align-items:center; }
+  .home-recent a + a { border-top:1px solid var(--line); }
+  .home-recent small { grid-column:1 / -1; overflow-wrap:anywhere; color:var(--muted); font-size:13px; }
+  .home-recent a:hover { text-decoration:none; color:var(--brand); }
   .home-analysis-meta { color: var(--muted); font-size: 12px; }
 
   .category-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; margin-top: 9px; }
@@ -163,6 +194,10 @@
   .home-review-preview .priority-link:hover, .home-review-preview .priority-link:focus-visible { color: var(--brand); text-decoration: underline; }
   .home-review-preview .priority-table .empty { padding: 10px; text-align: center; }
   .home-review-preview[hidden] { display: none; }
+  .home-screen .home-review-preview:not([hidden]):has(> .sub) { display:flex; flex:0 0 auto; min-height:0; flex-direction:row; align-items:center; flex-wrap:wrap; gap:6px 14px; }
+  .home-review-preview:has(> .sub) h3 { margin:0; font-size:16px; }
+  .home-review-preview > a { margin-left:auto; font-size:14px; }
+  .home-screen .home-review-preview:not([hidden]):has(.priority-table) { flex-grow:.65; }
   .detail-ai-panel .version-bar { gap: 10px; padding: 10px 14px; }
   .detail-ai-panel .analysis-summary { gap: 7px; padding: 10px 11px; margin: 8px 0; }
   /* A standard desktop dashboard uses the current viewport, not a page-long scroll. */
@@ -348,6 +383,16 @@
   .photo-zoom-controls .btn:disabled { opacity: .45; cursor: default; }
   .photo-zoom-level { min-width: 38px; text-align: center; font-size: 12px; color: #fff; }
   .photo-name-line { flex: 0 0 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .photo-tools { display:flex; align-items:center; gap:6px; min-width:0; }
+  .photo-tools .photo-name-line { flex:1; }
+  #photoPosition { color:var(--brand); font-size:13px; white-space:nowrap; }
+  #photoCompare { width:min(96vw,1540px); height:90dvh; padding:16px; border:0; border-radius:12px; color:var(--text); }
+  #photoCompare[open] { display:flex; flex-direction:column; gap:12px; }
+  #photoCompare::backdrop { background:rgba(12,23,43,.72); }
+  .compare-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; flex:1; min-height:0; }
+  .compare-grid section { display:flex; flex-direction:column; min-height:0; gap:8px; }
+  .compare-grid img { flex:1; min-height:0; width:100%; object-fit:contain; background:#edf0f3; border-radius:8px; }
+  @media(max-width:720px) { .compare-grid { grid-template-columns:1fr; grid-template-rows:1fr 1fr; } }
   .photo-selectors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; flex: 0 0 auto; }
   .photo-thumb-group { min-width: 0; }
   .photo-thumb-title { margin-bottom: 4px; font-size: 12px; font-weight: 600; color: #526176; }
@@ -556,10 +601,11 @@
     .home-screen { height: calc(100dvh - 34px); min-height: 0; }
     .home-screen .home-head { flex: 0 0 auto; max-height: 37dvh; overflow: auto; }
     .home-screen .home-bottom { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); margin-top: 10px; }
-    .home-screen .home-bottom > .card { display: flex; flex-direction: column; min-height: 0; contain: size; overflow: hidden; }
+    .home-screen .home-bottom > .card { display: flex; flex-direction: column; min-height: 0; contain: size; overflow: auto; }
     .home-screen .home-bottom > .card .category-grid { flex: 1 1 0; min-height: 0; overflow: auto; align-content: start; gap: 7px 18px; }
     .home-screen .home-insight-stack { min-height: 0; grid-template-rows: minmax(0, 1fr); align-content: stretch; }
-    .home-screen .home-insight-stack > .card { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+    .home-screen .home-insight-stack > .card { display: flex; flex-direction: column; min-height: 0; overflow: auto; }
+    .home-screen .home-bottom > .card #categoryGrid:not(:empty) { min-height:56px; }
     .home-screen .home-insight-stack .home-analysis { flex: 1 1 auto; min-height: 108px; }
     .home-screen #visualSummary .visual-vacant { min-height: 30px; }
     .home-screen .home-review-preview:not([hidden]) { display: flex; flex: 1 1 0; flex-direction: column; min-height: 120px; max-height: none; overflow: hidden; margin-top: 10px; }
@@ -609,6 +655,45 @@
   .order-grid .photo-tally { font-size:12px; margin-top:2px; color:var(--muted); }
   .photo-tally span { white-space:nowrap; }
   .photo-tally .missing, #intakeHint.warning { color:var(--warn); }
+  @media (max-width:780px) {
+    .sidebar-tools, .filter-heading { flex-wrap:wrap; }
+    .stats-strip { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .stats-strip .stat { padding:8px 3px; }
+    .stats-strip .stat .label { font-size:13px; }
+    .order-title { flex-wrap:wrap; gap:4px; }
+    .orders-screen .filter-heading .btn { padding:0 7px; font-size:13px; }
+    .orders-screen .material-filters { margin-top:0; }
+    .material-filters button { padding:4px 7px; }
+    .orders-screen #tableWrap { min-height:280px; scrollbar-gutter:auto; }
+    .orders-screen #tableWrap table { display:block; min-width:0 !important; width:100%; }
+    .order-grid colgroup, .order-grid th:not(:has(input,select)) { display:none; }
+    .order-grid thead, .order-grid tbody { display:block; }
+    .order-grid thead tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .orders-screen #tableWrap thead th { position:static; padding:3px; min-width:0; }
+    .order-grid th:has(#fSearch) { grid-column:1 / -1; }
+    .order-grid th.select-col:after { content:' 全选当前结果'; }
+    .order-grid th.select-col { grid-column:1 / -1; }
+    .order-grid tr[data-id] {
+      display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);
+      grid-template-areas:'number number number' 'person service service' 'time time state' 'ai ai review';
+      align-items:center; gap:6px 4px; padding:12px 6px; border-bottom:1px solid var(--line);
+    }
+    .orders-screen #tableWrap tr[data-id] td { padding:0; border:0; white-space:normal; line-height:1.45; text-align:left; }
+    .orders-screen #tableWrap tr[data-id] .order-id { grid-area:number; font-weight:700; color:#254978; }
+    .order-grid .order-name { grid-area:person; }
+    .order-grid .order-time { grid-area:time; }
+    .order-grid .order-service { grid-area:service; }
+    .order-grid .order-state { grid-area:state; }
+    .order-grid .order-ai { grid-area:ai; }
+    .order-grid .order-ai:before { content:'AI  '; color:var(--muted); }
+    .order-grid .order-review { grid-area:review; }
+    .orders-screen[data-selecting="1"] tr[data-id] .order-id { padding-left:26px !important; }
+    .order-grid td:has(.rowCheck) { grid-area:number; z-index:1; justify-self:start; }
+  }
+  @media (max-width:780px) and (max-height:690px) {
+    .orders-screen { height:auto; }
+    .orders-screen #tableWrap { max-height:none; }
+  }
   #intakeHint { overflow-wrap:anywhere; max-height:4.8em; overflow:auto; }
   #countHint { flex-shrink:0; }
   #importReceipt { color:#225c49; font-size:13px; }
@@ -1056,20 +1141,21 @@ async function renderHome() {
     <div class="home-title"><div class="home-heading"><h1>订单审核总览</h1><div class="sub">${system.offline_demo ? '12 类服务示例 · 重审使用预设回执' : 'AI 辅助筛查，人工复核后确认'}</div></div>
       <div class="home-actions">
     <div class="home-status" aria-label="系统状态">
-      <span class="status-item"><span class="dot ${system.offline_demo || worker.api_reachable || worker.bridge_enabled ? 'on' : 'err'}"></span>${system.offline_demo ? '离线演示' : stats.queue_paused ? '队列已暂停' : worker.api_reachable ? '直连' : (worker.bridge_enabled ? 'rdterm 桥接' : '未连接')}</span>
+      <span class="status-item"><span class="dot"></span><span id="queueStatus" data-active="${system.offline_demo ? '离线演示' : worker.api_reachable ? '直连' : (worker.bridge_enabled ? 'rdterm 桥接' : '未连接')}"></span></span>
       <span class="status-item">${esc(system.model)}</span>
       <span class="status-item" id="homeAuto">自动审核 ${stats.auto_enabled ? '开' : '关'}</span>
       <span class="status-item">扫描 ${esc(system.scan_seconds)}s · 稳定 ${esc(system.quiet_seconds)}s</span>
-      <span class="status-item" id="homeWaiting">等待材料 ${counts.waiting_material || 0}</span>
+      <span class="status-item">审核历史 <b id="statVersions">${stats.versions}</b> 次</span>
     </div>
         <a class="btn small" href="#/orders">进入订单处理</a>
       </div>
     </div>
     <div class="stats-strip" id="homeStats">
-      <div class="card stat"><span class="label">订单总数</span><b class="value" id="statTotal">${stats.total}</b></div>
-      <div class="card stat"><span class="label">审核历史</span><b class="value" id="statVersions">${stats.versions}</b></div>
+      <a class="card stat" href="#/orders"><span class="label">订单总数</span><b class="value" id="statTotal">${stats.total}</b></a>
+      <a class="card stat" href="#/orders?material=complete"><span class="label">材料齐全</span><b class="value" id="statComplete"></b></a>
+      <a class="card stat" href="#/orders?material=missing"><span class="label">待补材料</span><b class="value" id="statMissing"></b></a>
       <div class="card stat"><span class="label">AI 已审核</span><b class="value" id="statAudited">${stats.audited}</b></div>
-      <div class="card stat"><span class="label">待人工复核</span><b class="value" id="statPending">${stats.pending_review}</b></div>
+      <a class="card stat" href="#/pending"><span class="label">未人工复核</span><b class="value" id="statPending">${stats.pending_review}</b></a>
       <div class="card stat"><span class="label">排队 / 执行</span><b class="value" id="statQueue">${queueTotal}</b></div>
     </div>
 
@@ -1079,6 +1165,7 @@ async function renderHome() {
 
     <div class="home-bottom">
       <section class="card">
+        <div id="materialOverview"></div>
         <div class="section-title"><h2>服务类别</h2><span class="sub" id="categoryCount">${stats.total} 笔订单</span></div>
         <div class="category-grid" id="categoryGrid"></div>
       </section>
@@ -1090,6 +1177,7 @@ async function renderHome() {
             <header><h3 id="homeAnalysisTitle">AI 全部订单分析</h3><span id="homeAnalysisTiming" class="home-analysis-meta"></span></header>
             <p id="homeAnalysisText" role="status"></p>
           </section>
+          <section id="homeRecent" class="home-recent" hidden></section>
         </section>
       </div>
     </div>
@@ -1189,14 +1277,15 @@ function homePriorityPreview(rows) {
       `<tr><td><a class="priority-link mono" href="#/order/${encodeURIComponent(row.order_id)}">${esc(row.order_id)}</a></td><td><a class="priority-link" href="#/order/${encodeURIComponent(row.order_id)}">${esc(categoryGroup(row.category))}</a></td><td><a class="priority-link mono" href="#/order/${encodeURIComponent(row.order_id)}">${fmtTime(row.start_time)}</a></td><td><a class="priority-link" href="#/order/${encodeURIComponent(row.order_id)}"><span class="badge ${ORDER_AI_COLOR[band]}">${label}</span></a></td></tr>`
     ).join('');
   }).join('');
+  if (!groups) return '<h3>优先复核</h3><span class="sub">暂无优先复核订单</span><a href="#/pending">查看未复核订单 ›</a>';
   return '<h3>优先复核</h3><div class="priority-scroll" role="region" aria-label="待复核订单" tabindex="0"><table class="priority-table"><colgroup><col style="width:25%"><col style="width:20%"><col style="width:25%"><col style="width:30%"></colgroup><thead><tr><th>订单编号</th><th>服务类别</th><th>服务时间</th><th>复核原因</th></tr></thead><tbody>' +
-    (groups || '<tr><td class="empty" colspan="4">暂无优先复核订单</td></tr>') + '</tbody></table></div>';
+    groups + '</tbody></table></div>';
 }
 
 // Read the two endpoints together. Never publish new counters with old charts.
 let lastHomeKey = '';
 function homeSnapshotKey(s) {
-  return JSON.stringify([s.intake?.revision,s.total,s.audited,s.versions,s.pending_review,s.legacy_results,s.ai_statuses,s.categories,s.home_summary?.aggregate_hash]);
+  return JSON.stringify([s.intake?.revision,s.total,s.audited,s.versions,s.pending_review,s.legacy_results,s.ai_statuses,s.categories,s.home_summary?.aggregate_hash,s.home_summary?.state,s.jobs]);
 }
 function alignedHomeCounts(stats, rows) {
   if (!Array.isArray(rows)) return false;
@@ -1212,6 +1301,52 @@ function alignedHomeCounts(stats, rows) {
     rows.filter(r => !r.review).length === stats.pending_review &&
     rows.filter(r => r.result_format === '旧版结果').length === stats.legacy_results;
 }
+const completeMaterials = o => o.profile_complete && o.photos_ready;
+const materialFilters = [
+  ['all','全部', () => true],
+  ['complete','材料齐全', completeMaterials],
+  ['missing','待补材料', o => !completeMaterials(o)],
+  ['profile','缺档案', o => !o.profile_complete],
+  ['start','缺开始照', o => !o.start_count],
+  ['end','缺结束照', o => !o.end_count],
+];
+function recentOrders(rows) {
+  const items = rows.slice().sort((a,b) => (b.start_time || '').localeCompare(a.start_time || '')).slice(0,5);
+  if (!items.length) return '';
+  return '<h2>最近服务订单</h2>' + items.map(o =>
+    `<a href="#/order/${encodeURIComponent(o.order_id)}">
+      <span>${esc(categoryGroup(o.category))}</span><span class="badge">${esc(progressLabel(o.audit_state) || '—')}</span>
+      <small>${esc(o.order_id)} · ${fmtTime(o.start_time)}</small>
+    </a>`).join('');
+}
+function materialOverview(rows) {
+  const complete = rows.filter(completeMaterials).length;
+  const missing = rows.length - complete;
+  const icons = {
+    profile: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M6 16q3-5 6 0M15 9h3m-3 5h3"/>',
+    start: '<path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.5"/>',
+    end: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="1.5"/><path d="m4 17 4-4 3 3 5-6 5 6"/>',
+  };
+  let gaps = 0;
+  const links = materialFilters.slice(3).map(([key,label,test]) => {
+    const n = rows.filter(test).length;
+    gaps += n;
+    return `<a href="#/orders?material=${key}" class="${n ? 'pending' : ''}">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icons[key]}</svg>
+      ${label}<b>${n}</b></a>`;
+  }).join('');
+  const rate = missing ? Math.min(99.9, Math.round(complete * 1000 / rows.length) / 10) : 100;
+  const html = `<div class="section-title"><h2>订单材料</h2>
+    ${missing ? `<a class="material-summary pending" href="#/orders?material=missing">${missing} 笔待补 · 共缺 ${gaps} 项</a>`
+      : rows.length ? '<span class="material-summary">全部齐全</span>' : '<span class="sub">请先导入订单</span>'}</div>
+    <div class="material-body">
+      <a href="#/orders?material=complete" class="material-ring" style="--rate:${rows.length ? rate : 0}%" aria-label="材料齐全 ${complete} / ${rows.length} 笔">
+        <strong>${rows.length ? rate + '%' : '—'}</strong><small>齐全率</small>
+      </a>
+      <div class="material-links">${links}</div>
+    </div>`;
+  return {complete, missing, html};
+}
 async function readHomeFrame(knownStats) {
   let [stats, rows] = await Promise.all([knownStats || api('/api/stats'), api('/api/orders')]);
   if (!alignedHomeCounts(stats, rows)) {
@@ -1222,8 +1357,8 @@ async function readHomeFrame(knownStats) {
   const totals = homeAuditTotals(rows);
   const catEntries = categoryCounts(rows);
   const catMax = Math.max(1, ...catEntries.map(([, n]) => Number(n) || 0));
-  const categories = catEntries.map(([name, count]) => `<div class="category-item" title="${esc(name)}"><span>${esc(name)}</span><b>${esc(count)}</b><div class="category-meter" aria-hidden="true"><i style="width:${Math.max(0, Number(count) || 0) * 100 / catMax}%"></i></div></div>`).join('');
-  const frame = {categories, summary:summaryBadges(totals), preview:homePriorityPreview(rows)};
+  const categories = catEntries.map(([name, count]) => `<a class="category-item" href="#/orders?category=${encodeURIComponent(name)}" title="${esc(name)}"><span>${esc(name)}</span><b>${esc(count)}</b><div class="category-meter" aria-hidden="true"><i style="width:${Math.max(0, Number(count) || 0) * 100 / catMax}%"></i></div></a>`).join('');
+  const frame = {categories, materials:materialOverview(rows), recent:recentOrders(rows), summary:summaryBadges(totals), preview:homePriorityPreview(rows)};
   return {stats, frame};
 }
 function renderHomeStats(stats, frame, request) {
@@ -1235,9 +1370,16 @@ function renderHomeStats(stats, frame, request) {
   setText(item('statPending'), stats.pending_review);
   setText(item('statQueue'), (counts.queued || 0) + (counts.running || 0));
   setText(item('homeAuto'), '自动审核 ' + (stats.auto_enabled ? '开' : '关'));
-  setText(item('homeWaiting'), '等待材料 ' + (counts.waiting_material || 0));
+  const status = item('queueStatus');
+  setText(status, stats.queue_paused ? '队列已暂停' : status.dataset.active);
+  status.previousElementSibling.className = 'dot ' + (stats.queue_paused ? '' : status.dataset.active === '未连接' ? 'err' : 'on');
   setText(item('categoryCount'), stats.total + ' 笔订单');
   if (frame) {
+    setText(item('statComplete'), frame.materials.complete);
+    setText(item('statMissing'), frame.materials.missing);
+    setMarkup(item('materialOverview'), frame.materials.html);
+    setMarkup(item('homeRecent'), frame.recent);
+    item('homeRecent').hidden = !frame.recent || stats.home_summary?.state !== 'disabled';
     setMarkup(item('categoryGrid'), frame.categories);
     setMarkup(item('visualSummary'), frame.summary);
     const preview = item('homeReviewPreview');
@@ -1246,6 +1388,7 @@ function renderHomeStats(stats, frame, request) {
     lastHomeKey = homeSnapshotKey(stats);
   }
   showHomeSummary(stats.home_summary, request, stats.home_counts);
+  item('homeAnalysis').hidden = stats.home_summary?.state === 'disabled';
 }
 
 /* ---------- 列表 ---------- */
@@ -1261,6 +1404,7 @@ function captureOrderListView(screen, route) {
   };
 }
 
+let orderReturn = null;
 async function renderList(initialReview = '') {
   setNav('orders');
   const listRoute = location.hash;
@@ -1270,7 +1414,10 @@ async function renderList(initialReview = '') {
   let intakeVersion = statsCache?.intake?.revision;
   let orders = deletedMode ? await api('/api/orders/deleted') : await getOrders(true);
   if (location.hash !== listRoute || ticket !== homeListRenderSerial) return;
-  const priorView = captureOrderListView(app.querySelector('.orders-screen'), listRoute);
+  const params = new URLSearchParams(listRoute.split('?')[1]);
+  const saved = orderReturn?.route === listRoute ? orderReturn : null;
+  orderReturn = null;
+  const priorView = saved || captureOrderListView(app.querySelector('.orders-screen'), listRoute);
   if (priorView.busy) return;
   let selecting = !deletedMode && !!priorView.selecting;
   let selected = new Set(selecting ? priorView.selected : []);
@@ -1278,9 +1425,9 @@ async function renderList(initialReview = '') {
   const keys = ['fCategory','fState','fAi','fReview','fSearch'];
   const old = document.getElementById('fCategory');
   const prior = old && old.dataset.route === location.hash
-    ? Object.fromEntries(keys.map(id => [id,document.getElementById(id).value])) : {};
+    ? Object.fromEntries(keys.map(id => [id,document.getElementById(id).value])) : saved?.filters || {fCategory:params.get('category') || ''};
   const priorMaterial = old && old.dataset.route === listRoute
-    ? app.querySelector('.material-filters [aria-pressed=true]')?.dataset.filter : null;
+    ? app.querySelector('.material-filters [aria-pressed=true]')?.dataset.filter : saved?.material;
   const options = (known,values) => [...new Set([...known,...values].filter(x => typeof x === 'string' && x.trim()))];
   if (prior.fCategory) prior.fCategory=categoryGroup(prior.fCategory);
   const categories = categoryOptions(orders,prior.fCategory);
@@ -1342,15 +1489,10 @@ async function renderList(initialReview = '') {
   let batchBusy = false;
   const selectable = o => o.selection_token && o.photos_ready && !o.category_conflict &&
     !['等待材料','排队中','执行中','远端状态待核','回传待取'].includes(o.audit_state);
-  const filters = [
-    ['all','全部', () => true],
-    ['complete','材料齐全', o => o.profile_complete && o.photos_ready],
-    ['profile','缺档案', o => !o.profile_complete],
-    ['start','缺开始照', o => !o.start_count],
-    ['end','缺结束照', o => !o.end_count],
-  ];
+  const filters = [...materialFilters];
   if (!deletedMode && recentImport) filters.push(['recent','最近导入',o => recentImport.ids.has(o.order_id)]);
-  let material = priorMaterial || 'all';
+  const requested = priorMaterial || params.get('material');
+  let material = filters.some(([key]) => key === requested) ? requested : 'all';
   const bar = screen.querySelector('.material-filters');
   bar.innerHTML = filters.map(([key,label]) => `<button type="button" data-filter="${key}">${label}<b></b></button>`).join('');
   bar.onclick = ev => {
@@ -1399,12 +1541,12 @@ async function renderList(initialReview = '') {
         ${selecting ? `<td><input type="checkbox" class="rowCheck" aria-label="选择订单 ${esc(o.order_id)}" data-id="${esc(o.order_id)}" ${selected.has(o.order_id) ? 'checked' : ''}></td>` : ''}
         <td class="mono order-id" title="${esc(o.order_id)}">${esc(o.order_id)}</td>
         ${profile ? `<td class="list-center order-name" title="${esc(o.elder_name)}">${esc(o.elder_name === '未找到老人信息' ? '待补档' : o.elder_name || '—')}${o.elder_age ? `<div class="sub">${esc(o.elder_age)}岁</div>` : ''}</td>` : ''}
-        <td class="list-center">${esc(categoryGroup(o.category))}
+        <td class="list-center order-service">${esc(categoryGroup(o.category))}
           <div class="photo-tally"><span class="${o.start_count ? '' : 'missing'}">开始 ${o.start_count} 张</span> · <span class="${o.end_count ? '' : 'missing'}">结束 ${o.end_count} 张</span></div></td>
         <td class="mono list-center order-time">${fmtTime(o.start_time)}</td>
-        <td class="list-center">${esc(progressLabel(o.audit_state) || '—')}</td>
-        <td class="list-center">${auditRowBand(o) || o.audit_state === '已审核' ? orderAuditBadge(o) : '—'}${o.prior_success_no ? `<br><span class="sub">此前成功：第${esc(o.prior_success_no)}次</span>` : ''}</td>
-        <td class="list-center">${o.review ? reviewBadge(o.review.status) : (o.has_historical_review ? '<span class="badge warn" title="历史人工复核不适用于当前材料">旧复核记录</span>' : '<span class="badge">未复核</span>')}</td>
+        <td class="list-center order-state">${esc(progressLabel(o.audit_state) || '—')}</td>
+        <td class="list-center order-ai">${auditRowBand(o) || o.audit_state === '已审核' ? orderAuditBadge(o) : '—'}${o.prior_success_no ? `<br><span class="sub">此前成功：第${esc(o.prior_success_no)}次</span>` : ''}</td>
+        <td class="list-center order-review">${o.review ? reviewBadge(o.review.status) : (o.has_historical_review ? '<span class="badge warn" title="历史人工复核不适用于当前材料">旧复核记录</span>' : '<span class="badge">未复核</span>')}</td>
         ${deletedMode ? `<td class="list-center"><button type="button" class="btn small" data-order-restore="${esc(o.order_id)}">恢复</button></td>` : ''}</tr>`).join('') :
         `<tr><td class="empty" colspan="${6 + Number(profile) + Number(selecting) + Number(deletedMode)}">没有符合条件的订单</td></tr>`}
       `;
@@ -1416,7 +1558,12 @@ async function renderList(initialReview = '') {
       tr.onclick = ev => {
         if (batchBusy || ev.target.closest('input,button')) return;
         if (selecting) tr.querySelector('.rowCheck')?.click();
-        else location.hash = '#/order/' + encodeURIComponent(tr.dataset.id);
+        else {
+          const target = '#/order/' + encodeURIComponent(tr.dataset.id);
+          orderReturn = {route:listRoute, target, material, top:wrap.scrollTop, left:wrap.scrollLeft,
+            filters:Object.fromEntries(keys.map(id => [id,document.getElementById(id).value]))};
+          location.hash = target;
+        }
       };
       tr.onkeydown = ev => {
         if (!selecting || ev.target !== tr || !['Enter',' '].includes(ev.key)) return;
@@ -1579,12 +1726,12 @@ function photoThumbGroup(phase, images) {
 
 function photoViewer(images, missingSnapshot = false) {
   const phases = { '开始': images['开始'] || [], '结束': images['结束'] || [] };
-  const current = phases[selectedPhoto.phase][selectedPhoto.index];
-  const initial = current || null;
+  const initial = phases[selectedPhoto.phase][selectedPhoto.index];
+  const compare = phases['开始'].length && phases['结束'].length;
   return `<div class="photo-viewer">
     <div class="photo-main photo-main-viewer" id="photoMain">
-      <img id="photoLarge" src="${initial ? esc(initial.url) : ''}" alt="${initial ? selectedPhoto.phase : '开始'}照片" ${initial ? '' : 'hidden'}>
-      <span class="photo-empty" id="photoEmpty" ${initial ? 'hidden' : ''}>${missingSnapshot ? '当前材料与该历史审次不匹配，已隐藏照片' : '开始阶段没有照片'}</span>
+      <img id="photoLarge" ${initial ? `src="${esc(initial.url)}" alt="${selectedPhoto.phase}照片"` : 'hidden alt=""'}>
+      <span class="photo-empty" id="photoEmpty" ${initial ? 'hidden' : ''}>${missingSnapshot ? '当前材料与该历史审次不匹配，已隐藏照片' : '暂无服务照片'}</span>
       <div class="photo-zoom-controls" aria-label="照片缩放控制">
         <button type="button" class="btn small" data-photo-zoom="out" aria-label="缩小照片" title="缩小" ${initial ? '' : 'disabled'}>−</button>
         <span class="photo-zoom-level" id="photoZoomLevel">100%</span>
@@ -1592,7 +1739,22 @@ function photoViewer(images, missingSnapshot = false) {
         <button type="button" class="btn small" data-photo-zoom="reset" aria-label="恢复照片大小" title="恢复" ${initial ? '' : 'disabled'}>复位</button>
       </div>
     </div>
-    <div class="sub photo-name-line" id="photoName">${initial ? esc(initial.name) : '默认显示开始阶段第一张照片'}</div>
+    ${initial ? `<div class="photo-tools">
+      <button class="btn small" id="prevPhoto" aria-label="上一张照片">‹</button>
+      <b id="photoPosition" aria-live="polite"></b>
+      <button class="btn small" id="nextPhoto" aria-label="下一张照片">›</button>
+      <span class="sub photo-name-line" id="photoName"></span>
+      ${compare ? '<button class="btn small" id="comparePhotos">前后对照</button>' : ''}
+    </div>` : ''}
+    ${compare ? `<dialog id="photoCompare" aria-label="服务照片前后对照">
+      <div class="section-title"><h2>服务照片对照</h2><form method="dialog"><button class="btn small">关闭对照</button></form></div>
+      <div class="compare-grid">${['开始','结束'].map(phase => `<section data-side="${phase}">
+        <div class="section-title"><b>${phase}照片</b><span role="status"></span>
+          <div class="toolbar"><button class="btn small" data-step="-1" aria-label="上一张${phase}照片">‹</button>
+          <button class="btn small" data-step="1" aria-label="下一张${phase}照片">›</button></div></div>
+        <img alt="${phase}照片">
+      </section>`).join('')}</div>
+    </dialog>` : ''}
     <div class="photo-selectors">${photoThumbGroup('开始', phases['开始'])}${photoThumbGroup('结束', phases['结束'])}</div>
   </div>`;
 }
@@ -2007,10 +2169,10 @@ async function renderDetail(orderId, versionNo = null) {
   const binding = JSON.stringify([detail.current_version_no,detail.material_fingerprint,detail.viewing_history]);
   const prior = shown?.dataset.binding === binding ? captureDetailReadState(shown, orderId, viewKey) : null;
   currentDetail = detail;
-  const imgs = detail.images || {};
+  const imgs = detail.missing_snapshot ? {} : detail.images || {};
   const matchedPhoto = prior?.view?.photo;
   const reusable = matchedPhoto && imgs[matchedPhoto.phase]?.[matchedPhoto.index]?.name === matchedPhoto.name;
-  selectedPhoto = reusable ? {phase: matchedPhoto.phase, index: matchedPhoto.index} : {phase: '开始', index: 0};
+  selectedPhoto = reusable ? {phase: matchedPhoto.phase, index: matchedPhoto.index} : {phase: imgs['开始']?.length ? '开始' : '结束', index: 0};
   const jobs = detail.jobs || [];
   const activeJob = jobs.find(j => j.state === 'queued' || j.state === 'running') ||
     (bridgeHold(jobs[0]?.state) ? jobs[0] : null);
@@ -2019,7 +2181,7 @@ async function renderDetail(orderId, versionNo = null) {
     <div class="detail-board">
       <div class="detail-top">
         <section class="detail-basic">
-          <div class="crumb"><a class="btn small" href="#/orders">返回订单处理</a>
+          <div class="crumb"><a class="btn small" href="${esc(orderReturn?.route || '#/orders')}">返回订单处理</a>
             ${!versionNo && !detail.archived && !detail.viewing_history && !document.getElementById('importOrders').hidden ? '<button class="btn small" id="addOrderPhotos">补充照片</button>' : ''}</div>
           <div class="detail-head">
             <div>
@@ -2193,24 +2355,53 @@ function bindDetailEvents(detail, imgs, priorPhoto) {
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => photoMain.addEventListener(type, endDrag));
   drawPhoto();
 
-  document.querySelectorAll('.photo-thumb-group .thumbs button').forEach(btn => {
+  const thumbs = [...app.querySelectorAll('.photo-thumb-group .thumbs button')];
+  const updatePhotoTools = () => {
+    const {phase,index} = selectedPhoto;
+    const current = thumbs.findIndex(b => b.dataset.phase === phase && Number(b.dataset.index) === index);
+    if (current < 0) return;
+    setText(document.getElementById('photoPosition'), phase + ' ' + (index+1) + ' / ' + imgs[phase].length);
+    const name = document.getElementById('photoName');
+    name.textContent = name.title = imgs[phase][index].name || '';
+    for (const [id, step] of [['prevPhoto',-1],['nextPhoto',1]]) {
+      const btn = document.getElementById(id);
+      const target = thumbs[current+step];
+      btn.disabled = !target;
+      btn.onclick = () => target?.click();
+    }
+    thumbs.forEach((button,i) => button.classList.toggle('active', i === current));
+  };
+  updatePhotoTools();
+  const compareBtn = document.getElementById('comparePhotos');
+  if (compareBtn) compareBtn.onclick = () => {
+    const dialog = document.getElementById('photoCompare');
+    dialog.querySelectorAll('[data-side]').forEach(side => {
+      const phase = side.dataset.side, photos = imgs[phase];
+      let index = selectedPhoto.phase === phase ? selectedPhoto.index : 0;
+      const show = () => {
+        side.querySelector('img').src = photos[index].url;
+        setText(side.querySelector('[role=status]'), (index+1) + ' / ' + photos.length);
+        side.querySelectorAll('button').forEach(button => {
+          const next = index + Number(button.dataset.step);
+          button.disabled = !photos[next];
+          button.onclick = () => { index = next; show(); };
+        });
+      };
+      show();
+    });
+    dialog.showModal();
+  };
+  thumbs.forEach(btn => {
     btn.onclick = () => {
       const phase = btn.dataset.phase;
       const i = Number(btn.dataset.index);
       selectedPhoto = { phase, index: i };
       const photo = imgs[phase][i];
-      const large = document.getElementById('photoLarge');
-      if (large) {
-        large.src = photo.url;
-        large.alt = `${phase}照片`;
-        large.hidden = false;
-      }
+      largePhoto.src = photo.url;
+      largePhoto.alt = `${phase}照片`;
       resetPhoto();
-      document.getElementById('photoEmpty').hidden = true;
-      document.getElementById('photoName').textContent = photo.name;
-      document.querySelectorAll('.photo-thumb-group .thumbs button').forEach(button => {
-        button.classList.toggle('active', button.dataset.phase === phase && Number(button.dataset.index) === i);
-      });
+      updatePhotoTools();
+      btn.scrollIntoView({block:'nearest',inline:'nearest'});
     };
   });
   document.querySelectorAll('.analysis-toggle-line').forEach(button => {
@@ -2695,6 +2886,7 @@ async function route() {
   document.getElementById('reviewHistoryModal').hidden = true;
   const ticket = ++routeSerial;
   const hash = location.hash || '#/';
+  if (orderReturn && hash !== orderReturn.target && hash !== orderReturn.route) orderReturn = null;
   ++jobWatchSerial;
   ++homeSummaryRequest;
   app.inert = true;
