@@ -74,10 +74,29 @@ def browser_checks(url, folder, sheet, get):
         assert upload('batchFolder', folder)['added'] == 2
         expect(loc('tr[data-id]')).to_have_count(4)
         assert upload('batchFolder', folder)['unchanged'] == 2
-        assert upload('batchSheets', sheet)['added'] == 1
+        result = upload('batchSheets', sheet)
+        assert result['added'] == result['visible'] == 1 and result['order_ids'] == ['SYN-X']
         expect(loc('tr[data-id]')).to_have_count(5)
+        expect(loc('#importReceipt')).to_contain_text('新增 1 笔')
+        for group in ('recent', 'profile', 'start', 'end'):
+            loc(f'[data-filter="{group}"]').click()
+            expect(loc('tr[data-id]')).to_have_count(1)
+            expect(loc('td.order-id')).to_have_text('SYN-X')
+        loc('[data-filter="complete"]').click()
+        expect(loc('tr[data-id]')).to_have_count(4)
         assert upload('batchSheets', sheet)['unchanged'] == 1
+        expect(loc('tr[data-id]')).to_have_count(5)
+        expect(loc('#importReceipt')).to_contain_text('重复 1 笔')
         assert len(list((folder.parent / 'datas/pending').glob('web-*'))) == 2
+        bad = excel(folder.parent / '重复订单.xlsx', ['订单编号'], [['SYN-1'], ['SYN-1']])
+        loc('#importOrders').click()
+        loc('#batchSheets').set_input_files(str(bad))
+        with page.expect_response(url + '/api/import') as reply:
+            loc('#importSubmit').click()
+        assert reply.value.status == 422
+        expect(loc('#importMessage')).to_contain_text('第 3 行')
+        expect(loc('#importMessage')).to_contain_text('第 2 行重复')
+        loc('#importCancel').click()
         loc('thead #fCategory').select_option(label='助洁')
         expect(loc('tr[data-id]')).to_have_count(1)
         loc('#resetFilters').click()
@@ -136,7 +155,7 @@ def verify(root):
     from audit import audit_core, store
     archive = package(data / 'processed/history', ['SYN-OLD'])
     folder = package(root / 'upload', ['SYN-A', 'SYN-B'])
-    sheet = excel(root / '订单信息详情.xlsx', ['订单编号', '服务类别'], [['SYN-X', '助洁']])
+    sheet = excel(root / '月度订单导出.xlsx', ['订单导出'], [['订单编号', '服务类别'], ['SYN-X', '助洁']])
     store.init()
     store.version_add('SYN-FAIL', source='manual', status='failed', fingerprint='old')
     with socket.socket() as sock, patch.object(audit_core, 'api_reachable') as probe, \
@@ -165,6 +184,8 @@ def verify(root):
             while get('/api/stats')['total'] != 2:
                 assert time.monotonic() < deadline
                 time.sleep(.1)
+            with patch.object(app, 'material_key', side_effect=AssertionError('unexpected photo hashing')):
+                assert app.stats()['total'] == 2
             assert get('/api/orders/SYN-OLD')['archived']
             assert all(app.current_orders()[oid]['local_only'] for oid in ('SYN-OLD', 'SYN-FAIL'))
             if '--browser' in sys.argv:
@@ -179,6 +200,31 @@ def verify(root):
             shutil.copytree(archive, data / 'pending/resent')
             assert not get('/api/orders/SYN-OLD')['archived']
             assert app.current_orders()['SYN-OLD']['local_only']
+            # A renamed workbook can contain a cover, order list and profiles.
+            exported = data / 'pending' / '合成导出.xlsx'
+            book = Workbook()
+            book.active.append(['说明页'])
+            orders = book.create_sheet('订单')
+            orders.append(['清单'])
+            orders.append([' 订单编号 ', '被服务人编码', '服务类别'])
+            orders.append(['SYN-C', 'U3', '助洁'])
+            elders = book.create_sheet('档案')
+            elders.append(['用户编码', '姓名', '年龄'])
+            elders.append(['U3', '合成丙', 73])
+            book.save(exported)
+            detail = get('/api/orders/SYN-C')
+            assert detail['elder_name'] == '合成丙' and detail['elder_age'] == '73'
+            previous = get('/api/stats')['intake']['revision']
+            elders.cell(2, 2, '合成甲乙')
+            book.save(exported)
+            book.close()
+            assert get('/api/orders/SYN-C')['elder_name'] == '合成甲乙'
+            assert get('/api/stats')['intake']['revision'] != previous
+            bad = data / 'pending' / 'bad' / '重复行.xlsx'
+            excel(bad, ['订单号'], [['INVALID'], ['INVALID']])
+            assert get('/api/orders/SYN-C')['elder_name'] == '合成甲乙'
+            assert any('第 3 行' in n['reason'] for n in get('/api/stats')['intake']['notices'])
+            assert not list((data / 'pending').glob('.upload-*'))
             assert not probe.called and not model.called
             print('PASS paused scan, manual-only history, zero automatic jobs, model calls or probes')
         finally:
