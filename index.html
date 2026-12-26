@@ -54,7 +54,7 @@
   .stat .value { font-size: 23px; font-weight: 700; line-height: 1.1; }
   .stat .hint { color: var(--muted); font-size: 12px; }
   .section { margin-top: 12px; }
-  .stats-strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+  .stats-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
   .home-status { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; padding: 10px 12px; background: #fff; border: 1px solid var(--line); border-radius: 9px; font-size: 13px; }
   .home-title, .section-title { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .home-title { display: grid; grid-template-columns: minmax(165px, 1fr) minmax(0, auto); }
@@ -81,7 +81,7 @@
   }
   .section-title h2 { margin: 0; }
   .home-status .status-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; line-height: 1.25; }
-  .home-bottom { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 12px; margin-top: 12px; align-items: start; }
+  .home-bottom { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; align-items: start; }
   .home-bottom > .card, .home-insight-stack, .home-insight-stack > .card { min-width: 0; }
   .home-insight-stack { display: grid; gap: 10px; }
   @media (min-width: 1121px) {
@@ -114,32 +114,73 @@
   .material-links a:nth-child(2) svg { background:#e7f6f2; color:#197966; }
   .material-links a:nth-child(3) svg { background:#f1effc; color:#7153b3; }
   .material-links b { margin-left:auto; color:var(--muted); font-size:16px; font-variant-numeric:tabular-nums; }
-  .material-links .pending b, #homeStats #statMissing { color:var(--warn); }
+  .material-links .pending b { color:var(--warn); }
   .material-links a::after { content:""; width:6px; height:6px; border:solid #8d9caf; border-width:1.5px 1.5px 0 0; transform:rotate(45deg); }
   @media(max-width:400px) {
     .material-body { gap:5px; }
     .material-ring strong { font-size:18px; }
     .material-links a { gap:6px; padding-inline:4px; }
   }
-  #homeStats #statComplete { color:#197566; }
+  #homeStats #statAudited { color:#197566; }
+  #homeStats #statFailed.has-failures { color:#b43636; }
   .home-caption { margin: 9px 0 0; line-height: 1.45; }
   .home-analysis { flex: 1 1 auto; min-height: 108px; display: flex; flex-direction: column; justify-content: flex-start; gap: 7px; margin-top: 10px; padding: 14px 16px; background: #f5f9fd; border-radius: 9px; }
   .home-analysis[hidden] { display: none; }
   .home-analysis header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 5px 12px; margin-bottom: 0; }
   .home-analysis h3 { margin: 0; font-size: 17px; line-height: 1.4; }
   .home-analysis p { margin: 0; color: #374b63; font-size: 15px; line-height: 1.7; white-space: normal; overflow-wrap: anywhere; }
+  .home-screen .home-bottom > .card:has(.home-recent:not([hidden])) #categoryGrid { flex:0 0 auto; overflow:visible; }
+  .global-analysis { margin-top:17px; border-top:1px solid var(--line); padding-top:16px; }
+  .global-analysis h3 { font-size:16px; margin:18px 0 4px; }
+  .global-analysis p { margin:6px 0 0; color:#475a71; line-height:1.8; overflow-wrap:anywhere; }
+  .global-analysis .section-title small { color:var(--muted); font-size:13px; }
+  .coverage { background:#f3f7fd; margin-top:12px; padding:14px 16px; border-radius:10px; }
+  .coverage strong { font-size:22px; color:#245896; font-variant-numeric:tabular-nums; }
+  .coverage-track { height:7px; border-radius:5px; overflow:hidden; background:#dfe8f4; margin-top:9px; }
+  .coverage-track i { display:block; height:100%; border-radius:5px; background:#5488c6; }
+  .coverage p { font-size:14px; }
+  .analysis-focus { display:flex; align-items:center; gap:10px; padding:10px 2px; border-bottom:1px solid #edf1f5; color:#263950; }
+  .analysis-focus:hover { text-decoration:none; color:var(--brand); background:#f8faff; }
+  .analysis-focus b { margin-left:auto; white-space:nowrap; color:#90601c; font-size:14px; }
+  .analysis-focus::after { content:'›'; color:#8193ab; }
+  .analysis-focus span { overflow-wrap:anywhere; }
   .home-recent { margin-top:16px; border-top:1px solid var(--line); padding-top:14px; }
   .home-recent a { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:3px 12px; padding:11px 0; color:var(--text); align-items:center; }
+  .home-recent:not([hidden]) { display:flex; flex-direction:column; min-height:0; flex:1 1 auto; }
+  .home-recent h2 { flex:none; margin-bottom:4px; }
+  .recent-list { min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#c2cedc transparent; padding-right:6px; }
+  .recent-list:focus-visible { outline:2px solid #b2ccec; outline-offset:2px; }
+  @media (max-width:1120px), (max-height:649px), (orientation:portrait) {
+    .recent-list { max-height:clamp(170px,32dvh,340px); }
+  }
   .home-recent a + a { border-top:1px solid var(--line); }
   .home-recent small { grid-column:1 / -1; overflow-wrap:anywhere; color:var(--muted); font-size:13px; }
   .home-recent a:hover { text-decoration:none; color:var(--brand); }
+  @container (min-width:620px) {
+    .home-recent a { grid-template-columns:minmax(0,1fr) auto auto; gap:2px 10px; padding:8px 0; }
+    .home-recent small { grid-column:1/2; grid-row:2; }
+    .home-recent time { grid-column:2; grid-row:1/3; }
+    .home-recent .badge { grid-column:3; grid-row:1/3; }
+  }
+  .home-recent time { font-size:13px; color:var(--muted); }
+  @container (max-width:619px) {
+    .home-recent a { row-gap:0; padding:7px 0; }
+    .home-recent time { grid-column:1/-1; }
+    .home-recent small { grid-row:2; }
+    .home-recent .badge { grid-column:2; grid-row:1/3; }
+    .home-recent time { grid-row:3; }
+    @container (min-width:460px) {
+      .home-recent time { grid-column:2; grid-row:2; font-size:12px; }
+      .home-recent .badge { justify-self:end; grid-row:1; }
+    }
+  }
   .home-analysis-meta { color: var(--muted); font-size: 12px; }
 
   .category-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; margin-top: 9px; }
   .category-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(20px, 1fr) 4px; align-items: center; gap: 3px 10px; padding: 5px 0; font-size: 13px; line-height: 1.25; }
   .category-item span { min-width: 0; text-align: left; overflow-wrap: anywhere; }
   .category-item b { justify-self: end; text-align: right; font-size: 15px; font-variant-numeric: tabular-nums; }
-  @container (min-width: 654px) { .home-bottom .category-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @container (min-width: 560px) { .home-bottom .category-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   .category-meter { grid-column: 1 / -1; height: 4px; background: #eef2f7; border-radius: 4px; overflow: hidden; }
   .category-meter i { display: block; height: 100%; background: #83a8d4; border-radius: inherit; }
   .status-summary { display: grid; gap: 8px; margin-top: 10px; }
@@ -197,7 +238,7 @@
   .home-screen .home-review-preview:not([hidden]):has(> .sub) { display:flex; flex:0 0 auto; min-height:0; flex-direction:row; align-items:center; flex-wrap:wrap; gap:6px 14px; }
   .home-review-preview:has(> .sub) h3 { margin:0; font-size:16px; }
   .home-review-preview > a { margin-left:auto; font-size:14px; }
-  .home-screen .home-review-preview:not([hidden]):has(.priority-table) { flex-grow:.65; }
+  .home-screen .home-review-preview:not([hidden]):has(.priority-table) { flex:0 0 clamp(120px,20dvh,260px); }
   .detail-ai-panel .version-bar { gap: 10px; padding: 10px 14px; }
   .detail-ai-panel .analysis-summary { gap: 7px; padding: 10px 11px; margin: 8px 0; }
   /* A standard desktop dashboard uses the current viewport, not a page-long scroll. */
@@ -219,7 +260,7 @@
     .home-screen .home-insight-stack .visual-tile span { white-space: normal; }
     .home-screen .home-insight-stack #visualSummary { flex-shrink: 0; }
     .home-screen .home-insight-stack .home-caption { margin-top: 6px; }
-    .home-screen .home-bottom > .card { contain: size; overflow: auto; overscroll-behavior: contain; }
+    .home-screen .home-bottom > .card { container-type:size; }
     .home-screen .home-insight-stack > .card { overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
     .home-screen .home-review-preview:not([hidden]) { display: flex; flex-direction: column; flex: 0 0 clamp(136px, 18dvh, 196px); min-height: 0; margin-top: 10px; }
     .home-screen .priority-scroll { flex: 0 1 auto; scrollbar-gutter: stable; min-height: 0; overflow: auto; overscroll-behavior: contain; }
@@ -246,7 +287,7 @@
   .orders-screen .filter-heading .toolbar { flex-wrap: wrap; justify-content: end; }
   .orders-screen .filter-heading .toolbar .btn[hidden] { display: none !important; }
   .orders-screen #tableWrap { flex: 1 1 auto; min-height: 0; min-width: 0; margin-top: 9px; overscroll-behavior: contain; }
-  .orders-screen #tableWrap { scrollbar-gutter: stable; }
+  .orders-screen #tableWrap { scrollbar-gutter: stable; container-type:inline-size; }
   .orders-screen #tableWrap table { table-layout: fixed; min-width: 880px; border-collapse: separate; border-spacing: 0; }
   .orders-screen #tableWrap input[type=checkbox] { accent-color:var(--brand); width:16px; height:16px; margin:0; cursor:pointer; vertical-align:middle; }
   .orders-screen #tableWrap td.order-time { white-space:normal; }
@@ -491,7 +532,7 @@
   .detail-ai-panel .badge.ai-clear { background: #dcfce7; }
   .detail-ai-panel .badge.ai-calm { color: #334155; background: #eef2f7; font-weight: 400; }
   @media (max-width: 1120px) {
-    .stats-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
     .home-bottom { grid-template-columns: 1fr; }
     .category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .detail-board { grid-template-rows: 270px minmax(0, 1fr); }
@@ -509,7 +550,7 @@
     .sidebar-tools .btn { width: auto; padding: 5px 8px; font-size: 12px; }
     .workspace { margin-left: 0; }
     main { padding: 12px 10px 24px; }
-    .stats-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stats-strip { gap:4px; }
     .home-bottom, .detail-top, .detail-bottom { grid-template-columns: 1fr; }
     .detail-board { height: auto; grid-template-rows: auto auto; }
     .detail-panel { height: auto; }
@@ -596,12 +637,12 @@
   .switch:has(#autoSwitch:disabled) { visibility:hidden; }
   .switch:has(#autoSwitch:disabled) .track, .switch:has(#autoSwitch:disabled) .track::after { transition:none; }
   /* 首页固定视口高度，列表在卡片内滚动，避免页面级滚动。 */
-  @media (min-width: 781px) and (orientation: landscape) {
+  @media (min-width: 1121px) and (min-height:650px) and (orientation: landscape) {
     main:has(> .home-screen) { padding-bottom: 16px; }
     .home-screen { height: calc(100dvh - 34px); min-height: 0; }
     .home-screen .home-head { flex: 0 0 auto; max-height: 37dvh; overflow: auto; }
     .home-screen .home-bottom { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); margin-top: 10px; }
-    .home-screen .home-bottom > .card { display: flex; flex-direction: column; min-height: 0; contain: size; overflow: auto; }
+    .home-screen .home-bottom > .card { display:flex; flex-direction:column; min-height:0; overflow:clip; }
     .home-screen .home-bottom > .card .category-grid { flex: 1 1 0; min-height: 0; overflow: auto; align-content: start; gap: 7px 18px; }
     .home-screen .home-insight-stack { min-height: 0; grid-template-rows: minmax(0, 1fr); align-content: stretch; }
     .home-screen .home-insight-stack > .card { display: flex; flex-direction: column; min-height: 0; overflow: auto; }
@@ -610,15 +651,36 @@
     .home-screen #visualSummary .visual-vacant { min-height: 30px; }
     .home-screen .home-review-preview:not([hidden]) { display: flex; flex: 1 1 0; flex-direction: column; min-height: 120px; max-height: none; overflow: hidden; margin-top: 10px; }
     .home-screen .priority-scroll { flex: 1 1 0; max-height: none; min-height: 0; overflow: auto; overscroll-behavior: contain; }
-    @media (max-width: 1120px) {
-      .home-screen .home-bottom { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+    @container (max-height:700px) {
+      #materialOverview { margin-bottom:9px; padding-bottom:8px; }
+      .material-body { margin-top:4px; }
+      .material-links a { padding-block:3px; }
+      .material-ring { width:min(94px,100%); }
+      .home-screen .home-bottom > .card #categoryGrid { row-gap:3px; margin-top:5px; }
+      .category-item { padding-block:2px; }
+      .home-recent { margin-top:10px; padding-top:8px; }
+    }
+    @container (max-height:580px) {
+      .home-screen .home-bottom > .card #categoryGrid { row-gap:1px; }
+      .category-item { padding-block:1px; font-size:13px; grid-template-rows:19px 3px; }
+      .home-recent a { padding-block:6px; }
+    }
+    @container (max-height:490px) {
+      .material-body { grid-template-columns:auto 1fr; }
+      .material-ring { width:68px; }
+      .material-ring strong { font-size:16px; }
+      .material-links { display:flex; flex-wrap:wrap; }
+      .material-links a { gap:5px; padding:3px 6px; font-size:13px; }
+      .material-links svg, .material-links a::after { display:none; }
+      .category-meter { display:none; }
+      .category-item { grid-template-rows:20px; }
     }
   }
   .demo-label { display:none; }
   .offline-demo .demo-label { display:block; font-size:13px; color:#b6e9e3; padding:6px 10px 12px; }
   .offline-demo .brand { padding-bottom:0; }
   .offline-demo .switch, .offline-demo .home-status .status-item:not(:first-child) { display:none; }
-  .rule-note { background:#eff7f8; padding:8px 12px; margin-bottom:10px; font-size:14px; color:#294e58; border-radius:8px; }
+  .rule-note { background:#eff7f8; padding:8px 12px; margin:10px 0; font-size:14px; color:#294e58; border-radius:8px; }
   .rule-note summary { cursor:pointer; font-weight:600; }
   .rule-note p { margin:6px 0 0; }
   .home-review-preview .priority-scroll { max-height:260px; overflow:auto; }
@@ -646,24 +708,16 @@
   #orderImport .example { overflow-wrap:anywhere; }
   #orderImport .error { max-height:130px; overflow:auto; }
   #addOrderPhotos { margin-left:8px; }
-  .material-filters { display:flex; gap:5px; flex-wrap:wrap; align-items:center; margin-top:10px; }
-  .material-filters button { font:inherit; font-size:13px; line-height:1.5; color:#475a71; padding:5px 10px; border:1px solid transparent; border-radius:6px; background:#f4f6f9; cursor:pointer; }
-  .material-filters b { margin-left:6px; font-variant-numeric:tabular-nums; }
-  .material-filters button:hover, .material-filters button[aria-pressed=true] { background:#eaf2ff; border-color:#bfd5fc; color:#1854b4; }
-  .material-filters button:disabled { cursor:default; }
-  .material-filters [data-filter=recent] { margin-left:auto; }
   .order-grid .photo-tally { font-size:12px; margin-top:2px; color:var(--muted); }
   .photo-tally span { white-space:nowrap; }
   .photo-tally .missing, #intakeHint.warning { color:var(--warn); }
   @media (max-width:780px) {
     .sidebar-tools, .filter-heading { flex-wrap:wrap; }
-    .stats-strip { grid-template-columns:repeat(3,minmax(0,1fr)); }
+
     .stats-strip .stat { padding:8px 3px; }
-    .stats-strip .stat .label { font-size:13px; }
+    .stats-strip .stat .label { font-size:clamp(11px,3vw,13px); }
     .order-title { flex-wrap:wrap; gap:4px; }
     .orders-screen .filter-heading .btn { padding:0 7px; font-size:13px; }
-    .orders-screen .material-filters { margin-top:0; }
-    .material-filters button { padding:4px 7px; }
     .orders-screen #tableWrap { min-height:280px; scrollbar-gutter:auto; }
     .orders-screen #tableWrap table { display:block; min-width:0 !important; width:100%; }
     .order-grid colgroup, .order-grid th:not(:has(input,select)) { display:none; }
@@ -698,12 +752,20 @@
   #countHint { flex-shrink:0; }
   #importReceipt { color:#225c49; font-size:13px; }
   #importReceipt a { margin-left:8px; }
+  .history-preview :is(.sidebar-tools, #batchMode, #recycleLink, #auditBtn) { display:none !important; }
+  .history-preview .brand { padding-bottom:0; }
+  .history-preview .history-tag { display:block; color:#a0e4d5; padding:4px 10px 12px; font-size:13px; }
+  .history-tag { display:none; }
+  .history-preview .home-status .status-item:nth-child(2),
+  .history-preview .home-status .status-item:nth-child(4) { display:none; }
+  @media(max-width:780px) { .history-preview .history-tag { padding:4px; } }
 </style>
 </head>
 <body>
 <div class="app-shell">
   <aside class="sidebar">
     <div class="brand">AI 养老审单</div>
+    <span class="history-tag">历史订单 · 本地复核</span>
     <div class="demo-label">离线演示 · 合成数据</div>
     <nav class="sidebar-nav">
       <a href="#/" data-nav="home"><span class="nav-icon">⌂</span><span>首页</span></a>
@@ -791,6 +853,7 @@
 
 <script>
 const app = document.getElementById('app');
+const historyPreview = document.body.classList.contains('history-preview');
 const toastEl = document.getElementById('toast');
 const REVIEW_STATUSES = ['审核通过', '确认存在异常', '需要补充材料', '其他问题'];
 const SOURCE_LABEL = { initial: '原始归档', manual: '单笔重审', batch: '批量重审', auto: '自动审核' };
@@ -1132,31 +1195,27 @@ async function renderHome() {
   const {stats, frame} = snapshot;
   applyChrome(stats);
   const worker = system.worker || {};
-  const counts = stats.jobs || {};
-  const queueTotal = (counts.queued || 0) + (counts.running || 0);
 
   app.innerHTML = `
     <div class="home-screen">
     <div class="home-head">
-    <div class="home-title"><div class="home-heading"><h1>订单审核总览</h1><div class="sub">${system.offline_demo ? '12 类服务示例 · 重审使用预设回执' : 'AI 辅助筛查，人工复核后确认'}</div></div>
+    <div class="home-title"><div class="home-heading"><h1>订单审核总览</h1><div class="sub">${historyPreview ? '历史审核结果 · 人工复核仅保存在本机' : system.offline_demo ? '12 类服务示例 · 重审使用预设回执' : 'AI 辅助筛查，人工复核后确认'}</div></div>
       <div class="home-actions">
     <div class="home-status" aria-label="系统状态">
       <span class="status-item"><span class="dot"></span><span id="queueStatus" data-active="${system.offline_demo ? '离线演示' : worker.api_reachable ? '直连' : (worker.bridge_enabled ? 'rdterm 桥接' : '未连接')}"></span></span>
       <span class="status-item">${esc(system.model)}</span>
       <span class="status-item" id="homeAuto">自动审核 ${stats.auto_enabled ? '开' : '关'}</span>
       <span class="status-item">扫描 ${esc(system.scan_seconds)}s · 稳定 ${esc(system.quiet_seconds)}s</span>
-      <span class="status-item">审核历史 <b id="statVersions">${stats.versions}</b> 次</span>
     </div>
         <a class="btn small" href="#/orders">进入订单处理</a>
       </div>
     </div>
     <div class="stats-strip" id="homeStats">
-      <a class="card stat" href="#/orders"><span class="label">订单总数</span><b class="value" id="statTotal">${stats.total}</b></a>
-      <a class="card stat" href="#/orders?material=complete"><span class="label">材料齐全</span><b class="value" id="statComplete"></b></a>
-      <a class="card stat" href="#/orders?material=missing"><span class="label">待补材料</span><b class="value" id="statMissing"></b></a>
-      <div class="card stat"><span class="label">AI 已审核</span><b class="value" id="statAudited">${stats.audited}</b></div>
-      <a class="card stat" href="#/pending"><span class="label">未人工复核</span><b class="value" id="statPending">${stats.pending_review}</b></a>
-      <div class="card stat"><span class="label">排队 / 执行</span><b class="value" id="statQueue">${queueTotal}</b></div>
+      <a class="card stat" href="#/orders"><span class="label">订单总数</span><b class="value" id="statTotal"></b></a>
+      <a class="card stat" href="#/orders?progress=done"><span class="label">AI 已审核</span><b class="value" id="statAudited"></b></a>
+      <a class="card stat" id="pendingLink" href="#/orders?progress=pending"><span class="label" id="pendingLabel"></span><b class="value" id="statPending"></b></a>
+      <a class="card stat" href="#/orders?progress=failed"><span class="label">审核失败</span><b class="value" id="statFailed"></b></a>
+      <a class="card stat" href="#/orders?review=reviewed"><span class="label">已人工复核</span><b class="value" id="statReviewed"></b></a>
     </div>
 
 
@@ -1168,6 +1227,7 @@ async function renderHome() {
         <div id="materialOverview"></div>
         <div class="section-title"><h2>服务类别</h2><span class="sub" id="categoryCount">${stats.total} 笔订单</span></div>
         <div class="category-grid" id="categoryGrid"></div>
+        <section id="homeRecent" class="home-recent" hidden></section>
       </section>
       <div class="home-insight-stack">
         <section class="card" aria-labelledby="homeVisualTitle">
@@ -1177,7 +1237,7 @@ async function renderHome() {
             <header><h3 id="homeAnalysisTitle">AI 全部订单分析</h3><span id="homeAnalysisTiming" class="home-analysis-meta"></span></header>
             <p id="homeAnalysisText" role="status"></p>
           </section>
-          <section id="homeRecent" class="home-recent" hidden></section>
+          <section id="globalAnalysis" class="global-analysis" aria-label="全局分析"></section>
         </section>
       </div>
     </div>
@@ -1310,14 +1370,51 @@ const materialFilters = [
   ['start','缺开始照', o => !o.start_count],
   ['end','缺结束照', o => !o.end_count],
 ];
+function pendingAudit(o) {
+  return !['已审核','审核失败'].includes(o.audit_state);
+}
+function pendingLabel(rows) {
+  return rows.some(o => pendingAudit(o) && o.audit_state !== '未审核') ? '待完成' : '未审核';
+}
+function globalAnalysis(rows, totals, counts = {}) {
+  const total = rows.length;
+  const audited = rows.filter(o => o.audit_state === '已审核');
+  const rate = (n,d) => d ? (100*n/d).toFixed(1).replace(/\.0$/, '') + '%' : '—';
+  const heading = `<div class="section-title"><h2>全局分析</h2><small>本批 ${total} 笔 · ${categoryCounts(rows).length} 类服务</small></div>`;
+  if (!total) return heading + '<p>导入订单后，这里会显示审核覆盖率和需要核对的材料。</p>';
+  const remaining = total - audited.length;
+  const coverage = `<div class="coverage">
+    <div class="section-title"><b>审核覆盖率</b><strong>${rate(audited.length,total)}</strong></div>
+    <div class="coverage-track" aria-hidden="true"><i style="width:${100*audited.length/total}%"></i></div>
+    <p>已有 ${audited.length} 笔审核结果${remaining ? '，其余 ' + remaining + ' 笔未计入 AI 结论分布。' : '，已覆盖全部订单。'}</p>
+  </div>`;
+  if (!audited.length) return heading + coverage + '<p>暂无审核结果，暂时无法分析服务证据。</p>';
+  const notes = [];
+  if (totals.issue) notes.push(`有 ${totals.issue} 笔存在明确疑点，建议先核对相关照片和服务记录。`);
+  if (totals.limited) {
+    const partial = counts['证据不足且有部分服务线索'] || 0;
+    notes.push(`${totals.limited} 笔证据不足，占已审核订单的 ${rate(totals.limited,audited.length)}。${partial ? '其中 ' + partial + ' 笔仅能看到部分服务线索。' : ''}`);
+  }
+  const incomplete = counts['明确服务证据但无法核验全程'] || 0;
+  if (incomplete) notes.push(`${incomplete} 笔有明确服务证据，但仅凭照片无法核验服务全程。`);
+  const focus = ['issue','limited'].map(band => {
+    const groups = categoryCounts(audited.filter(o => auditRowBand(o) === band)).sort((a,b) => b[1]-a[1]);
+    return groups.map(([name,n]) =>
+      `<a class="analysis-focus" href="#/orders?ai=${band}&amp;category=${encodeURIComponent(name)}">
+        <span>${esc(name)}</span><b>${ORDER_AI_LABEL[band]} · ${n} 笔</b></a>`).join('');
+  }).join('');
+  return heading + coverage +
+    (notes.length ? '<h3>服务证据</h3>' + notes.map(s => '<p>' + esc(s) + '</p>').join('') : '') +
+    (focus ? '<h3>按服务类别核对</h3>' + focus : '<p>已审核订单中暂无明确疑点或证据不足的记录。</p>');
+}
 function recentOrders(rows) {
   const items = rows.slice().sort((a,b) => (b.start_time || '').localeCompare(a.start_time || '')).slice(0,5);
   if (!items.length) return '';
-  return '<h2>最近服务订单</h2>' + items.map(o =>
+  return '<h2>最近服务订单</h2><div class="recent-list" role="region" aria-label="最近服务订单" tabindex="0">' + items.map(o =>
     `<a href="#/order/${encodeURIComponent(o.order_id)}">
       <span>${esc(categoryGroup(o.category))}</span><span class="badge">${esc(progressLabel(o.audit_state) || '—')}</span>
-      <small>${esc(o.order_id)} · ${fmtTime(o.start_time)}</small>
-    </a>`).join('');
+      <small>${esc(o.order_id)}</small><time>${fmtTime(o.start_time)}</time>
+    </a>`).join('') + '</div>';
 }
 function materialOverview(rows) {
   const complete = rows.filter(completeMaterials).length;
@@ -1358,33 +1455,43 @@ async function readHomeFrame(knownStats) {
   const catEntries = categoryCounts(rows);
   const catMax = Math.max(1, ...catEntries.map(([, n]) => Number(n) || 0));
   const categories = catEntries.map(([name, count]) => `<a class="category-item" href="#/orders?category=${encodeURIComponent(name)}" title="${esc(name)}"><span>${esc(name)}</span><b>${esc(count)}</b><div class="category-meter" aria-hidden="true"><i style="width:${Math.max(0, Number(count) || 0) * 100 / catMax}%"></i></div></a>`).join('');
-  const frame = {categories, materials:materialOverview(rows), recent:recentOrders(rows), summary:summaryBadges(totals), preview:homePriorityPreview(rows)};
+  const progress = {
+    done:rows.filter(o => o.audit_state === '已审核').length,
+    pending:rows.filter(pendingAudit).length,
+    failed:rows.filter(o => o.audit_state === '审核失败').length,
+    label:pendingLabel(rows)
+  };
+  const frame = {categories, progress, analysis:globalAnalysis(rows,totals,stats.home_counts), materials:materialOverview(rows), recent:recentOrders(rows), summary:summaryBadges(totals), preview:homePriorityPreview(rows)};
   return {stats, frame};
 }
 function renderHomeStats(stats, frame, request) {
-  const counts = stats.jobs || {};
   const item = id => document.getElementById(id);
   setText(item('statTotal'), stats.total);
-  setText(item('statVersions'), stats.versions);
-  setText(item('statAudited'), stats.audited);
-  setText(item('statPending'), stats.pending_review);
-  setText(item('statQueue'), (counts.queued || 0) + (counts.running || 0));
+  setText(item('statReviewed'), stats.reviewed);
   setText(item('homeAuto'), '自动审核 ' + (stats.auto_enabled ? '开' : '关'));
   const status = item('queueStatus');
   setText(status, stats.queue_paused ? '队列已暂停' : status.dataset.active);
   status.previousElementSibling.className = 'dot ' + (stats.queue_paused ? '' : status.dataset.active === '未连接' ? 'err' : 'on');
   setText(item('categoryCount'), stats.total + ' 笔订单');
   if (frame) {
-    setText(item('statComplete'), frame.materials.complete);
-    setText(item('statMissing'), frame.materials.missing);
+    setText(item('statAudited'), frame.progress.done);
+    setText(item('statPending'), frame.progress.pending);
+    setText(item('pendingLabel'), frame.progress.label);
+    setText(item('statFailed'), frame.progress.failed);
+    item('statFailed').classList.toggle('has-failures', frame.progress.failed > 0);
     setMarkup(item('materialOverview'), frame.materials.html);
     setMarkup(item('homeRecent'), frame.recent);
-    item('homeRecent').hidden = !frame.recent || stats.home_summary?.state !== 'disabled';
+    item('homeRecent').hidden = !frame.recent;
+    setMarkup(item('globalAnalysis'), frame.analysis);
     setMarkup(item('categoryGrid'), frame.categories);
     setMarkup(item('visualSummary'), frame.summary);
     const preview = item('homeReviewPreview');
-    setMarkup(preview, frame.preview);
-    if (preview.hidden !== !frame.preview) preview.hidden = !frame.preview;
+    if (historyPreview) {
+      preview.hidden = true;
+    } else {
+      setMarkup(preview, frame.preview);
+      if (preview.hidden !== !frame.preview) preview.hidden = !frame.preview;
+    }
     lastHomeKey = homeSnapshotKey(stats);
   }
   showHomeSummary(stats.home_summary, request, stats.home_counts);
@@ -1427,10 +1534,17 @@ async function renderList(initialReview = '') {
   const prior = old && old.dataset.route === location.hash
     ? Object.fromEntries(keys.map(id => [id,document.getElementById(id).value])) : saved?.filters || {fCategory:params.get('category') || ''};
   const priorMaterial = old && old.dataset.route === listRoute
-    ? app.querySelector('.material-filters [aria-pressed=true]')?.dataset.filter : saved?.material;
+    ? old.dataset.scope : saved?.material;
   const options = (known,values) => [...new Set([...known,...values].filter(x => typeof x === 'string' && x.trim()))];
+  if (prior.fAi === undefined && ['issue','limited'].includes(params.get('ai'))) prior.fAi = params.get('ai');
   if (prior.fCategory) prior.fCategory=categoryGroup(prior.fCategory);
   const categories = categoryOptions(orders,prior.fCategory);
+  const progress = params.get('progress');
+  if (prior.fState === undefined) {
+    if (progress === 'done') prior.fState = '已审核';
+    if (progress === 'failed') prior.fState = '审核失败';
+    if (progress === 'pending') prior.fState = pendingLabel(orders);
+  }
   const states = options(['未审核','等待补档','等待材料','类别待确认','排队中','执行中','远端状态待核','回传待取','已审核','证据不足','审核失败'],
     [...orders.map(o => o.audit_state),prior.fState]);
   // Keep all supported audit choices, even when their current result count is zero.
@@ -1438,12 +1552,13 @@ async function renderList(initialReview = '') {
   const oldAiFilter = {'发现疑点，建议人工复核':'issue','证据不足':'limited','暂未发现明显疑点':'clear'};
   if (prior.fAi && !Object.hasOwn(ORDER_AI_LABEL, prior.fAi)) prior.fAi = oldAiFilter[prior.fAi] || '';
   const reviewStates = REVIEW_STATUSES;
-  if (prior.fReview && prior.fReview !== 'needs-review' && !reviewStates.includes(prior.fReview)) prior.fReview='';
+  if (prior.fReview === undefined && params.get('review') === 'reviewed') prior.fReview = 'reviewed';
+  if (prior.fReview && !['needs-review','reviewed',...reviewStates].includes(prior.fReview)) prior.fReview='';
 
   app.innerHTML = `
     <div class="orders-screen">
     <div class="order-title"><div><h1>${deletedMode ? '订单回收站' : '订单处理'}</h1>
-    ${!deletedMode && recentImport ? `<div role="status" id="importReceipt">${esc(recentImport.summary)}${recentImport.trash ? `<a href="#/orders/deleted">导入时有 ${recentImport.trash} 笔在回收站</a>` : ''}</div>` : ''}
+    ${!deletedMode && recentImport ? `<div role="status" id="importReceipt">${esc(recentImport.summary)}${recentImport.ids.size ? '<a href="#/orders?material=recent">查看最近导入</a>' : ''}${recentImport.trash ? `<a href="#/orders/deleted">导入时有 ${recentImport.trash} 笔在回收站</a>` : ''}</div>` : ''}
     <div class="sub" id="intakeHint" role="status">${deletedMode ? '审核历史保留；可恢复订单回到当前列表' : '筛选订单后进入详情，查看基础信息与 AI 分析'}</div></div><span class="sub" id="countHint"></span></div>
     <div class="card order-filter-card">
       <div class="filter-heading"><b id="selectionTitle">筛选</b><div class="toolbar">
@@ -1454,13 +1569,12 @@ async function renderList(initialReview = '') {
         <button class="btn small" id="deleteConfirm" hidden>批量删除</button>
         <button class="btn small" id="batchCancel" hidden>退出批量</button>
       </div></div>
-      <div class="material-filters" role="group" aria-label="订单材料"></div>
       <div id="tableWrap" role="region" aria-label="订单表格，区域内滚动" tabindex="0">
         <table class="order-grid">
           <colgroup>
             <col class="select-col" style="width:38px"><col class="id-col">
-            <col class="profile-col" style="width:96px"><col><col style="width:119px">
-            <col style="width:103px"><col style="width:120px"><col style="width:112px">
+            <col class="profile-col"><col class="service-col"><col>
+            <col><col class="ai-col"><col>
             ${deletedMode ? '<col style="width:78px">' : ''}
           </colgroup>
           <thead><tr>
@@ -1471,7 +1585,7 @@ async function renderList(initialReview = '') {
             <th>服务时间</th>
             <th><select id="fState" aria-label="AI 处理进度"><option value="">处理进度</option>${states.map(s => `<option value="${esc(s)}">${esc(progressLabel(s))}</option>`).join('')}</select></th>
             <th><select id="fAi" aria-label="AI 审核结果"><option value="">AI 审核结果</option>${aiStates.map(([value,label]) => `<option value="${esc(value)}">${esc(label)}</option>`).join('')}</select></th>
-            <th><select id="fReview" aria-label="人工复核"><option value="">人工复核</option><option value="needs-review" ${initialReview === 'needs-review' ? 'selected' : ''}>待人工复核</option>${reviewStates.map(s => `<option value="${esc(s)}">${esc(reviewLabel(s))}</option>`).join('')}</select></th>
+            <th><select id="fReview" aria-label="人工复核"><option value="">人工复核</option><option value="needs-review" ${initialReview === 'needs-review' ? 'selected' : ''}>待人工复核</option><option value="reviewed">已人工复核</option>${reviewStates.map(s => `<option value="${esc(s)}">${esc(reviewLabel(s))}</option>`).join('')}</select></th>
             ${deletedMode ? '<th>操作</th>' : ''}
           </tr></thead><tbody></tbody>
         </table>
@@ -1493,14 +1607,6 @@ async function renderList(initialReview = '') {
   if (!deletedMode && recentImport) filters.push(['recent','最近导入',o => recentImport.ids.has(o.order_id)]);
   const requested = priorMaterial || params.get('material');
   let material = filters.some(([key]) => key === requested) ? requested : 'all';
-  const bar = screen.querySelector('.material-filters');
-  bar.innerHTML = filters.map(([key,label]) => `<button type="button" data-filter="${key}">${label}<b></b></button>`).join('');
-  bar.onclick = ev => {
-    const button = ev.target.closest('button');
-    if (!button || batchBusy) return;
-    material = button.dataset.filter;
-    draw(true);
-  };
   const draw = (resetScroll = false, heldScroll = null) => {
     const c = document.getElementById('fCategory').value;
     const s = document.getElementById('fState').value;
@@ -1508,19 +1614,17 @@ async function renderList(initialReview = '') {
     const r = document.getElementById('fReview').value;
     const q = document.getElementById('fSearch').value.trim().toLowerCase();
     const matches = orders.filter(o =>
-      (!c || categoryGroup(o.category) === c) && (!s || o.audit_state === s) &&
+      (!c || categoryGroup(o.category) === c) && (!s || (s === '待完成' ? pendingAudit(o) : o.audit_state === s)) &&
       (!ai || auditRowBand(o) === ai) &&
-      (!r || (r === 'needs-review' ? !o.review : (o.review && o.review.status === r))) &&
+      (!r || (r === 'needs-review' ? !o.review : r === 'reviewed' ? !!o.review : o.review?.status === r)) &&
       (!q || o.order_id.toLowerCase().includes(q) || o.elder_name.toLowerCase().includes(q))
     );
-    for (const [key,,test] of filters) {
-      const btn = bar.querySelector('[data-filter="'+key+'"]');
-      btn.setAttribute('aria-pressed',String(key === material));
-      setText(btn.querySelector('b'), matches.filter(test).length);
-    }
-    const rows = matches.filter(filters.find(([key]) => key === material)[2])
+    const [,scope,test] = filters.find(([key]) => key === material);
+    const rows = matches.filter(test)
       .sort((x, y) => (y.start_time || '').localeCompare(x.start_time || ''));
     selected = new Set([...selected].filter(id => rows.some(o => o.order_id === id)));
+    screen.querySelector('#fCategory').dataset.scope = material;
+    screen.querySelector('h1').textContent = deletedMode ? '订单回收站' : material === 'all' ? '订单处理' : scope + '订单';
     document.getElementById('countHint').textContent = `显示 ${rows.length} / ${orders.length} 笔`;
     const wrap = document.getElementById('tableWrap');
     const offset = heldScroll || {top: wrap.scrollTop, left: wrap.scrollLeft};
@@ -1529,9 +1633,15 @@ async function renderList(initialReview = '') {
     screen.dataset.selecting = selecting ? '1' : '0';
     screen.dataset.profile = profile ? '1' : '0';
     const longest = orders.reduce((n,o) => Math.max(n,o.order_id.length), 19);
-    wrap.querySelector('.id-col').style.width = 'calc(' + longest + 'ch + 24px)';
-    wrap.querySelector('table').style.minWidth = 'calc(' + longest + 'ch + ' +
-      (631 + (selecting ? 38 : 0) + (profile ? 96 : 0) + (deletedMode ? 78 : 0)) + 'px)';
+    const table = wrap.querySelector('table');
+    const fixed = 24 + (selecting ? 38 : 0) + (deletedMode ? 78 : 0);
+    const columns = profile ? 6 : 5;
+    const share = `(100cqw - ${longest}ch - ${fixed}px) / ${columns}`;
+    table.querySelector('.id-col').style.width = `calc(${longest}ch + 24px)`;
+    // Distribute the remaining space evenly, reserving room for long categories and AI labels.
+    table.querySelector('.service-col').style.width = `max(176px, ${share})`;
+    table.querySelector('.ai-col').style.width = `max(124px, ${share})`;
+    table.style.minWidth = `calc(${longest}ch + ${fixed + 176 + 124 + (columns-2)*108}px)`;
     wrap.querySelectorAll('select').forEach(el => {
       el.classList.toggle('applied',!!el.value);
       el.title = el.options[el.selectedIndex]?.text || '';
@@ -1604,7 +1714,7 @@ async function renderList(initialReview = '') {
     batchBtn.title = !ready ? '请只勾选材料就绪且无进行中任务的订单' : '一次至多重审 200 笔';
     deleteConfirmBtn.disabled = batchBusy || !selected.size;
     cancelBatch.disabled = batchBusy;
-    screen.querySelectorAll('.rowCheck, thead input, thead select, .material-filters button').forEach(el => el.disabled = batchBusy);
+    screen.querySelectorAll('.rowCheck, thead input, thead select').forEach(el => el.disabled = batchBusy);
     const all = screen.querySelector('#checkAll');
     if (all) {
       const available = screen.querySelectorAll('.rowCheck').length;
@@ -1691,8 +1801,8 @@ async function renderList(initialReview = '') {
     if (info?.local_only) messages.unshift(info.local_only + ' 笔仅本地导入，需单笔或勾选审核');
     const hint = screen.querySelector('#intakeHint');
     hint.classList.toggle('warning', !!messages.length);
-    hint.hidden = !!recentImport && !messages.length;
-    setText(hint, messages.join('；') || '按材料缺失情况筛选，一笔订单可同时缺少多项材料。');
+    hint.hidden = !messages.length;
+    setText(hint, messages.join('；'));
   }
   showIntake(statsCache?.intake);
   screen.syncIntake = async info => {
@@ -1862,7 +1972,7 @@ function legacyAiSection(ai, note = '', legacy = false) {
     </div>`;
 }
 
-function aiSection(ai) {
+function aiSection(ai, rule = '') {
   const identity = ai.elder_identity || {};
   const service = ai.service_assessment || {};
   const completion = service.completion || {};
@@ -1900,6 +2010,7 @@ function aiSection(ai) {
         ${statusRow('serviceEvidence', '服务证据', service.level, serviceDetail, service.photo_ids)}
         ${statusRow('authenticity', '可见篡改迹象', auth.status, auth.basis, auth.photo_ids)}
       </div>
+      ${rule}
       <div class="analysis-focus-grid">
         <section class="analysis-focus-block"><h3>复核重点</h3>
           <div class="k sub">疑点与异常</div>${flagList(findings)}
@@ -1980,9 +2091,10 @@ function resultBody(detail) {
 }
 
 function analysisBody(detail) {
-  if (!detail.version || detail.version.status !== 'success') return '';
+  const rule = detail.service_rule ? `<details class="rule-note"><summary>查看本类取证规则 · R3</summary><p>${esc(detail.service_rule)}</p></details>` : '';
+  if (!detail.version || detail.version.status !== 'success') return rule;
   const screen = detail.screening;
-  if (screen && screen.processing !== '已审核') return '';
+  if (screen && screen.processing !== '已审核') return rule;
   const ai = detail.ai || {};
   const legacy=screen?.display_band==='legacy';
   let content;
@@ -1998,7 +2110,7 @@ function analysisBody(detail) {
         (ai.human_review_recommendation ? `<div class="analysis-recommendation">AI 原始建议：${esc(ai.human_review_recommendation)}</div>` : '');
       content=legacyAiSection(ai,note,true);
     } else {
-      content=aiSection(ai);
+      content=aiSection(ai,rule);
     }
   } catch {
     content='<div class="banner warn">原始字段格式不完整，不能作为可靠结论。</div>';
@@ -2216,7 +2328,7 @@ async function renderDetail(orderId, versionNo = null) {
             <p class="detail-version-loading sub" id="detailVersionLoading" role="status" hidden></p>
             <div id="resultWrap"><div class="banner warn" role="status" id="auditConflict" hidden></div>${resultBody(detail)}</div>
           </div>
-          <div id="analysisArea" class="ai-panel-content">${detail.service_rule ? `<details class="rule-note"><summary>查看本类取证规则 · R3</summary><p>${esc(detail.service_rule)}</p></details>` : ''}${analysisBody(detail)}</div>
+          <div id="analysisArea" class="ai-panel-content">${analysisBody(detail)}</div>
         </section>
       </div>
     </div>`;
@@ -2226,11 +2338,14 @@ async function renderDetail(orderId, versionNo = null) {
   board.dataset.binding = binding;
   board.dataset.viewKey = viewKey;
   bindDetailEvents(detail, imgs, reusable ? matchedPhoto : null);
+  if (detail.history_state === '未匹配') {
+    document.getElementById('analysisArea').insertAdjacentHTML('afterbegin','<div class="banner warn">历史记录与材料不匹配或校验未通过，已隐藏原结论。</div>');
+  }
   if (detail.viewing_history) {
     board.querySelectorAll('#saveReview, #auditBtn, #reviewNote, #reviewOptions input').forEach(el => el.disabled = true);
   }
   restoreDetailReadState(board, prior);
-  void checkAuditConsistency(detail, document.getElementById('auditConflict'));
+  if (!historyPreview) void checkAuditConsistency(detail, document.getElementById('auditConflict'));
   if (activeJob && !bridgeHold(activeJob.state)) watchJob(activeJob.id, () => refreshLatestDetail(orderId));
 }
 
@@ -2462,7 +2577,7 @@ function bindDetailEvents(detail, imgs, priorPhoto) {
     hint.textContent = '保存中…'; hint.className = 'sub';
     try {
       const saved = await api('/api/orders/' + encodeURIComponent(detail.order_id) + '/review', {
-        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Audit-Action': '1' },
         body: JSON.stringify({
           status: picked.value, note,
           version_no: detail.current_version_no ?? null,
@@ -2473,7 +2588,7 @@ function bindDetailEvents(detail, imgs, priorPhoto) {
       ordersCache = null;
       if (!save.isConnected) return;
       hint.textContent = '已保存'; hint.className = 'saved';
-      toast('人工复核结果已保存');
+      toast(historyPreview ? '已保存到本机复核库' : '人工复核结果已保存');
       stateLabel.innerHTML = reviewBadge(saved.review?.status || picked.value) +
         (saved.review?.updated_at ? `<span class="sub">保存于 ${esc(saved.review.updated_at)}（本地时间）</span>` : '');
     } catch (e) {
@@ -2913,7 +3028,7 @@ async function route() {
 
 window.addEventListener('hashchange', route);
 
-setInterval(refreshChrome, 3000);
+if (!historyPreview) setInterval(refreshChrome, 3000);
 setInterval(() => {
   if (document.getElementById('drawer').classList.contains('open')) {
     refreshTaskTab();

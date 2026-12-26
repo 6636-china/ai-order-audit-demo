@@ -13,7 +13,8 @@ HERE = Path(__file__).resolve().parents[1]
 DB = Path(os.environ.get('DEMO_DB', HERE / 'reviews.sqlite3'))
 _lock = threading.RLock()
 
-SCHEMA = """
+REVIEW_DB: Path | None = None
+REVIEW_SCHEMA = """
 CREATE TABLE IF NOT EXISTS reviews (
     order_id TEXT PRIMARY KEY,
     status TEXT NOT NULL,
@@ -32,6 +33,8 @@ CREATE TABLE IF NOT EXISTS review_history (
     saved_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_review_history_order ON review_history(order_id, id DESC);
+"""
+SCHEMA = REVIEW_SCHEMA + """
 CREATE TABLE IF NOT EXISTS versions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     order_id TEXT NOT NULL,
@@ -168,8 +171,19 @@ def restore_deleted_order(order_id: str) -> bool:
 
 # ---------- 人工复核 ----------
 
+def review_connect() -> sqlite3.Connection:
+    if REVIEW_DB is None:
+        return connect()
+    # History mode stores manual decisions separately. Only the disposable version
+    # snapshot is attached for the optimistic check in the same transaction.
+    conn = sqlite3.connect(REVIEW_DB, timeout=20)
+    conn.row_factory = sqlite3.Row
+    conn.execute('ATTACH DATABASE ? AS snapshot', (str(DB),))
+    return conn
+
+
 def reviews_all() -> dict[str, dict]:
-    with closing(connect()) as conn:
+    with closing(review_connect()) as conn:
         return {r['order_id']: {'status': r['status'], 'note': r['note'],
                                 'version_no': r['version_no'],
                                 'material_fingerprint': r['material_fingerprint'],
@@ -178,7 +192,7 @@ def reviews_all() -> dict[str, dict]:
 
 
 def review_get(order_id: str) -> dict | None:
-    with closing(connect()) as conn:
+    with closing(review_connect()) as conn:
         row = conn.execute('SELECT status,note,version_no,material_fingerprint,updated_at FROM reviews WHERE order_id=?', (order_id,)).fetchone()
         if not row:
             return None
@@ -188,7 +202,7 @@ def review_get(order_id: str) -> dict | None:
 
 
 def review_history_list(order_id: str, limit: int = 100) -> list[dict]:
-    with closing(connect()) as conn:
+    with closing(review_connect()) as conn:
         rows = conn.execute(
             'SELECT id,status,note,version_no,material_fingerprint,saved_at FROM review_history '
             'WHERE order_id=? ORDER BY id DESC LIMIT ?',
@@ -209,9 +223,10 @@ def review_upsert(order_id: str, status: str, note: str, *, version_no: int | No
                   material_fingerprint: str, expected_latest_version_no: int | None) -> dict | None:
     if not isinstance(material_fingerprint, str) or not material_fingerprint:
         raise ValueError('人工复核缺少材料指纹')
-    with _lock, closing(connect()) as conn, conn:
+    with _lock, closing(review_connect()) as conn, conn:
         conn.execute('BEGIN IMMEDIATE')
-        current = conn.execute('SELECT MAX(version_no) FROM versions WHERE order_id=?', (order_id,)).fetchone()[0]
+        versions = 'snapshot.versions' if REVIEW_DB is not None else 'versions'
+        current = conn.execute(f'SELECT MAX(version_no) FROM {versions} WHERE order_id=?', (order_id,)).fetchone()[0]
         if current != expected_latest_version_no:
             return None
         cur = conn.execute(

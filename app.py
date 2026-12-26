@@ -19,6 +19,27 @@ from starlette.datastructures import UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, Response
 from pydantic import BaseModel
 
+# Select disposable paths before importing modules that bind their paths at import time.
+_preview = None
+if __name__ == '__main__':
+    import argparse
+    import tempfile
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--history-preview', type=Path, metavar='DB', help='只读预览历史平台审核库')
+    parser.add_argument('--batch', type=Path, action='append', help='订单批次目录，可重复指定')
+    parser.add_argument('--port', type=int, default=8010)
+    args = parser.parse_args()
+    if bool(args.history_preview) != bool(args.batch):
+        parser.error('--history-preview 和 --batch 需要一起使用')
+    if args.history_preview:
+        _preview = tempfile.TemporaryDirectory(prefix='audit-history-')
+        temp = Path(_preview.name)
+        os.environ.update(DEMO_DB=str(temp / 'view.sqlite3'), AUDIT_DATA_ROOT=str(temp / 'datas'),
+                          DEMO_RUNS=str(temp / 'runs'), DEMO_CONFIG=str(temp / 'config.json'),
+                          DEMO_ARCHIVE=str(temp / 'archive'), AUDIT_EXECUTOR='direct',
+                          AUDIT_API_URL='http://127.0.0.1:1/v1/chat/completions', VLLM_API_KEY='')
+
 from audit import (
     bridge_recovery, audit_core, home_summary, screening, screening_legacy,
     catalog, batch_flow, store, standalone,
@@ -114,6 +135,16 @@ async def lifespan(_: FastAPI):
         # A restart must never resume an old queue or arm automatic review.
         store.queue_pause_set(True)
         store.setting_set('auto_enabled', '0')
+    if _preview:
+        snapshots = history_preview.load(args.history_preview, args.batch)
+        history_preview.local_reviews(args.history_preview)
+        app.state.order_source = lambda: snapshots
+        refresh_orders()
+        try:
+            yield
+        finally:
+            del app.state.order_source
+        return
     refresh_orders()
     if offline_demo():
         store.setting_set('auto_enabled','0')
@@ -220,6 +251,7 @@ def summary(order: dict, latest: dict | None, review: dict | None, last_success:
     view = screening_view(order,latest,last_success,active)
     return {
         'order_id': order['order_id'], 'category': order['category'],
+        **({'history_state': order['history_state']} if _preview else {}),
         'photo_category': order.get('photo_category'),
         'category_conflict': bool(order.get('category_conflict')),
         'batch_id': order.get('batch_id'), 'archived': bool(order.get('archived')),
@@ -265,9 +297,11 @@ def image_payload(order_id: str, order: dict, version=None) -> dict:
 @app.get('/', response_class=HTMLResponse)
 def home():
     page=(HERE / 'index.html').read_text(encoding='utf-8')
+    if _preview:
+        page = page.replace('<body>', '<body class="history-preview">')
     if offline_demo():
         page=page.replace('<body>', '<body class="offline-demo">').replace('<title>', '<title>离线演示 · ')
-    if not app.state.standalone:
+    if _preview or not app.state.standalone:
         page = page.replace('id="importOrders"', 'id="importOrders" hidden')
     return page
 
@@ -488,6 +522,7 @@ def detail(order_id: str, version: int | None = None):
         order = batch_flow.for_version(order, current) or dict(order, image_paths={'开始': [], '结束': []})
     payload = {
         'order_id': order_id, 'category': order['category'], 'elder_name': order['elder_name'],
+        **({'history_state': order['history_state']} if _preview else {}),
         'batch_id': order.get('batch_id'), 'archived': bool(order.get('archived')),
         'archive_integrity_missing': bool(order.get('archive_integrity_missing')),
         'elder_age': order['elder_age'], 'elder_code': order['elder_code'],
@@ -902,4 +937,11 @@ def set_auto(value: AutoInput):
 
 if __name__ == '__main__':
     import uvicorn
-    uvicorn.run(app, host='127.0.0.1', port=8010)
+    if _preview:
+        from audit import history_preview
+        app.middleware('http')(history_preview.guard)
+    try:
+        uvicorn.run(app, host='127.0.0.1', port=args.port, access_log=not _preview)
+    finally:
+        if _preview:
+            _preview.cleanup()

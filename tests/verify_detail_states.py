@@ -59,7 +59,8 @@ analysis_start = html.index('function analysisBody(')
 analysis_end = html.index('function ', analysis_start + 10)
 analysis_dispatch = html[analysis_start:analysis_end]
 assert 'content=legacyAiSection(ai,note,true)' in analysis_dispatch
-assert 'content=aiSection(ai)' in analysis_dispatch
+assert 'content=aiSection(ai,rule)' in analysis_dispatch
+assert current_renderer.index("statusRow('authenticity'") < current_renderer.index('${rule}') < current_renderer.index('复核重点')
 assert '.detail-ai-panel .badge.ai-partial { color: #92400e; background: #fef3c7; }' in html
 assert '.detail-ai-panel .badge.ai-missing { background: #fed7aa; font-weight: 400; }' in html
 assert "ai.review_summary" in html and "ai.service_assessment" in html

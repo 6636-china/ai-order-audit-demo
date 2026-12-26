@@ -26,7 +26,7 @@ assert "archive_integrity_missing" in html
 assert "['limited', '证据不足，待人工核实']" in html
 assert "? '未分类' : raw.trim()" in html
 assert "version_no: detail.current_version_no" in html
-assert "function legacyAiSection(" in html and "function aiSection(ai)" in html
+assert "function legacyAiSection(" in html and "function aiSection(ai, rule = '')" in html
 assert "service_status" not in html and "homeEvidenceTitle" not in html
 home_markup=html[html.index('async function renderHome()'):html.index('// Display grouping only')]
 home_start=home_markup.index('<div class="home-bottom">')
