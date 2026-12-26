@@ -228,6 +228,9 @@ def summary(order: dict, latest: dict | None, review: dict | None, last_success:
         'elder_profile_state': order.get('elder_profile_state', '已匹配'),
         'start_time': order['start_time'], 'end_time': order['end_time'],
         'photos_ready': order['photos_ready'],
+        'start_count': len(order['image_paths']['开始']),
+        'end_count': len(order['image_paths']['结束']),
+        'profile_complete': order.get('elder_profile_complete', True),
         'photo_count': len(order['image_paths']['开始']) + len(order['image_paths']['结束']),
         **view,
         'ai_status': view['visual_status'],  # legacy key remains visual, never combined
@@ -283,7 +286,9 @@ async def import_batch(request: Request):
         if not all(isinstance(f, UploadFile) for f in files):
             raise HTTPException(422, "请检查文件格式")
         result = await asyncio.to_thread(standalone.publish, files, form.getlist("times"))
-    await asyncio.to_thread(refresh_orders)
+    active = await asyncio.to_thread(refresh_orders)
+    result["in_trash"] = len(set(result["order_ids"]) & store.deleted_order_ids())
+    result["visible"] = sum(oid in active for oid in result["order_ids"])
     return result
 
 
@@ -300,12 +305,13 @@ def list_orders():
     active = store.active_for_screening()
     cursors = store.review_cursors(o['order_id'] for o in orders)
     config = audit_core.load_config()
+    reviewed = store.reviews_all()
     rows = []
     for o in orders:
         oid = o['order_id']
-        review, _, _ = current_review(o, latest.get(oid))
+        review = current_review(o, latest.get(oid))[0] if oid in reviewed else None
         item = summary(o, latest.get(oid), review, success.get(oid), active)
-        item['has_historical_review'] = bool(store.review_get(oid) and not review)
+        item['has_historical_review'] = oid in reviewed and not review
         try:
             item['selection_token'] = selection_token(o, batch_flow.fingerprint(o, config), cursors[oid])
         except (OSError, ValueError):
@@ -362,15 +368,18 @@ def _overview():
     legacy_results = 0
     audited = 0
     reviews = {}
+    reviewed = store.reviews_all()
     categories: dict[str, int] = {}
     ai_statuses: dict[str, int] = {}
     for order in orders.values():
         categories[order['category']] = categories.get(order['category'], 0) + 1
         current=batch_flow.visible(order,latest.get(order['order_id']))
         view=screening_view(order,current,active=active)
-        review, _, _ = current_review(order, latest.get(order['order_id']))
-        if review:
-            reviews[order['order_id']] = review
+        oid = order['order_id']
+        if oid in reviewed:
+            review, _, _ = current_review(order, latest.get(oid))
+            if review:
+                reviews[oid] = review
         grouped.add(view,order['order_id'] not in reviews)
         legacy_results+=int(view['result_format']=='旧版结果')
         audited+=int(bool(view['visual_status']))

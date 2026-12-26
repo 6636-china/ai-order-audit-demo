@@ -582,7 +582,7 @@
     .home-review-preview a > span:last-child { text-align:left; }
   }
 
-  #orderImport { width:min(452px,90vw); padding:24px; border:0; border-radius:14px; color:var(--text); box-shadow:0 20px 60px #07182840; }
+  #orderImport { width:min(508px,92vw); padding:24px; border:0; border-radius:14px; color:var(--text); box-shadow:0 20px 60px #07182840; }
   #orderImport::backdrop { background:#081a3166; }
   #orderImport h2 { margin:0; font-size:21px; }
   #orderImport p { color:var(--muted); font-size:14px; line-height:1.65; margin:12px 0; }
@@ -591,6 +591,21 @@
   #orderImport footer { justify-content:flex-end; padding-top:16px; border-top:1px solid var(--line); }
   #orderImport #importMessage.error { color:var(--danger); }
   #importOrders[hidden], #orderImport input[hidden] { display:none; }
+  #importMessage { white-space:pre-line; overflow-wrap:anywhere; }
+  #orderImport .choices button { flex:1; justify-content:center; }
+  .material-filters { display:flex; gap:5px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+  .material-filters button { font:inherit; font-size:13px; line-height:1.5; color:#475a71; padding:5px 10px; border:1px solid transparent; border-radius:6px; background:#f4f6f9; cursor:pointer; }
+  .material-filters b { margin-left:6px; font-variant-numeric:tabular-nums; }
+  .material-filters button:hover, .material-filters button[aria-pressed=true] { background:#eaf2ff; border-color:#bfd5fc; color:#1854b4; }
+  .material-filters button:disabled { cursor:default; }
+  .material-filters [data-filter=recent] { margin-left:auto; }
+  .order-grid .photo-tally { font-size:12px; margin-top:2px; color:var(--muted); }
+  .photo-tally span { white-space:nowrap; }
+  .photo-tally .missing, #intakeHint.warning { color:var(--warn); }
+  #intakeHint { overflow-wrap:anywhere; max-height:4.8em; overflow:auto; }
+  #countHint { flex-shrink:0; }
+  #importReceipt { color:#225c49; font-size:13px; }
+  #importReceipt a { margin-left:8px; }
 </style>
 </head>
 <body>
@@ -619,8 +634,8 @@
 <dialog id="orderImport" aria-labelledby="importTitle">
   <form method="dialog">
     <h2 id="importTitle">导入订单</h2>
-    <p>选择一个批次文件夹，包含「服务订单详情.xlsx」或「订单信息详情.xlsx」。请一并选入「老人信息.xlsx」和服务照片，缺少材料时会等待补齐。</p>
-    <div class="example">服务图片 / 服务类别 / 订单号 / 开始 或 结束</div>
+    <p>选择一个批次文件夹，或选择 Excel 表格（.xlsx）。系统按表头识别，文件名不限。订单表需有「订单号」或「订单编号」，可附含「用户编码、姓名、年龄」的老人表。</p>
+    <div class="example">服务图片 / 服务类别 / 订单号 / 开始或结束 / 照片</div>
     <div class="choices">
       <button class="btn" type="button" data-picker="batchFolder">选择文件夹</button>
       <button class="btn" type="button" data-picker="batchSheets">仅选表格</button>
@@ -681,6 +696,7 @@ const STATE_LABEL = { queued: '排队中', running: '执行中', succeeded: '已
 const STATE_CLASS = { queued: 'info', running: 'run', succeeded: 'ok', failed: 'danger', waiting_material: 'warn', dispatch_unknown: 'warn', return_pending: 'warn', cancelled: 'muted' };
 const bridgeHold = state => state === 'dispatch_unknown' || state === 'return_pending';
 let ordersCache = null;
+let recentImport = null;
 let statsCache = null;
 let queuePauseBusy = false;
 let selectedPhoto = { phase: '开始', index: 0 };
@@ -787,18 +803,30 @@ async function api(url, options) {
     input.onchange = () => {
       selected = [];
       submit.disabled = true;
-      let books = 0, photos = 0, bytes = 0;
+      const books = [];
+      let start = 0, end = 0, bytes = 0, ignored = 0;
       for (const file of input.files) {
         const path = file.webkitRelativePath ? file.webkitRelativePath.split('/').slice(1).join('/') : file.name;
-        if (/^(订单信息详情|服务订单详情)\.xlsx$/.test(path)) books++;
-        else if (/^(服务图片|服务照片)\/[^/]+\/[^/]+\/(开始|结束)\/[^/]+\.(jpg|jpeg|png|webp|bmp)$/i.test(path)) photos++;
-        else if (path !== '老人信息.xlsx') continue;
+        if (/^(?![.~])[^/]+\.xlsx$/i.test(path)) books.push(path);
+        else {
+          const photo = /^(服务图片|服务照片)\/[^/]+\/[^/]+\/(开始|结束)\/[^/]+\.(jpg|jpeg|png|webp|bmp)$/i.exec(path);
+          if (!photo) {
+            if (/\.(jpg|jpeg|png|webp|bmp)$/i.test(path) && !path.startsWith('.'))
+              return report('照片目录不符合要求：' + path + '\n请按上方结构整理后重新选择。',true);
+            ignored++;
+            continue;
+          }
+          if (photo[2] === '开始') start++; else end++;
+        }
+        if (!file.size || file.size > 32*1024*1024) return report('文件为空或超过 32 MB：' + path,true);
         bytes += file.size;
         selected.push({file,path});
       }
-      if (books !== 1) return report('请选择直接包含一份订单表的批次文件夹，或单独选择订单表。',true);
+      if (!books.length || books.length > 2) return report('批次顶层需有一份订单表，可附一份老人表。当前找到 ' + books.length + ' 份 Excel。',true);
       if (bytes > 512*1024*1024 || selected.length > 2000) return report('每批最多 2000 个文件、512 MB。大批次请放入 datas/pending。',true);
-      report('已选 ' + (selected.length-photos) + ' 张表格、' + photos + ' 张照片。' + (photos ? '重复订单会自动跳过。' : '没有照片的订单会等待补充材料。'));
+      report(books.join('、') + '\n开始照片 ' + start + ' 张 · 结束照片 ' + end + ' 张 · ' +
+        (bytes/1048576).toFixed(2) + ' MB' + (ignored ? ' · 忽略 ' + ignored + ' 个其他文件' : '') +
+        '\n' + ((!start || !end) ? '照片不完整，导入后可筛选缺件订单。' : '重复订单会跳过，已有完整材料不会被缺件覆盖。'));
       submit.disabled = false;
     };
   }
@@ -814,9 +842,10 @@ async function api(url, options) {
     report('正在校验订单和照片…');
     try {
       const r = await api('/api/import',{method:'POST',headers:{'X-Audit-Action':'1'},body:form});
+      recentImport = {ids:new Set(r.order_ids), summary:'最近导入 · 新增 ' + r.added + ' 笔，更新 ' + r.updated +
+        ' 笔，重复 ' + r.unchanged + ' 笔', trash:r.in_trash};
       dialog.close();
       ordersCache = null;
-      toast('新增 ' + r.added + ' 笔，更新 ' + r.updated + ' 笔，跳过重复 ' + r.unchanged + ' 笔。');
       if (location.hash !== '#/orders') location.hash = '#/orders';
       else {
         document.getElementById('batchCancel')?.click();
@@ -824,7 +853,7 @@ async function api(url, options) {
         await renderList();
       }
       void refreshChrome();
-    } catch (error) { report(error.message,true); }
+    } catch (error) { if (dialog.open) report(error.message,true); else toast('导入已完成，列表刷新失败，请刷新页面'); }
     finally {
       busy = false;
       dialog.querySelectorAll('button').forEach(b => b.disabled = false);
@@ -1096,7 +1125,7 @@ function homePriorityPreview(rows) {
 // Read the two endpoints together. Never publish new counters with old charts.
 let lastHomeKey = '';
 function homeSnapshotKey(s) {
-  return JSON.stringify([s.total,s.audited,s.versions,s.pending_review,s.legacy_results,s.ai_statuses,s.categories,s.home_summary?.aggregate_hash]);
+  return JSON.stringify([s.intake?.revision,s.total,s.audited,s.versions,s.pending_review,s.legacy_results,s.ai_statuses,s.categories,s.home_summary?.aggregate_hash]);
 }
 function alignedHomeCounts(stats, rows) {
   if (!Array.isArray(rows)) return false;
@@ -1179,6 +1208,8 @@ async function renderList(initialReview = '') {
   const old = document.getElementById('fCategory');
   const prior = old && old.dataset.route === location.hash
     ? Object.fromEntries(keys.map(id => [id,document.getElementById(id).value])) : {};
+  const priorMaterial = old && old.dataset.route === listRoute
+    ? app.querySelector('.material-filters [aria-pressed=true]')?.dataset.filter : null;
   const options = (known,values) => [...new Set([...known,...values].filter(x => typeof x === 'string' && x.trim()))];
   if (prior.fCategory) prior.fCategory=categoryGroup(prior.fCategory);
   const categories = categoryOptions(orders,prior.fCategory);
@@ -1193,7 +1224,9 @@ async function renderList(initialReview = '') {
 
   app.innerHTML = `
     <div class="orders-screen">
-    <div class="order-title"><div><h1>${deletedMode ? '订单回收站' : '订单处理'}</h1><div class="sub" id="intakeHint" role="status">${deletedMode ? '审核历史保留；可恢复订单回到当前列表' : '筛选订单后进入详情，查看基础信息与 AI 分析'}</div></div><span class="sub" id="countHint"></span></div>
+    <div class="order-title"><div><h1>${deletedMode ? '订单回收站' : '订单处理'}</h1>
+    ${!deletedMode && recentImport ? `<div role="status" id="importReceipt">${esc(recentImport.summary)}${recentImport.trash ? `<a href="#/orders/deleted">导入时有 ${recentImport.trash} 笔在回收站</a>` : ''}</div>` : ''}
+    <div class="sub" id="intakeHint" role="status">${deletedMode ? '审核历史保留；可恢复订单回到当前列表' : '筛选订单后进入详情，查看基础信息与 AI 分析'}</div></div><span class="sub" id="countHint"></span></div>
     <div class="card order-filter-card">
       <div class="filter-heading"><b id="selectionTitle">筛选</b><div class="toolbar">
         <button class="btn primary small" id="batchMode" ${deletedMode ? 'hidden' : ''}>批量操作</button>
@@ -1203,6 +1236,7 @@ async function renderList(initialReview = '') {
         <button class="btn small" id="deleteConfirm" hidden>批量删除</button>
         <button class="btn small" id="batchCancel" hidden>退出批量</button>
       </div></div>
+      <div class="material-filters" role="group" aria-label="订单材料"></div>
       <div id="tableWrap" role="region" aria-label="订单表格，区域内滚动" tabindex="0">
         <table class="order-grid">
           <colgroup>
@@ -1237,24 +1271,48 @@ async function renderList(initialReview = '') {
   let batchBusy = false;
   const selectable = o => o.selection_token && o.photos_ready && !o.category_conflict &&
     !['等待材料','排队中','执行中','远端状态待核','回传待取'].includes(o.audit_state);
+  const filters = [
+    ['all','全部', () => true],
+    ['complete','材料齐全', o => o.profile_complete && o.photos_ready],
+    ['profile','缺档案', o => !o.profile_complete],
+    ['start','缺开始照', o => !o.start_count],
+    ['end','缺结束照', o => !o.end_count],
+  ];
+  if (!deletedMode && recentImport) filters.push(['recent','最近导入',o => recentImport.ids.has(o.order_id)]);
+  let material = priorMaterial || 'all';
+  const bar = screen.querySelector('.material-filters');
+  bar.innerHTML = filters.map(([key,label]) => `<button type="button" data-filter="${key}">${label}<b></b></button>`).join('');
+  bar.onclick = ev => {
+    const button = ev.target.closest('button');
+    if (!button || batchBusy) return;
+    material = button.dataset.filter;
+    draw(true);
+  };
   const draw = (resetScroll = false, heldScroll = null) => {
     const c = document.getElementById('fCategory').value;
     const s = document.getElementById('fState').value;
     const ai = document.getElementById('fAi').value;
     const r = document.getElementById('fReview').value;
     const q = document.getElementById('fSearch').value.trim().toLowerCase();
-    const rows = orders.filter(o =>
+    const matches = orders.filter(o =>
       (!c || categoryGroup(o.category) === c) && (!s || o.audit_state === s) &&
       (!ai || auditRowBand(o) === ai) &&
       (!r || (r === 'needs-review' ? !o.review : (o.review && o.review.status === r))) &&
       (!q || o.order_id.toLowerCase().includes(q) || o.elder_name.toLowerCase().includes(q))
-    ).sort((x, y) => (y.start_time || '').localeCompare(x.start_time || ''));
+    );
+    for (const [key,,test] of filters) {
+      const btn = bar.querySelector('[data-filter="'+key+'"]');
+      btn.setAttribute('aria-pressed',String(key === material));
+      setText(btn.querySelector('b'), matches.filter(test).length);
+    }
+    const rows = matches.filter(filters.find(([key]) => key === material)[2])
+      .sort((x, y) => (y.start_time || '').localeCompare(x.start_time || ''));
     selected = new Set([...selected].filter(id => rows.some(o => o.order_id === id)));
     document.getElementById('countHint').textContent = `显示 ${rows.length} / ${orders.length} 笔`;
     const wrap = document.getElementById('tableWrap');
     const offset = heldScroll || {top: wrap.scrollTop, left: wrap.scrollLeft};
     const profile = orders.some(o => o.elder_name || o.elder_age);
-    document.getElementById('fSearch').placeholder = profile ? '订单编号或老人姓名' : '订单编号';
+    document.getElementById('fSearch').placeholder = profile ? '订单编号或姓名' : '订单编号';
     screen.dataset.selecting = selecting ? '1' : '0';
     screen.dataset.profile = profile ? '1' : '0';
     const longest = orders.reduce((n,o) => Math.max(n,o.order_id.length), 19);
@@ -1269,8 +1327,9 @@ async function renderList(initialReview = '') {
       ${rows.length ? rows.map(o => `<tr data-id="${esc(o.order_id)}" class="${selected.has(o.order_id) ? 'selected' : ''}">
         ${selecting ? `<td><input type="checkbox" class="rowCheck" aria-label="选择订单 ${esc(o.order_id)}" data-id="${esc(o.order_id)}" ${selected.has(o.order_id) ? 'checked' : ''}></td>` : ''}
         <td class="mono order-id" title="${esc(o.order_id)}">${esc(o.order_id)}</td>
-        ${profile ? `<td class="list-center order-name" title="${esc(o.elder_name)}">${esc(o.elder_name || '—')}${o.elder_age ? `<div class="sub">${esc(o.elder_age)}岁</div>` : ''}</td>` : ''}
-        <td class="list-center">${esc(categoryGroup(o.category))}</td>
+        ${profile ? `<td class="list-center order-name" title="${esc(o.elder_name)}">${esc(o.elder_name === '未找到老人信息' ? '待补档' : o.elder_name || '—')}${o.elder_age ? `<div class="sub">${esc(o.elder_age)}岁</div>` : ''}</td>` : ''}
+        <td class="list-center">${esc(categoryGroup(o.category))}
+          <div class="photo-tally"><span class="${o.start_count ? '' : 'missing'}">开始 ${o.start_count} 张</span> · <span class="${o.end_count ? '' : 'missing'}">结束 ${o.end_count} 张</span></div></td>
         <td class="mono list-center order-time">${fmtTime(o.start_time)}</td>
         <td class="list-center">${esc(progressLabel(o.audit_state) || '—')}</td>
         <td class="list-center">${auditRowBand(o) || o.audit_state === '已审核' ? orderAuditBadge(o) : '—'}${o.prior_success_no ? `<br><span class="sub">此前成功：第${esc(o.prior_success_no)}次</span>` : ''}</td>
@@ -1327,7 +1386,7 @@ async function renderList(initialReview = '') {
     batchBtn.title = !ready ? '请只勾选材料就绪且无进行中任务的订单' : '一次至多重审 200 笔';
     deleteConfirmBtn.disabled = batchBusy || !selected.size;
     cancelBatch.disabled = batchBusy;
-    screen.querySelectorAll('.rowCheck, thead input, thead select').forEach(el => el.disabled = batchBusy);
+    screen.querySelectorAll('.rowCheck, thead input, thead select, .material-filters button').forEach(el => el.disabled = batchBusy);
     const all = screen.querySelector('#checkAll');
     if (all) {
       const available = screen.querySelectorAll('.rowCheck').length;
@@ -1342,6 +1401,7 @@ async function renderList(initialReview = '') {
   document.getElementById('resetFilters').onclick = () => {
     ['fCategory','fState','fAi','fReview'].forEach(id => document.getElementById(id).value = '');
     document.getElementById('fSearch').value = '';
+    material = 'all';
     selected.clear();
     draw(true);
   };
@@ -1408,9 +1468,13 @@ async function renderList(initialReview = '') {
     }
   };
   function showIntake(info) {
+    if (deletedMode) return;
     const messages = (info?.notices || []).map(x => x.batch + '：' + x.reason);
     if (info?.local_only) messages.unshift(info.local_only + ' 笔仅本地导入，需单笔或勾选审核');
-    setText(document.getElementById('intakeHint'), messages.join('；') || '筛选订单后进入详情，查看基础信息与 AI 分析');
+    const hint = screen.querySelector('#intakeHint');
+    hint.classList.toggle('warning', !!messages.length);
+    hint.hidden = !!recentImport && !messages.length;
+    setText(hint, messages.join('；') || '按材料缺失情况筛选，一笔订单可同时缺少多项材料。');
   }
   showIntake(statsCache?.intake);
   screen.syncIntake = async info => {

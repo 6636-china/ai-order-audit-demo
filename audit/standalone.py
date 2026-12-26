@@ -14,6 +14,7 @@ from pathlib import Path, PureWindowsPath
 from xml.etree.ElementTree import ParseError
 
 from fastapi import HTTPException
+from openpyxl import load_workbook
 from PIL import Image
 
 from . import batch_flow, catalog, store
@@ -21,7 +22,9 @@ from .worker import material_key
 
 ROOT = Path(os.environ.get("AUDIT_DATA_ROOT") or Path(__file__).resolve().parents[1] / "datas").expanduser().resolve()
 MAX_BYTES = 512 * 1024 * 1024
-BOOKS = {"订单信息详情.xlsx", "服务订单详情.xlsx"}
+ORDER_KEYS = ("订单号", "订单编号")
+ORDER_FIELDS = ("被服务人编码", "服务类别", "服务项目编码", "服务开始时间", "服务结束时间",
+                "服务地址", "执行人姓名", "执行人员姓名", "执行人编码", "当前服务状态", "终止时间")
 ORDER = r"[A-Za-z0-9_-]{1,80}"
 PHASES = ("开始", "结束")
 EXTENSIONS = catalog.EXTS
@@ -30,40 +33,90 @@ log = logging.getLogger(__name__)
 _report = {}
 
 
+class ImportIssue(ValueError):
+    """Safe, actionable message without any cell values."""
+
+
+def read_tables(path, result, elders, sources):
+    """Recognize sheets by headers, even with a cover sheet or export title."""
+    # Explicitly release the file on Windows even if validation stops mid-sheet.
+    with path.open("rb") as stream, closing(load_workbook(
+            stream, read_only=True, data_only=True, keep_links=False)) as book:
+        for sheet in book.worksheets:
+            rows = enumerate(sheet.iter_rows(values_only=True), 1)
+            label = f"{path.name} / {sheet.title}"
+            for number, values in rows:
+                if number > 10:
+                    break
+                header = [catalog.text(v) for v in values]
+                ids = [key for key in ORDER_KEYS if key in header]
+                people = "用户编码" in header and any(k in header for k in ("name", "姓名", "年龄"))
+                if not ids and not people:
+                    continue
+                if len(ids) > 1 or (ids and people):
+                    raise ImportIssue(f"{label} 第 {number} 行：表头不明确，请保留一列订单编号并将老人表分开")
+                role = "订单表" if ids else "老人表"
+                fields = (*ids, *ORDER_FIELDS) if ids else ("用户编码", "name", "姓名", "年龄")
+                for key in fields:
+                    if header.count(key) > 1:
+                        raise ImportIssue(f"{label} 第 {number} 行：{key} 列重复")
+                if role in sources:
+                    raise ImportIssue(f"{role}重复：{sources[role]} 和 {label}，请只保留一份")
+                sources[role] = label
+                columns = {k: i for i, k in enumerate(header) if k in fields}
+                seen = {}
+                for line, cells in rows:
+                    if not any(catalog.text(v) for v in cells):
+                        continue
+                    row = {k: cells[i] for k, i in columns.items() if i < len(cells)}
+                    key = ids[0] if ids else "用户编码"
+                    code = catalog.text(row.get(key))
+                    if ids and not re.fullmatch(ORDER, code):
+                        raise ImportIssue(f"{label} 第 {line} 行：{key} 为空或无效，仅支持 1–80 位字母、数字、下划线和短横线")
+                    if not code:
+                        continue
+                    if code in seen:
+                        raise ImportIssue(f"{label} 第 {line} 行：{key} 与第 {seen[code]} 行重复")
+                    seen[code] = line
+                    if ids:
+                        result[code] = {k: catalog.text(row.get(k)) for k in ORDER_FIELDS}
+                    else:
+                        elders[code] = {"name": row.get("name") or row.get("姓名"), "年龄": row.get("年龄")}
+                if ids and not seen:
+                    raise ImportIssue(f"{label} 只有表头，没有订单数据")
+                break
+
+
 @lru_cache(maxsize=32)
-def tables(book, people, revision):
-    # Cache only fields used for local display and material matching.
-    elders = {}
-    for row in catalog.read_sheet(people) if people else ():
-        code = catalog.text(row.get("用户编码"))
-        if not code:
-            continue
-        if code in elders:
-            raise ValueError("老人编码重复")
-        elders[code] = {"name": row.get("name") or row.get("姓名"), "年龄": row.get("年龄")}
-    keys = ("被服务人编码", "服务类别", "服务项目编码", "服务开始时间", "服务结束时间",
-            "服务地址", "执行人姓名", "执行人员姓名", "执行人编码", "当前服务状态", "终止时间")
-    result = {}
-    for row in catalog.read_sheet(book):
-        oid = catalog.text(row.get("订单号") or row.get("订单编号"))
-        if not re.fullmatch(ORDER, oid) or oid in result:
-            raise ValueError("订单编号无效或重复")
-        result[oid] = {key: catalog.text(row.get(key)) for key in keys}
+def tables(books, revision, *, upload=False):
+    result, elders, sources = {}, {}, {}
+    for path in books:
+        try:
+            validate(path)
+            before = len(sources)
+            read_tables(path, result, elders, sources)
+            if len(sources) == before and upload:
+                raise ImportIssue(f"{path.name} 前 10 行未找到“订单号 / 订单编号”或老人表的“用户编码、姓名、年龄”表头")
+        except ImportIssue:
+            raise
+        except Exception as exc:
+            raise ImportIssue(f"{path.name} 无法读取，请关闭占用或重新另存为 .xlsx") from exc
+    if not result:
+        raise ImportIssue("未识别订单表，请在前 10 行提供“订单号”或“订单编号”列")
     return result, elders
 
 
-def read_batch(folder, archived=False):
+def read_batch(folder, archived=False, *, upload=False):
     safe = batch_flow.safe
     safe(folder)
-    books = [safe(folder / name) for name in BOOKS if (folder / name).is_file()]
+    if any(folder.glob("~$*.xlsx")):
+        raise ImportIssue("检测到临时文件，请先关闭正在编辑的表格")
+    books = tuple(sorted(safe(p) for p in folder.iterdir()
+                         if p.suffix.lower() == ".xlsx" and not p.name.startswith(".") and p.is_file()))
     if not books:
         return {}, 0
-    if len(books) != 1 or any(folder.glob("~$*")):
-        raise ValueError("订单表重复或正在编辑")
-    people = folder / "老人信息.xlsx"
-    people = safe(people) if people.is_file() else None
-    revision = tuple((p.stat().st_mtime_ns, p.stat().st_size) for p in (*books, people) if p)
-    rows, elders = tables(books[0], people, revision)
+    revision = tuple((p.stat().st_mtime_ns, p.stat().st_size) for p in books)
+    rows, elders = tables(books, revision, upload=upload)
     groups = {}
     for name in ("服务图片", "服务照片"):
         album = folder / name
@@ -76,7 +129,7 @@ def read_batch(folder, archived=False):
                 if not directory.is_dir() or directory.name not in rows:
                     continue
                 if directory.name in groups:
-                    raise ValueError("照片目录重复")
+                    raise ImportIssue(f"订单 {directory.name} 的照片目录重复，请保留一份")
                 groups[directory.name] = safe(directory)
     result = {}
     for oid, row in rows.items():
@@ -85,7 +138,7 @@ def read_batch(folder, archived=False):
         images = {phase: [] for phase in PHASES}
         if directory:
             if category and category != directory.parent.name:
-                raise ValueError("订单与照片类别冲突")
+                raise ImportIssue(f"订单 {oid} 的照片目录与服务类别不一致")
             category = directory.parent.name
             for phase in PHASES:
                 stage = directory / phase
@@ -109,6 +162,8 @@ def batches():
     for parent in (ROOT, ROOT / "processed", ROOT / "pending"):
         if not parent.is_dir():
             continue
+        if parent != ROOT:
+            yield parent, parent == ROOT / "processed"
         for folder in sorted(batch_flow.safe(parent).iterdir()):
             if folder.name.startswith(".") or not folder.is_dir():
                 continue
@@ -119,7 +174,7 @@ def batches():
 
 def scan():
     # Select one intact export per order. Never merge photos from different batches.
-    orders, ranks, notices = {}, {}, []
+    orders, ranks, notices, revisions = {}, {}, [], {}
     with _lock:
         # Protect even failed attempts without a version and archived IDs exported again.
         with closing(store.connect()) as db:
@@ -137,14 +192,17 @@ def scan():
                     photos = catalog.photo_signature(order)
                     newest = max([revision, *(p[-1] for p in photos)])
                     rank = (not archived, newest, len(photos), order["elder_profile_complete"], str(folder))
-                    if oid not in ranks or rank > ranks[oid]:
-                        orders[oid], ranks[oid] = order, rank
+                    if oid in ranks and rank <= ranks[oid]:
+                        continue
+                    orders[oid], ranks[oid] = order, rank
+                    revisions[oid] = (rank, order["input_row"], photos)
             except Exception as exc:
                 log.warning("跳过暂不可读的批次，下轮重试 (%s)", type(exc).__name__)
-                notices.append(dict(batch=folder.name, reason="请检查表格、照片目录或文件占用"))
+                reason = str(exc) if isinstance(exc, ImportIssue) else "请检查表格、照片目录或文件占用"
+                notices.append(dict(batch=folder.name, reason=reason))
         for oid in manual_only.intersection(orders):
             orders[oid]["local_only"] = True
-        _report.update(revision=batch_flow.digest([ranks, notices]), notices=notices)
+        _report.update(revision=batch_flow.digest([revisions, notices]), notices=notices)
     return orders
 
 
@@ -169,7 +227,7 @@ def safe_parts(name):
         for part in parts
     ):
         raise ValueError
-    if len(parts) == 1 and name in BOOKS | {"老人信息.xlsx"}:
+    if len(parts) == 1 and Path(name).suffix.lower() == ".xlsx" and not name.startswith("~$"):
         return parts
     if (
         len(parts) == 5
@@ -183,7 +241,7 @@ def safe_parts(name):
 
 
 def validate(path):
-    if path.suffix == ".xlsx":
+    if path.suffix.lower() == ".xlsx":
         with zipfile.ZipFile(path) as archive:
             if sum(i.file_size for i in archive.infolist()) > 128 * 1024 * 1024:
                 raise ValueError
@@ -203,6 +261,8 @@ def publish(files, times):
     try:
         if not files or (times and len(times) != len(files)):
             raise ValueError
+        if sum((f.filename or "").lower().endswith(".xlsx") for f in files) not in (1, 2):
+            raise ImportIssue("请选择一份订单表，可附一份老人表")
         checks = []
         total = 0
         for i, upload in enumerate(files):
@@ -215,13 +275,17 @@ def publish(files, times):
             path.parent.mkdir(parents=True, exist_ok=True)
             with path.open("xb") as stream:
                 shutil.copyfileobj(upload.file, stream)
-            validate(path)
+            if len(parts) == 5:
+                try:
+                    validate(path)
+                except (ValueError, OSError, SyntaxError, Image.DecompressionBombError) as exc:
+                    raise ImportIssue(f"{upload.filename} 无法读取，请检查图片格式和文件完整性") from exc
             with path.open("rb") as stream:
                 checks.append((upload.filename, hashlib.file_digest(stream, "sha256").hexdigest()))
             if times and len(parts) == 5:
                 stamp = int(times[i]) / 1000
                 os.utime(path, (stamp, stamp))
-        batch, _ = read_batch(folder)
+        batch, _ = read_batch(folder, upload=True)
         if not batch or sum(len(photo_ids(o)) for o in batch.values()) != sum("/" in k for k, _ in checks):
             raise HTTPException(422, "请检查订单号、照片目录，且每批只放一份订单表")
         key = hashlib.sha256(repr(sorted(checks)).encode()).hexdigest()
@@ -245,11 +309,13 @@ def publish(files, times):
                 if added or updated:
                     folder.rename(target)
             return dict(
-                added=added,
+                order_ids=list(batch), added=added,
                 updated=updated,
                 unchanged=len(batch) - added - updated,
                 photos=sum(len(photo_ids(o)) for o in batch.values()),
             )
+    except ImportIssue as exc:
+        raise HTTPException(422, str(exc)) from exc
     except HTTPException:
         raise
     except (
