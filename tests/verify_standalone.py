@@ -86,6 +86,7 @@ def browser_checks(url, folder, sheet, get):
         expect(loc('#statReviewed')).to_have_text('0')
         columns = loc('.home-bottom > *').evaluate_all('nodes => nodes.map(n => n.getBoundingClientRect().width)')
         assert len(columns) == 2 and abs(columns[0]-columns[1]) < 1, columns
+        assert loc('#categoryGrid').evaluate("e => getComputedStyle(e).gridTemplateColumns.split(' ').length") == 3
         loc('#statReviewed').click()
         expect(loc('#fReview')).to_have_value('reviewed')
         expect(loc('tr[data-id]')).to_have_count(0)
