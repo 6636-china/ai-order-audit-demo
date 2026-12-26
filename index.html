@@ -593,6 +593,13 @@
   #importOrders[hidden], #orderImport input[hidden] { display:none; }
   #importMessage { white-space:pre-line; overflow-wrap:anywhere; }
   #orderImport .choices button { flex:1; justify-content:center; }
+  #orderImport [hidden] { display:none; }
+  #orderImport .import-tabs { display:flex; gap:4px; background:#eff3f9; padding:4px; margin-top:16px; border-radius:9px; }
+  #orderImport .import-tabs button { font:inherit; font-size:14px; flex:1; color:var(--muted); border:0; background:transparent; border-radius:6px; padding:8px; cursor:pointer; }
+  #orderImport .import-tabs [aria-pressed=true] { background:white; color:var(--brand); font-weight:600; box-shadow:0 1px 4px #16294918; }
+  #orderImport .example { overflow-wrap:anywhere; }
+  #orderImport .error { max-height:130px; overflow:auto; }
+  #addOrderPhotos { margin-left:8px; }
   .material-filters { display:flex; gap:5px; flex-wrap:wrap; align-items:center; margin-top:10px; }
   .material-filters button { font:inherit; font-size:13px; line-height:1.5; color:#475a71; padding:5px 10px; border:1px solid transparent; border-radius:6px; background:#f4f6f9; cursor:pointer; }
   .material-filters b { margin-left:6px; font-variant-numeric:tabular-nums; }
@@ -633,14 +640,24 @@
 
 <dialog id="orderImport" aria-labelledby="importTitle">
   <form method="dialog">
-    <h2 id="importTitle">导入订单</h2>
-    <p>选择一个批次文件夹，或选择 Excel 表格（.xlsx）。系统按表头识别，文件名不限。订单表需有「订单号」或「订单编号」，可附含「用户编码、姓名、年龄」的老人表。</p>
+    <h2 id="importTitle">订单材料</h2>
+    <div class="import-tabs" role="group" aria-label="操作类型">
+      <button type="button" id="newBatch" aria-pressed="true">导入订单</button>
+      <button type="button" id="supplementBatch" aria-pressed="false">补充材料</button>
+    </div>
+    <p id="importHelp">选择一个批次文件夹，或选择 Excel 表格（.xlsx）。系统按表头识别，文件名不限。订单表需有「订单号」或「订单编号」，可附含「用户编码、姓名、年龄」的老人表。</p>
     <div class="example">服务图片 / 服务类别 / 订单号 / 开始或结束 / 照片</div>
     <div class="choices">
       <button class="btn" type="button" data-picker="batchFolder">选择文件夹</button>
       <button class="btn" type="button" data-picker="batchSheets">仅选表格</button>
       <input id="batchFolder" type="file" webkitdirectory multiple hidden>
       <input id="batchSheets" type="file" multiple accept=".xlsx" hidden>
+    </div>
+    <div class="choices" id="phasePickers" hidden>
+      <button class="btn" type="button" data-picker="startFiles" data-phase="开始">选择开始照片</button>
+      <button class="btn" type="button" data-picker="endFiles" data-phase="结束">选择结束照片</button>
+      <input id="startFiles" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.bmp" hidden>
+      <input id="endFiles" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.bmp" hidden>
     </div>
     <p id="importMessage" role="status">也可以将批次文件夹放到 datas/pending，系统会自动扫描。</p>
     <footer><button class="btn" id="importCancel">取消</button>
@@ -781,17 +798,39 @@ async function api(url, options) {
   const info = dialog.querySelector('#importMessage'), hint = info.textContent;
   const submit = dialog.querySelector('#importSubmit');
   const pickers = dialog.querySelectorAll('[data-picker]');
-  let selected = [], busy = false;
+  let selected = [], busy = false, supplement = false, target = null;
+  const help = dialog.querySelector('#importHelp'), originalHelp = help.textContent;
+  const example = dialog.querySelector('.example'), layout = example.textContent;
+  const main = dialog.querySelector('#newBatch'), extra = dialog.querySelector('#supplementBatch');
   function report(message, error=false) {
     info.textContent = message;
     info.classList.toggle('error',error);
   }
-  document.getElementById('importOrders').onclick = () => {
+  function chooseMode(isExtra, order=null) {
+    supplement = isExtra;
+    target = order;
     selected = [];
     submit.disabled = true;
-    report(hint);
+    submit.textContent = supplement ? '确认补充' : '确认导入';
+    dialog.querySelector('#importTitle').textContent = target ? '补充订单照片' : '订单材料';
+    dialog.querySelector('.import-tabs').hidden = !!target;
+    dialog.querySelector('.choices').hidden = !!target;
+    dialog.querySelector('#phasePickers').hidden = !target;
+    main.setAttribute('aria-pressed', String(!supplement));
+    extra.setAttribute('aria-pressed', String(supplement));
+    help.textContent = target ? '可以只补一个阶段。原照片保留，同一阶段内容相同的照片会跳过。' :
+      supplement ? '仅补已有订单。可选一份老人表，按用户编码匹配被服务人编码；也可选照片文件夹，按服务类别、订单号和阶段匹配。无需重传订单表。' : originalHelp;
+    example.textContent = target ? target.order_id + ' · ' + target.category : layout;
+    report(target ? '请按拍摄阶段分别选择照片。' : supplement ? '同一编码可对应多笔订单。冲突时整批不写入，回收站与归档订单不参与匹配。' : hint);
+  }
+  main.onclick = () => chooseMode(false);
+  extra.onclick = () => chooseMode(true);
+  document.getElementById('importOrders').onclick = () => { chooseMode(false); dialog.showModal(); };
+  document.addEventListener('click', ev => {
+    if (!ev.target.closest('#addOrderPhotos') || busy || !currentDetail) return;
+    chooseMode(true, currentDetail);
     dialog.showModal();
-  };
+  });
   dialog.onclose = () => {
     selected = [];
     dialog.querySelectorAll('input').forEach(input => input.value = '');
@@ -801,12 +840,28 @@ async function api(url, options) {
     const input = dialog.querySelector('#' + button.dataset.picker);
     button.onclick = () => { input.value = ''; input.click(); };
     input.onchange = () => {
-      selected = [];
       submit.disabled = true;
+      if (target) {
+        const phase = button.dataset.phase;
+        selected = selected.filter(item => item.phase !== phase);
+        for (const file of input.files) {
+          if (!/\.(jpg|jpeg|png|webp|bmp)$/i.test(file.name) || !file.size || file.size > 32*1024*1024)
+            return report('请检查照片格式和大小（单张不超过 32 MB）：' + file.name,true);
+          selected.push({file,phase,path:['服务图片',target.category,target.order_id,phase,file.name].join('/')});
+        }
+        if (selected.length > 2000 || selected.reduce((sum,x) => sum+x.file.size,0) > 512*1024*1024)
+          return report('每批最多 2000 个文件、512 MB。',true);
+        report(['开始','结束'].map(p => p+'照片 '+selected.filter(x => x.phase === p).length+' 张').join(' · '));
+        submit.disabled = !selected.length;
+        return;
+      }
+      selected = [];
       const books = [];
       let start = 0, end = 0, bytes = 0, ignored = 0;
       for (const file of input.files) {
-        const path = file.webkitRelativePath ? file.webkitRelativePath.split('/').slice(1).join('/') : file.name;
+        const relative = file.webkitRelativePath;
+        const path = !relative ? file.name : supplement && /^(服务图片|服务照片)\//.test(relative)
+          ? relative : relative.split('/').slice(1).join('/');
         if (/^(?![.~])[^/]+\.xlsx$/i.test(path)) books.push(path);
         else {
           const photo = /^(服务图片|服务照片)\/[^/]+\/[^/]+\/(开始|结束)\/[^/]+\.(jpg|jpeg|png|webp|bmp)$/i.exec(path);
@@ -822,17 +877,22 @@ async function api(url, options) {
         bytes += file.size;
         selected.push({file,path});
       }
-      if (!books.length || books.length > 2) return report('批次顶层需有一份订单表，可附一份老人表。当前找到 ' + books.length + ' 份 Excel。',true);
+      if (supplement && (books.length > 1 || !selected.length)) return report('请选择一份老人表或符合上方目录结构的照片文件夹。',true);
+      if (!supplement && (!books.length || books.length > 2)) return report('批次顶层需有一份订单表，可附一份老人表。当前找到 ' + books.length + ' 份 Excel。',true);
       if (bytes > 512*1024*1024 || selected.length > 2000) return report('每批最多 2000 个文件、512 MB。大批次请放入 datas/pending。',true);
       report(books.join('、') + '\n开始照片 ' + start + ' 张 · 结束照片 ' + end + ' 张 · ' +
         (bytes/1048576).toFixed(2) + ' MB' + (ignored ? ' · 忽略 ' + ignored + ' 个其他文件' : '') +
-        '\n' + ((!start || !end) ? '照片不完整，导入后可筛选缺件订单。' : '重复订单会跳过，已有完整材料不会被缺件覆盖。'));
+        '\n' + (supplement ? '仅追加缺失材料，不覆盖现有档案和照片。' : (!start || !end) ? '照片不完整，导入后可筛选缺件订单。' : '重复订单会跳过，已有完整材料不会被缺件覆盖。'));
       submit.disabled = false;
     };
   }
   submit.onclick = async () => {
     if (busy || !selected.length) return;
     const form = new FormData();
+    if (target) {
+      form.append('order_id',target.order_id);
+      form.append('material',target.material_fingerprint);
+    }
     for (const {file,path} of selected) {
       form.append('files',file,path);
       form.append('times',String(file.lastModified));
@@ -841,11 +901,22 @@ async function api(url, options) {
     dialog.querySelectorAll('button').forEach(b => b.disabled = true);
     report('正在校验订单和照片…');
     try {
-      const r = await api('/api/import',{method:'POST',headers:{'X-Audit-Action':'1'},body:form});
+      const r = await api(supplement ? '/api/import?supplement=true' : '/api/import',{method:'POST',headers:{'X-Audit-Action':'1'},body:form});
       recentImport = {ids:new Set(r.order_ids), summary:'最近导入 · 新增 ' + r.added + ' 笔，更新 ' + r.updated +
         ' 笔，重复 ' + r.unchanged + ' 笔', trash:r.in_trash};
+      if (supplement) {
+        recentImport.summary = '最近补充 · 更新 '+r.updated+' 笔，补档 '+r.profiles+' 笔，新增照片 '+r.photos+' 张' +
+          (r.duplicate_photos ? '，重复照片 '+r.duplicate_photos+' 张' : '') +
+          (r.unmatched_profiles ? '，未匹配档案 '+r.unmatched_profiles+' 份' : '');
+      }
       dialog.close();
       ordersCache = null;
+      if (target) {
+        toast(recentImport.summary);
+        if (location.hash === '#/order/'+encodeURIComponent(target.order_id)) await renderDetail(target.order_id);
+        void refreshChrome();
+        return;
+      }
       if (location.hash !== '#/orders') location.hash = '#/orders';
       else {
         document.getElementById('batchCancel')?.click();
@@ -1506,14 +1577,14 @@ function photoThumbGroup(phase, images) {
   </div>`;
 }
 
-function photoViewer(images) {
+function photoViewer(images, missingSnapshot = false) {
   const phases = { '开始': images['开始'] || [], '结束': images['结束'] || [] };
   const current = phases[selectedPhoto.phase][selectedPhoto.index];
   const initial = current || null;
   return `<div class="photo-viewer">
     <div class="photo-main photo-main-viewer" id="photoMain">
       <img id="photoLarge" src="${initial ? esc(initial.url) : ''}" alt="${initial ? selectedPhoto.phase : '开始'}照片" ${initial ? '' : 'hidden'}>
-      <span class="photo-empty" id="photoEmpty" ${initial ? 'hidden' : ''}>开始阶段没有照片</span>
+      <span class="photo-empty" id="photoEmpty" ${initial ? 'hidden' : ''}>${missingSnapshot ? '当前材料与该历史审次不匹配，已隐藏照片' : '开始阶段没有照片'}</span>
       <div class="photo-zoom-controls" aria-label="照片缩放控制">
         <button type="button" class="btn small" data-photo-zoom="out" aria-label="缩小照片" title="缩小" ${initial ? '' : 'disabled'}>−</button>
         <span class="photo-zoom-level" id="photoZoomLevel">100%</span>
@@ -1948,7 +2019,8 @@ async function renderDetail(orderId, versionNo = null) {
     <div class="detail-board">
       <div class="detail-top">
         <section class="detail-basic">
-          <div class="crumb"><a class="btn small" href="#/orders">返回订单处理</a></div>
+          <div class="crumb"><a class="btn small" href="#/orders">返回订单处理</a>
+            ${!versionNo && !detail.archived && !detail.viewing_history && !document.getElementById('importOrders').hidden ? '<button class="btn small" id="addOrderPhotos">补充照片</button>' : ''}</div>
           <div class="detail-head">
             <div>
               <h1 style="margin-bottom:7px">${esc(detail.elder_name || '订单详情')} ${detail.elder_age ? `<span class="sub">${esc(detail.elder_age)}岁</span>` : ''}</h1>
@@ -1973,7 +2045,7 @@ async function renderDetail(orderId, versionNo = null) {
       <div class="detail-bottom">
         <section class="card detail-panel detail-photo-panel">
           <div class="panel-title"><h2>${document.body.classList.contains('offline-demo') ? '合成材料' : '照片'}</h2><span class="sub">人工复核时查看</span></div>
-          ${photoViewer(imgs)}
+          ${photoViewer(imgs, detail.missing_snapshot)}
         </section>
         <section class="card detail-panel detail-ai-panel">
           <div class="panel-title"><h2>AI 分析</h2><span class="sub">${document.body.classList.contains('offline-demo') ? '预设回执 · ' : ''}${esc(detail.screening?.recipe || 'R3')}</span></div>
