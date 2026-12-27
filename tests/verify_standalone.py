@@ -82,13 +82,24 @@ def browser_checks(url, folder, sheet, get):
         expect(loc('tr[data-id]')).to_have_count(5)
         expect(loc('#importReceipt')).to_contain_text('新增 1 笔')
         loc('[data-nav=home]').click()
-        expect(loc('#statComplete')).to_have_text('4')
-        expect(loc('#statMissing')).to_have_text('1')
+        expect(loc('#homeStats a')).to_have_count(5)
+        expect(loc('#statReviewed')).to_have_text('0')
+        columns = loc('.home-bottom > *').evaluate_all('nodes => nodes.map(n => n.getBoundingClientRect().width)')
+        assert len(columns) == 2 and abs(columns[0]-columns[1]) < 1, columns
+        assert loc('#categoryGrid').evaluate("e => getComputedStyle(e).gridTemplateColumns.split(' ').length") == 3
+        loc('#statReviewed').click()
+        expect(loc('#fReview')).to_have_value('reviewed')
+        expect(loc('tr[data-id]')).to_have_count(0)
+        loc('[data-nav=home]').click()
+        expect(loc('#statTotal')).to_have_text('5')
+        expect(loc('.material-ring')).to_have_attribute('aria-label', '材料齐全 4 / 5 笔')
         expect(loc('.material-links b')).to_have_text(['1', '1', '1'])
         expect(loc('.material-summary')).to_have_text('1 笔待补 · 共缺 3 项')
         expect(loc('.material-ring strong')).to_have_text('80%')
+        expect(loc('.home-bottom > .card #homeRecent .recent-list a')).to_have_count(5)
+        expect(loc('.home-insight-stack #globalAnalysis')).to_contain_text('审核覆盖率')
         page.set_viewport_size({'width':500,'height':480})
-        loc('#statMissing').click()
+        loc('.material-summary.pending').click()
         expect(loc('td.order-id')).to_have_text('SYN-X')
         assert loc('#tableWrap').evaluate("e => e.scrollWidth <= e.clientWidth")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -100,16 +111,27 @@ def browser_checks(url, folder, sheet, get):
         expect(loc('#photoEmpty')).to_have_text('暂无服务照片')
         expect(loc('#comparePhotos')).to_have_count(0)
         loc('.crumb a').click()
-        expect(loc('[data-filter=missing]')).to_have_attribute('aria-pressed','true')
+        expect(loc('.orders-screen h1')).to_have_text('待补材料订单')
+        expect(loc('.material-filters')).to_have_count(0)
         expect(loc('td.order-id')).to_have_text('SYN-X')
         page.set_viewport_size({'width':1312,'height':901})
         loc('[data-nav=orders]').click()
         expect(loc('tr[data-id]')).to_have_count(5)
-        for group in ('recent', 'profile', 'start', 'end'):
-            loc(f'[data-filter="{group}"]').click()
+        page.set_viewport_size({'width':1800,'height':950})
+        widths = loc('tr[data-id]').first.locator('td').evaluate_all(
+            'cells => cells.map(c => c.getBoundingClientRect().width)')
+        assert max(widths[1:]) - min(widths[1:]) <= 2, widths
+        page.set_viewport_size({'width':1312,'height':901})
+        loc('#importReceipt a').first.click()
+        expect(loc('tr[data-id]')).to_have_count(1)
+        expect(loc('td.order-id')).to_have_text('SYN-X')
+        for group in ('profile', 'start', 'end'):
+            loc('[data-nav=home]').click()
+            loc(f'.material-links [href$="={group}"]').click()
             expect(loc('tr[data-id]')).to_have_count(1)
             expect(loc('td.order-id')).to_have_text('SYN-X')
-        loc('[data-filter="complete"]').click()
+        loc('[data-nav=home]').click()
+        loc('.material-ring').click()
         expect(loc('tr[data-id]')).to_have_count(4)
         assert upload('batchSheets', sheet)['unchanged'] == 1
         expect(loc('tr[data-id]')).to_have_count(5)
@@ -135,8 +157,9 @@ def browser_checks(url, folder, sheet, get):
         Image.new('RGB', (16,16), 'orange').save(end/'end.png')
         assert upload('batchFolder', album, extra=True)['photos'] == 1
         assert upload('batchFolder', album, extra=True)['duplicate_photos'] == 1
-        expect(loc('[data-filter=end] b')).to_have_text('0')
-        expect(loc('[data-filter=start] b')).to_have_text('1')
+        loc('[data-nav=home]').click()
+        expect(loc('.material-links b')).to_have_text(['0', '1', '0'])
+        loc('[data-nav=orders]').click()
         loc('tr[data-id="SYN-X"] td.order-id').click()
         expect(loc('#app')).to_contain_text('合成补档')
         expect(loc('#app')).to_contain_text('74岁')
@@ -153,7 +176,7 @@ def browser_checks(url, folder, sheet, get):
         expect(loc('#orderImport')).not_to_be_visible()
         assert all(len(v) == 1 for v in get('/api/orders/SYN-X')['images'].values())
         loc('[data-nav=home]').click()
-        expect(loc('#statMissing')).to_have_text('0')
+        expect(loc('.material-ring')).to_have_attribute('aria-label', '材料齐全 5 / 5 笔')
         expect(loc('.material-summary')).to_have_text('全部齐全')
         expect(loc('.material-ring strong')).to_have_text('100%')
         loc('a.category-item').filter(has_text='助洁').first.click()
@@ -173,7 +196,8 @@ def browser_checks(url, folder, sheet, get):
         loc('#prevPhoto').click()
         expect(loc('#prevPhoto')).to_be_disabled()
         loc('[data-nav=orders]').click()
-        expect(loc('[data-filter=complete] b')).to_have_text('5')
+        expect(loc('tr[data-id]')).to_have_count(5)
+        expect(loc('.material-filters')).to_have_count(0)
         loc('thead #fCategory').select_option(label='助洁')
         expect(loc('tr[data-id]')).to_have_count(1)
         loc('#resetFilters').click()
@@ -313,5 +337,6 @@ def verify(root):
             assert not thread.is_alive()
 
 
-with TemporaryDirectory() as tmp:
-    verify(Path(tmp))
+if __name__ == '__main__':
+    with TemporaryDirectory() as tmp:
+        verify(Path(tmp))
