@@ -548,7 +548,7 @@ def detail(order_id: str, version: int | None = None):
         'viewing_history': history,
         'missing_snapshot': missing_snapshot,
         'screening': view,
-        'service_rule': audit_core.service_rule(order['category'])
+        'service_rule': audit_core.service_rule(order['category'], receipt_sha=(current or {}).get('prompt_sha'))
                         if not current or view.get('recipe')=='R3-统一' else '',
     }
     return payload
