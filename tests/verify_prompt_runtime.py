@@ -50,6 +50,10 @@ assert core.recipe_label(engine,dict(source='manual',prompt_sha=core.prompt_sha(
 assert core.expected_output_version(engine,core.prompt_sha(engine))=='audit.v7'
 assert core.category_version(engine,dict(source='manual',prompt_sha=core.prompt_sha(engine)))
 
+visit = core.service_rule('上门探访（社区居家）')
+clean = core.service_rule('区补清洁卫生服务')
+assert all(term in visit for term in ('镜头后', '有明确服务证据', '仅有协议', '不得因此降级'))
+assert all(term in clean for term in ('同一垃圾桶', '有明确服务证据', '不推及全屋', '未提供明细'))
 # The old 12 R3 prompt files are frozen historical audit.v4 receipts, not current runtime prompts.
 legacy_r3_prompts={}
 for category in SEED:
@@ -59,7 +63,15 @@ for category in SEED:
  body,sample=raw.rsplit(chr(10),1)
  assert sample==screening_legacy.output_template()
  legacy_rule=raw.split('【类别取证】',1)[1].split('\n第一道门槛',1)[0].strip()
- assert core.service_rule(category)==legacy_rule
+ if core._category_key(category) in ('上门探访', '区补清洁卫生服务'):
+  old_v7 = sha(current_prompts[category].replace(core.service_rule(category), legacy_rule))
+  assert old_v7 in core.historical_recipes(category)
+  assert core.service_rule(category, receipt_sha=old_v7[:16]) == legacy_rule
+  assert core.expected_output_version(category,old_v7[:16]) == 'audit.v7'
+  assert core.category_version(category,dict(source='manual',prompt_sha=old_v7[:16]))
+  assert old_v7[:16] != core.prompt_sha(category)
+ else:
+  assert core.service_rule(category)==legacy_rule
  old_prompt=body+chr(10)+core.R3_CASE_GUARD+chr(10)+sample
  assert sha(old_prompt)==runtime_sha
  assert runtime_sha in core.previous_prompt_digests(category)

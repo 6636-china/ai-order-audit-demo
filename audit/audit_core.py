@@ -58,7 +58,6 @@ DEFAULT_CONFIG = {
 }
 
 _config_cache = {'mtime': None, 'value': None}
-_prompt_cache = {'mtime': None, 'text': ''}
 
 
 def load_config() -> dict:
@@ -171,12 +170,22 @@ def previous_category_sha(category: str) -> str:
     return _CATEGORY_R1.get(_category_key(category), _CATEGORY_R1[''])
 
 
+# First unified V7 releases. Preserve receipt recovery and material deduplication.
+_PREVIOUS_V7 = {
+    '上门探访': '5731cd4b4bff4a3806870af0e3a30a2baa8aeaecc38a84a21b73bf46c9e7a747',
+    '区补清洁卫生服务': '964cf72a6ed662d8046152fb158703649a5baf18156cb53286f256b36f8fd87d',
+}
+
+
 def previous_prompt_digests(category: str) -> tuple[str,...]:
     """Frozen prompt digests accepted only for historical task recovery and no-auto-duplicate checks."""
     key = _category_key(category)
     legacy_r3 = _CATEGORY_R3.get(key, _CATEGORY_R3['其他服务'])[2]
-    return tuple(dict.fromkeys((previous_category_sha(category), _CATEGORY_R2.get(key, _CATEGORY_R2['']),
-                                legacy_r3, PREVIOUS_V4_SHA)))
+    digests = (previous_category_sha(category), _CATEGORY_R2.get(key, _CATEGORY_R2['']),
+               legacy_r3, PREVIOUS_V4_SHA)
+    if key in _PREVIOUS_V7:
+        digests += (_PREVIOUS_V7[key],)
+    return tuple(dict.fromkeys(digests))
 
 
 def _r3_recipe(category: str):
@@ -191,7 +200,8 @@ def current_prompt_digest(category: str) -> str:
 
 
 def expected_output_version(category: str, prefix: str) -> str | None:
-    if prefix == current_prompt_digest(category)[:16]:
+    previous = _PREVIOUS_V7.get(_category_key(category))
+    if prefix == current_prompt_digest(category)[:16] or (previous and prefix == previous[:16]):
         return CURRENT_OUTPUT_VERSION
     if prefix in {sha[:16] for sha in previous_prompt_digests(category)}:
         return screening_legacy.VERSION
@@ -219,7 +229,7 @@ def recipe_label(category: str, version: dict) -> str:
     sha = version.get('prompt_sha')
     key = _category_key(category)
     legacy_r3 = _CATEGORY_R3.get(key, _CATEGORY_R3['其他服务'])[2][:16]
-    if sha == current_prompt_digest(category)[:16]:
+    if expected_output_version(category, sha) == CURRENT_OUTPUT_VERSION:
         return 'R3-统一'
     if sha == legacy_r3:
         return 'R3'
@@ -231,13 +241,7 @@ def recipe_label(category: str, version: dict) -> str:
 
 
 def category_version(category: str, version: dict) -> bool:
-    if version.get('source') not in ('manual','auto','batch'):
-        return False
-    sha = version.get('prompt_sha')
-    return sha in {current_prompt_digest(category)[:16],
-                   previous_category_sha(category)[:16],
-                   _CATEGORY_R2.get(_category_key(category), _CATEGORY_R2[''])[:16],
-                   _CATEGORY_R3.get(_category_key(category), _CATEGORY_R3['其他服务'])[2][:16]}
+    return recipe_label(category, version) != '旧版'
 
 
 _SERVICE_RULES_REQUIRED = {
@@ -263,22 +267,31 @@ def _load_prompt_sources():
     return _prompt_cache['common'],_prompt_cache['rules']
 
 
-def service_rule(category: str) -> str:
-    _,rules=_load_prompt_sources()
-    key=_category_key(category)
-    if key=='清洁':
-        key='清洁卫生服务'
-    return rules.get(key,rules['其他服务'])
+def _service_rule(rules, category):
+    key = _category_key(category)
+    return rules.get('清洁卫生服务' if key == '清洁' else key, rules['其他服务'])
+
+
+def service_rule(category: str, *, receipt_sha=None) -> str:
+    key = _category_key(category)
+    # The first V7 release shared its rule text with the frozen R3 archive.
+    if receipt_sha and key in _PREVIOUS_V7 and receipt_sha == _PREVIOUS_V7[key][:16]:
+        filename, checksum, _ = _r3_recipe(category)
+        try:
+            text = (LEGACY_PROMPT_DIR / filename).read_text('utf8').strip()
+        except OSError:
+            return ''
+        if hashlib.sha256(text.encode()).hexdigest() != checksum:
+            return ''
+        return text.split('【类别取证】', 1)[1].split('\n第一道门槛', 1)[0].strip()
+    return _service_rule(_load_prompt_sources()[1], category)
 
 
 def build_prompt(category: str) -> str:
-    common,rules=_load_prompt_sources()
+    common, rules = _load_prompt_sources()
     if common.count('{service_rule}')!=1:
         raise ValueError('audit.v7 通用提示词必须且只能包含一个类别规则占位符')
-    key=_category_key(category)
-    if key=='清洁':
-        key='清洁卫生服务'
-    rule=rules.get(key,rules['其他服务'])
+    rule = _service_rule(rules, category)
     prompt=common.replace('{service_rule}','【类别取证】\\n'+rule)
     return prompt+chr(10)+screening.output_template()
 
