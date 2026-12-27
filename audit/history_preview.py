@@ -28,16 +28,22 @@ def local_reviews(source):
     with closing(sqlite3.connect(db)) as conn:
         conn.executescript(store.REVIEW_SCHEMA)
     store.REVIEW_DB = db
+    # Local uploads persist independently of the temporary snapshot and source batches.
+    uploads = folder.parent / 'imports' / key[:24] / 'datas'
+    uploads.mkdir(parents=True, exist_ok=True)
+    return batch_flow.safe(uploads)
 
 
 async def guard(request, call_next):
-    # Only the local manual review endpoint is writable.
+    # Only isolated imports and local manual reviews are writable.
     host = request.headers.get('host', '').split(':')[0].lower()
     review = (request.method == 'PUT' and request.headers.get('x-audit-action') == '1'
               and re.fullmatch(r'/api/orders/[A-Za-z0-9_-]{1,80}/review', request.url.path))
-    if ((request.method != 'GET' and not review) or host not in ('127.0.0.1', 'localhost')
+    upload = (request.method == 'POST' and request.url.path == '/api/import'
+              and request.headers.get('x-audit-action') == '1')
+    if ((request.method != 'GET' and not (review or upload)) or host not in ('127.0.0.1', 'localhost')
             or request.headers.get('sec-fetch-site') in ('cross-site', 'same-site')):
-        return PlainTextResponse('仅允许本机同源只读访问', status_code=403)
+        return PlainTextResponse('历史模式仅允许本机同源查看、导入和复核', status_code=403)
     response = await call_next(request)
     response.headers['Cache-Control'] = 'no-store'
     response.headers['Cross-Origin-Resource-Policy'] = 'same-origin'

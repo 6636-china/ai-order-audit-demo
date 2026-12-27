@@ -70,12 +70,26 @@ def verify(root):
                                expected_latest_version_no=1, material_fingerprint=key)
     assert not store.review_upsert('GOOD', '审核通过', '', version_no=1,
                                    expected_latest_version_no=2, material_fingerprint=key)
-    history_preview.local_reviews(db)
+    uploads = history_preview.local_reviews(db)
     assert store.review_for('GOOD', 1, key)['note'] == 'local test'
     assert store.review_for('GOOD', 1, key + 'new') is None
     assert len(store.review_history_list('GOOD')) == 1
     with closing(store.connect()) as snapshot:
         assert not snapshot.execute('SELECT 1 FROM reviews').fetchone()
+    from fastapi import UploadFile
+    from io import BytesIO
+    assert uploads.is_relative_to(root / 'local')
+    standalone.ROOT = uploads
+    def upload(ids):
+        path = package(root / ids[-1], ids) / '服务订单详情.xlsx'
+        file = UploadFile(BytesIO(path.read_bytes()), filename=path.name, size=path.stat().st_size)
+        return standalone.publish([file], [], protected=frozenset(view))
+    assert upload(['GOOD'])['unchanged'] == 1 and not standalone.scan()
+    mixed = upload(['GOOD', 'LOCAL'])
+    assert mixed['added'] == mixed['unchanged'] == 1 and not mixed['updated']
+    standalone.ROOT = history_preview.local_reviews(db)
+    merged = standalone.scan() | view
+    assert merged['GOOD'] is view['GOOD'] and not merged['LOCAL']['archived']
     assert db.read_bytes() == before and not sum(store.job_counts().values())
     print('PASS verified preview, stage and content mismatches, V7, failure precedence, source unchanged')
 

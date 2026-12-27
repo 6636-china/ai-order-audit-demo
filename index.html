@@ -45,9 +45,6 @@
   h1 { font-size: 23px; margin: 0 0 6px; }
   h2 { font-size: 17px; margin: 0 0 14px; }
   .sub { color: var(--muted); font-size: 14px; }
-  .grid { display: grid; gap: 12px; }
-  .cards4 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .cards2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 13px 15px; }
   .stat { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-height: 58px; padding: 10px 12px; }
   .stat .label { color: var(--muted); font-size: 13px; }
@@ -73,7 +70,7 @@
   .home-status { justify-content: flex-start; text-align: left; }
   .visual-tile { text-align: center; }
   .home-title h1, .home-bottom .section-title h2 { color: var(--text); font-weight: 750; }
-  .stats-strip .stat .value, .home-bottom .category-item b, .home-bottom .evidence-count strong { color: var(--text); font-weight: 750; }
+  .stats-strip .stat .value, .home-bottom .category-item b { color: var(--text); font-weight: 750; }
   .home-insight-stack .visual-tile strong { font-weight: 750; }
   @media (max-width: 430px) {
     .home-title { gap: 8px; }
@@ -93,7 +90,6 @@
     .home-insight-stack #visualSummary {
       display: flex; flex-direction: column; justify-content: flex-start;
     }
-    .home-insight-stack .evidence-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   .home-bottom .section-title { align-items: center; flex-wrap: wrap; column-gap: 12px; row-gap: 4px; line-height: 1.25; }
   .home-screen a.stat, a.category-item { color:inherit; }
@@ -123,7 +119,6 @@
   }
   #homeStats #statAudited { color:#197566; }
   #homeStats #statFailed.has-failures { color:#b43636; }
-  .home-caption { margin: 9px 0 0; line-height: 1.45; }
   .home-analysis { flex: 1 1 auto; min-height: 108px; display: flex; flex-direction: column; justify-content: flex-start; gap: 7px; margin-top: 10px; padding: 14px 16px; background: #f5f9fd; border-radius: 9px; }
   .home-analysis[hidden] { display: none; }
   .home-analysis header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 5px 12px; margin-bottom: 0; }
@@ -200,23 +195,13 @@
   .visual-tile.clear, .visual-band .clear { --tone: #276864; --tint: #ebf6f3; }
   #visualSummary .visual-vacant { display: grid; place-items: center; min-height: 64px; }
   .visual-band { flex: none; height: 7px; border-radius: 4px; background: linear-gradient(90deg, #f3c6c2 0%, #f6dbac 50%, #bce3d6 100%); }
-  .evidence-parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 9px 18px; margin-top: 8px; }
-  .evidence-part { min-width: 0; font-size: 13px; }
-  .evidence-count { display: flex; justify-content: space-between; align-items: center; gap: 8px; line-height: 1.25; }
-  .evidence-count strong { font-size: 17px; font-variant-numeric: tabular-nums; }
-  .evidence-track { margin-top: 5px; background: #edf1f6; border-radius: 6px; overflow: hidden; }
-  .evidence-track i { display: block; height: 5px; border-radius: inherit; background: #6389bd; }
-  .evidence-cross { margin: 12px 0 0; padding-top: 8px; border-top: 1px solid var(--line); overflow-wrap: anywhere; font-size: 13px; color: #475569; }
-  .evidence-cross strong { margin-right: 3px; color: #854d0e; }
   /* Home typography: keep larger text local to the dashboard. */
   .home-title h1, .orders-screen .order-title h1 { font-size: 26px; line-height: 1.22; }
   .home-title .home-actions > .btn, .home-title .sub, .home-bottom .sub { font-size: 16px; line-height: 1.4; }
   .home-bottom .section-title h2 { font-size: 20px; line-height: 1.27; }
   .stats-strip .stat .label, .home-status .status-item, .category-item,
-  .visual-tile span, .evidence-part { font-size: 15px; line-height: 1.4; }
+  .visual-tile span { font-size: 15px; line-height: 1.4; }
   .visual-tile span { font-weight: 700; white-space: nowrap; }
-  .evidence-count > span:first-child { min-width: 0; overflow-wrap: anywhere; }
-  .evidence-count > span:last-child { flex-shrink: 0; }
   @media (max-width: 430px) {
     .home-status .status-item { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
     .home-status .status-item .dot { flex-shrink: 0; }
@@ -228,9 +213,7 @@
   .home-review-preview .priority-scroll::-webkit-scrollbar { display: none; }
   .home-review-preview .priority-table { width: 100%; min-width: 780px; table-layout: fixed; border-collapse: collapse; background: var(--card); }
   .home-review-preview .priority-table th, .home-review-preview .priority-table td { padding: 8px 10px; border: 0; vertical-align: middle; }
-  .home-review-preview .priority-table th { position: sticky; top: 0; z-index: 1; background: #f7f9fc; color: var(--muted); font-size: 13px; font-weight: 650; text-align: center; }
-  .home-review-preview .priority-table thead th { text-align: center; }
-  .home-review-preview .priority-table thead th { border-bottom: 1px solid #d3dce8; }
+  .home-review-preview .priority-table th { border-bottom: 1px solid #d3dce8; position: sticky; top: 0; z-index: 1; background: #f7f9fc; color: var(--muted); font-size: 13px; font-weight: 650; text-align: center; }
   .home-review-preview .priority-table thead { border-bottom: 1px solid #d3dce8; }
   .home-review-preview .priority-table td { font-size: 14px; }
   .home-review-preview .priority-table tbody tr + tr { border-top: 1px solid #e1e7ef; }
@@ -248,35 +231,6 @@
   .home-screen .home-review-preview:not([hidden]):has(.priority-table) { flex:0 0 clamp(120px,20dvh,260px); }
   .detail-ai-panel .version-bar { gap: 10px; padding: 10px 14px; }
   .detail-ai-panel .analysis-summary { gap: 7px; padding: 10px 11px; margin: 8px 0; }
-  /* A standard desktop dashboard uses the current viewport, not a page-long scroll. */
-  @media (min-width: 1121px) and (min-height: 650px) and (orientation: landscape) {
-    main:has(> .home-screen) { padding-bottom: 16px; }
-    .home-screen { display: flex; flex-direction: column; height: calc(100vh - 34px); height: calc(100dvh - 34px); min-height: 0; }
-    .home-screen .home-head { flex: 0 0 auto; max-height: 37dvh; overflow: auto; }
-    .home-screen .stats-strip { margin-top: 9px; }
-    .home-screen .stats-strip .stat { min-height: 54px; padding-block: 8px; }
-    .home-screen .home-status { padding-block: 7px; }
-    .home-screen .home-bottom { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); margin-top: 10px; }
-    .home-screen .home-bottom > .card, .home-screen .home-insight-stack,
-    .home-screen .home-insight-stack > .card { min-height: 0; }
-    .home-screen .home-insight-stack { grid-template-rows: minmax(0, 1fr); }
-    .home-screen .home-insight-stack > .card:first-child { padding-block: 11px; }
-    .home-screen .home-insight-stack #visualSummary { gap: 6px; margin-top: 8px; }
-    .home-screen .home-insight-stack .visual-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); min-height: 64px; }
-    .home-screen .home-insight-stack .visual-tile { min-height: 64px; }
-    .home-screen .home-insight-stack .visual-tile span { white-space: normal; }
-    .home-screen .home-insight-stack #visualSummary { flex-shrink: 0; }
-    .home-screen .home-insight-stack .home-caption { margin-top: 6px; }
-    .home-screen .home-bottom > .card { container-type:size; }
-    .home-screen .home-insight-stack > .card { overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
-    .home-screen .home-review-preview:not([hidden]) { display: flex; flex-direction: column; flex: 0 0 clamp(136px, 18dvh, 196px); min-height: 0; margin-top: 10px; }
-    .home-screen .priority-scroll { flex: 0 1 auto; scrollbar-gutter: stable; min-height: 0; overflow: auto; overscroll-behavior: contain; }
-    .home-screen .priority-scroll .priority-head { position: sticky; top: 0; z-index: 1; background: var(--card); }
-  }
-  .bar-row { display: grid; grid-template-columns: 190px 1fr 52px; gap: 12px; align-items: center; margin-bottom: 9px; font-size: 14px; }
-  .bar-track { background: #eef2f7; border-radius: 6px; height: 10px; overflow: hidden; }
-  .bar-fill { background: linear-gradient(90deg, #4f8ef7, #1f6feb); height: 100%; border-radius: 6px; }
-  .bar-row .num { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
   .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
   .filters select, .filters input { font-family: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--text); }
   .filters input { width: 250px; }
@@ -321,7 +275,6 @@
   .orders-screen #tableWrap tbody td { overflow-wrap: anywhere; }
   .orders-screen #tableWrap tbody tr:nth-child(even) { background: #fafbfd; }
   .orders-screen #tableWrap td.order-id, .orders-screen #tableWrap td.order-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .orders-screen #tableWrap td.order-age { white-space: nowrap; }
   .orders-screen #tableWrap .badge { max-width: 100%; white-space: normal; }
   .orders-screen #tableWrap .empty { cursor: default; }
   .orders-screen #tableWrap thead th { position: sticky; top: 0; z-index: 2; background: #fafbfd; }
@@ -355,7 +308,6 @@
   .detail-head { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
   .meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 28px; margin-top: 10px; font-size: 14px; }
   .meta div span:first-child { color: var(--muted); margin-right: 8px; }
-  .photos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .photo-main { background: #edf0f3; border-radius: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center; height: 210px; }
   .photo-main img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
   .thumbs { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
@@ -363,11 +315,8 @@
   .thumbs button.active { border-color: var(--brand); }
   .thumbs img { width: 74px; height: 56px; object-fit: cover; display: block; }
   .photo-empty { color: #526174; font-size: 14px; }
-  .kv { margin-bottom: 10px; }
-  .kv .k { color: var(--muted); font-size: 13px; margin-bottom: 2px; }
   ul.clean { margin: 4px 0 0; padding-left: 18px; }
   ul.clean li { margin-bottom: 4px; }
-  .ai-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
   .analysis-summary { display: grid; gap: 8px; padding: 11px 12px; margin-bottom: 10px; background: #f7f9fc; border: 1px solid var(--line); border-radius: 9px; }
   .summary-conclusion { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .analysis-recommendation { color: #334155; font-size: 14px; line-height: 1.55; }
@@ -452,12 +401,8 @@
   .review-form .review-options { margin: 0; gap: 5px; }
   .review-form .review-options label { min-height: 30px; padding: 3px 7px; }
   .review-form textarea { flex: 1 0 84px; min-height: 84px; margin: 0; resize: none; }
-  .detail-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-  .photo-block .thumbs img { width: 54px; height: 42px; }
-  .photo-name { margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .analysis-summary { display: grid; gap: 8px; margin: 10px 0; }
   .summary-conclusion { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .ai-grid .card h3 { font-size: 15px; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
   .note-box { background: #f8fafc; border-left: 3px solid #cbd5e1; padding: 8px 12px; border-radius: 0 6px 6px 0; color: #3d4a5c; font-size: 14px; }
   details.card summary { cursor: pointer; font-weight: 600; font-size: 15px; list-style: none; }
   details.card summary::-webkit-details-marker { display: none; }
@@ -470,7 +415,6 @@
   .review-options input { margin-top: 3px; accent-color: var(--brand); }
   textarea { width: 100%; min-height: 92px; resize: vertical; font-family: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); }
   textarea:focus, .filters input:focus, .filters select:focus { outline: 2px solid #cfe0ff; outline-offset: 1px; }
-  .review-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
   .saved { color: var(--ok); font-size: 14px; }
   .saved.err { color: var(--danger); }
   .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
@@ -511,11 +455,9 @@
   .job .msg.err { color: var(--danger); }
   .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: #16202e; color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 60; }
   .toast.show { opacity: .95; }
-  .sysline { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; }
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: #b6c1d1; }
   .dot.on { background: #2ea56f; }
   .dot.err { background: #d92d20; }
-  .review-meta { color: var(--muted); font-size: 13px; }
 
   /* Use weight for headings, a current choice or a short warning, not the surrounding copy. */
   h1, h2, .summary-conclusion > .sub + .badge { font-weight: 700; }
@@ -526,8 +468,7 @@
   .analysis-detail-group p > b { font-weight: 400; }
 
   .detail-ai-panel .summary-conclusion > .sub,
-  .detail-ai-panel .analysis-status-label,
-  .detail-ai-panel .ai-caption { color: #0f172a; font-weight: 700; }
+  .detail-ai-panel .analysis-status-label { color: #0f172a; font-weight: 700; }
   .detail-ai-panel .ai-issue { color: #991b1b; font-weight: 700; }
   .detail-ai-panel .badge.ai-issue { background: #fee2e2; }
   .detail-ai-panel .ai-limited { color: #854d0e; font-weight: 700; }
@@ -564,9 +505,8 @@
     .detail-basic, .detail-human { max-height: none; }
     .photo-viewer { height: 60vh; min-height: 340px; }
     .ai-panel-content { max-height: 60vh; }
-    .ai-grid, .photos, .cards2, .review-options { grid-template-columns: 1fr; }
+    .review-options { grid-template-columns: 1fr; }
     .analysis-status-row { grid-template-columns: 112px 128px minmax(0, 1fr); }
-    .bar-row { grid-template-columns: 120px 1fr 44px; }
     .order-title { align-items: flex-start; }
     .filter-field, .filter-field input, .filter-field select { width: 100%; min-width: 0; }
     .filters { display: grid; grid-template-columns: 1fr 1fr; }
@@ -641,23 +581,30 @@
   .detail-board[data-version-pending="1"] #analysisArea { visibility: hidden; }
   #app[aria-busy="true"] > :not(.empty) { visibility: hidden; }
   #app[aria-busy="true"]:not(:has(> .empty))::before { content: "加载中…"; position:absolute; inset:40% 0 auto; text-align:center; color:var(--muted); }
-  .switch:has(#autoSwitch:disabled) { visibility:hidden; }
   .switch:has(#autoSwitch:disabled) .track, .switch:has(#autoSwitch:disabled) .track::after { transition:none; }
   /* 首页固定视口高度，列表在卡片内滚动，避免页面级滚动。 */
-  @media (min-width: 1121px) and (min-height:650px) and (orientation: landscape) {
+  @media (min-width: 1121px) and (min-height: 650px) and (orientation: landscape) {
     main:has(> .home-screen) { padding-bottom: 16px; }
-    .home-screen { height: calc(100dvh - 34px); min-height: 0; }
+    .home-screen { display: flex; flex-direction: column; height: calc(100vh - 34px); height: calc(100dvh - 34px); min-height: 0; }
     .home-screen .home-head { flex: 0 0 auto; max-height: 37dvh; overflow: auto; }
+    .home-screen .stats-strip { margin-top: 9px; }
+    .home-screen .stats-strip .stat { min-height: 54px; padding-block: 8px; }
+    .home-screen .home-status { padding-block: 7px; }
     .home-screen .home-bottom { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); margin-top: 10px; }
-    .home-screen .home-bottom > .card { display:flex; flex-direction:column; min-height:0; overflow:clip; }
+    .home-screen .home-insight-stack > .card:first-child { padding-block: 11px; }
+    .home-screen .home-insight-stack #visualSummary { flex-shrink: 0; gap: 6px; margin-top: 8px; }
+    .home-screen .home-insight-stack .visual-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); min-height: 64px; }
+    .home-screen .home-insight-stack .visual-tile { min-height: 64px; }
+    .home-screen .home-insight-stack .visual-tile span { white-space: normal; }
+    .home-screen .home-bottom > .card { container-type:size; min-height:0; overflow:clip; }
     .home-screen .home-bottom > .card .category-grid { flex: 1 1 0; min-height: 0; overflow: auto; align-content: start; gap: 7px 18px; }
     .home-screen .home-insight-stack { min-height: 0; grid-template-rows: minmax(0, 1fr); align-content: stretch; }
-    .home-screen .home-insight-stack > .card { display: flex; flex-direction: column; min-height: 0; overflow: auto; }
+    .home-screen .home-insight-stack > .card { min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
     .home-screen .home-bottom > .card #categoryGrid:not(:empty) { min-height:56px; }
     .home-screen .home-insight-stack .home-analysis { flex: 1 1 auto; min-height: 108px; }
     .home-screen #visualSummary .visual-vacant { min-height: 30px; }
     .home-screen .home-review-preview:not([hidden]) { display: flex; flex: 1 1 0; flex-direction: column; min-height: 120px; max-height: none; overflow: hidden; margin-top: 10px; }
-    .home-screen .priority-scroll { flex: 1 1 0; max-height: none; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+    .home-screen .priority-scroll { flex: 1 1 0; scrollbar-gutter: stable; max-height: none; min-height: 0; overflow: auto; overscroll-behavior: contain; }
     @container (max-height:700px) {
       #materialOverview { margin-bottom:9px; padding-bottom:8px; }
       .material-body { margin-top:4px; }
@@ -686,15 +633,12 @@
   .demo-label { display:none; }
   .offline-demo .demo-label { display:block; font-size:13px; color:#b6e9e3; padding:6px 10px 12px; }
   .offline-demo .brand { padding-bottom:0; }
-  .offline-demo .switch, .offline-demo .home-status .status-item:not(:first-child) { display:none; }
+  .offline-demo .switch { display:none; }
   .rule-note { background:#eff7f8; padding:8px 12px; margin:10px 0; font-size:14px; color:#294e58; border-radius:8px; }
   .rule-note summary { cursor:pointer; font-weight:600; }
   .rule-note p { margin:6px 0 0; }
-  .home-review-preview .priority-scroll { max-height:260px; overflow:auto; }
-  .home-review-preview .priority-head span:last-child, .home-review-preview a > span:last-child { text-align:center; }
   @media (max-width:780px) {
     .offline-demo .demo-label { color:#b6e9e3; padding:0 6px; font-size:12px; }
-    .home-review-preview a > span:last-child { text-align:left; }
   }
 
   #orderImport { width:min(508px,92vw); padding:24px; border:0; border-radius:14px; color:var(--text); box-shadow:0 20px 60px #07182840; }
@@ -759,12 +703,13 @@
   #countHint { flex-shrink:0; }
   #importReceipt { color:#225c49; font-size:13px; }
   #importReceipt a { margin-left:8px; }
-  .history-preview :is(.sidebar-tools, #batchMode, #recycleLink, #auditBtn) { display:none !important; }
+  .history-preview .switch { cursor:default; }
+  .history-preview .switch::after { content:"已暂停"; margin-left:auto; font-size:12px; color:#a0e4d5; }
+  .history-preview .job .mono { overflow-wrap:anywhere; }
+  .drawer-tabs[hidden], #queuePause[hidden] { display:none; }
   .history-preview .brand { padding-bottom:0; }
   .history-preview .history-tag { display:block; color:#a0e4d5; padding:4px 10px 12px; font-size:13px; }
   .history-tag { display:none; }
-  .history-preview .home-status .status-item:nth-child(2),
-  .history-preview .home-status .status-item:nth-child(4) { display:none; }
   @media(max-width:780px) { .history-preview .history-tag { padding:4px; } }
 </style>
 </head>
@@ -782,7 +727,7 @@
       <label class="switch" title="开启后，新订单或照片更新且稳定时自动创建审核任务">
         <input type="checkbox" id="autoSwitch" disabled><span class="track"></span><span>自动审核</span>
       </label>
-      <button type="button" class="btn ghost-dark" id="importOrders">导入订单</button>
+      <button type="button" class="btn ghost-dark" id="importOrders" hidden>导入订单</button>
       <button class="btn ghost-dark" id="tasksBtn">审核任务<span class="badge-count" id="jobBadge" style="display:none">0</span></button>
       <button class="btn ghost-dark" id="exportBtn">导出复核 CSV</button>
     </div>
@@ -860,7 +805,16 @@
 
 <script>
 const app = document.getElementById('app');
-const historyPreview = document.body.classList.contains('history-preview');
+const mode = document.body.className;
+const historyPreview = mode === 'history-preview';
+const offlineDemo = mode === 'offline-demo';
+const canImport = mode === 'standalone' || historyPreview;
+document.getElementById('importOrders').hidden = !canImport;
+if (historyPreview) {
+  document.querySelector('.switch').title = '历史复核模式不启动模型，自动审核已暂停';
+  document.querySelector('.drawer-tabs').hidden = true;
+  document.getElementById('queuePause').hidden = true;
+}
 const toastEl = document.getElementById('toast');
 const REVIEW_STATUSES = ['审核通过', '确认存在异常', '需要补充材料', '其他问题'];
 const SOURCE_LABEL = { initial: '原始归档', manual: '单笔重审', batch: '批量重审', auto: '自动审核' };
@@ -874,7 +828,6 @@ let queuePauseBusy = false;
 let selectedPhoto = { phase: '开始', index: 0 };
 let activeJobTab = 'live';
 let currentDetail = null;
-let viewingVersion = null;
 let jobWatch = null;
 
 function esc(v) {
@@ -950,7 +903,8 @@ async function api(url, options) {
 }
 (() => {
   const dialog = document.getElementById('orderImport');
-  const info = dialog.querySelector('#importMessage'), hint = info.textContent;
+  const info = dialog.querySelector('#importMessage');
+  const hint = historyPreview ? '仅保存到本机。历史同号订单会跳过，新订单不会自动送审。' : info.textContent;
   const submit = dialog.querySelector('#importSubmit');
   const pickers = dialog.querySelectorAll('[data-picker]');
   let selected = [], busy = false, supplement = false, target = null;
@@ -976,7 +930,8 @@ async function api(url, options) {
     help.textContent = target ? '可以只补一个阶段。原照片保留，同一阶段内容相同的照片会跳过。' :
       supplement ? '仅补已有订单。可选一份老人表，按用户编码匹配被服务人编码；也可选照片文件夹，按服务类别、订单号和阶段匹配。无需重传订单表。' : originalHelp;
     example.textContent = target ? target.order_id + ' · ' + target.category : layout;
-    report(target ? '请按拍摄阶段分别选择照片。' : supplement ? '同一编码可对应多笔订单。冲突时整批不写入，回收站与归档订单不参与匹配。' : hint);
+    report(target ? '请按拍摄阶段分别选择照片。' : !supplement ? hint :
+      historyPreview ? '仅可补充本机导入的订单，历史订单保持只读。' : '同一编码可对应多笔订单。冲突时整批不写入，回收站与归档订单不参与匹配。');
   }
   main.onclick = () => chooseMode(false);
   extra.onclick = () => chooseMode(true);
@@ -1113,6 +1068,7 @@ function setMarkup(el, html) {
 function applyChrome(stats) {
   statsCache = stats;
   const pause = document.getElementById('queuePause');
+  if (historyPreview) return;
   if (pause) {
     pause.textContent = stats.queue_paused ? '继续队列' : '暂停队列';
     pause.disabled = queuePauseBusy;
@@ -1127,7 +1083,7 @@ function applyChrome(stats) {
   setText(badge, active);
   const toggle = document.getElementById('autoSwitch');
   if (toggle.checked !== !!stats.auto_enabled) toggle.checked = !!stats.auto_enabled;
-  if (toggle.disabled) toggle.disabled = false;
+  toggle.disabled = false;
 }
 let chromeBusy = false;
 async function refreshChrome() {
@@ -1206,13 +1162,13 @@ async function renderHome() {
   app.innerHTML = `
     <div class="home-screen">
     <div class="home-head">
-    <div class="home-title"><div class="home-heading"><h1>订单审核总览</h1><div class="sub">${historyPreview ? '历史审核结果 · 人工复核仅保存在本机' : system.offline_demo ? '12 类服务示例 · 重审使用预设回执' : 'AI 辅助筛查，人工复核后确认'}</div></div>
+    <div class="home-title"><div class="home-heading"><h1>订单审核总览</h1><div class="sub">${historyPreview ? '历史审核结果 · 人工复核仅保存在本机' : offlineDemo ? '12 类服务示例 · 重审使用预设回执' : 'AI 辅助筛查，人工复核后确认'}</div></div>
       <div class="home-actions">
     <div class="home-status" aria-label="系统状态">
-      <span class="status-item"><span class="dot"></span><span id="queueStatus" data-active="${system.offline_demo ? '离线演示' : worker.api_reachable ? '直连' : (worker.bridge_enabled ? 'rdterm 桥接' : '未连接')}"></span></span>
-      <span class="status-item">${esc(system.model)}</span>
-      <span class="status-item" id="homeAuto">自动审核 ${stats.auto_enabled ? '开' : '关'}</span>
-      <span class="status-item">扫描 ${esc(system.scan_seconds)}s · 稳定 ${esc(system.quiet_seconds)}s</span>
+      <span class="status-item"><span class="dot"></span><span id="queueStatus" data-active="${offlineDemo ? '离线演示' : worker.api_reachable ? '直连' : (worker.bridge_enabled ? 'rdterm 桥接' : '未连接')}"></span></span>
+      ${historyPreview || offlineDemo ? '' : `<span class="status-item">${esc(system.model)}</span>
+      <span class="status-item" id="homeAuto"></span>
+      <span class="status-item">扫描 ${esc(system.scan_seconds)}s · 稳定 ${esc(system.quiet_seconds)}s</span>`}
     </div>
         <a class="btn small" href="#/orders">进入订单处理</a>
       </div>
@@ -1468,7 +1424,7 @@ async function readHomeFrame(knownStats) {
     failed:rows.filter(o => o.audit_state === '审核失败').length,
     label:pendingLabel(rows)
   };
-  const frame = {categories, progress, analysis:globalAnalysis(rows,totals,stats.home_counts), materials:materialOverview(rows), recent:recentOrders(rows), summary:summaryBadges(totals), preview:homePriorityPreview(rows)};
+  const frame = {categories, progress, analysis:globalAnalysis(rows,totals,stats.home_counts), materials:materialOverview(rows), recent:recentOrders(rows), summary:summaryBadges(totals), preview:historyPreview ? '' : homePriorityPreview(rows)};
   return {stats, frame};
 }
 function renderHomeStats(stats, frame, request) {
@@ -1493,12 +1449,8 @@ function renderHomeStats(stats, frame, request) {
     setMarkup(item('categoryGrid'), frame.categories);
     setMarkup(item('visualSummary'), frame.summary);
     const preview = item('homeReviewPreview');
-    if (historyPreview) {
-      preview.hidden = true;
-    } else {
-      setMarkup(preview, frame.preview);
-      if (preview.hidden !== !frame.preview) preview.hidden = !frame.preview;
-    }
+    setMarkup(preview, frame.preview);
+    preview.hidden = !frame.preview;
     lastHomeKey = homeSnapshotKey(stats);
   }
   showHomeSummary(stats.home_summary, request, stats.home_counts);
@@ -1522,7 +1474,7 @@ let orderReturn = null;
 async function renderList(initialReview = '') {
   setNav('orders');
   const listRoute = location.hash;
-  const deletedMode = listRoute === '#/orders/deleted';
+  const deletedMode = !historyPreview && listRoute === '#/orders/deleted';
   const ticket = ++homeListRenderSerial;
 
   let intakeVersion = statsCache?.intake?.revision;
@@ -1711,9 +1663,9 @@ async function renderList(initialReview = '') {
   function updateBatchBar() {
     screen.dataset.busy = batchBusy ? '1' : '0';
     const active = selecting;
-    screen.querySelector('#batchMode').hidden = deletedMode || selecting;
+    screen.querySelector('#batchMode').hidden = historyPreview || deletedMode || selecting;
     screen.querySelector('#selectionTitle').textContent = active ? '已选 ' + selected.size + ' 笔' : '筛选';
-    screen.querySelector('#recycleLink').hidden = active;
+    screen.querySelector('#recycleLink').hidden = historyPreview || active;
     screen.querySelector('#resetFilters').hidden = active;
     batchBtn.hidden = deleteConfirmBtn.hidden = cancelBatch.hidden = !active;
     const ready = orders.every(o => !selected.has(o.order_id) || selectable(o));
@@ -1901,6 +1853,17 @@ function aiPanelBadge(field, value, legacy) {
   return `<span class="badge${tone ? ' ' + tone : ''}">${esc(label)}</span>`;
 }
 
+function statusRow(field, label, status, detail, refs, legacy = false) {
+  return `<div class="analysis-status-row">
+    <span class="analysis-status-label">${label}</span>${aiPanelBadge(field, status, legacy)}
+    <div class="analysis-status-detail">
+      <button type="button" class="analysis-toggle-line" aria-expanded="false" data-detail-label="${esc(label)}" aria-label="展开${esc(label)}详情">
+        <span class="analysis-one-line">${esc(detail || '未提供独立依据')}${detail && Array.isArray(refs) && refs.length ? '（' + esc(refs.join('、')) + '）' : ''}</span><span class="analysis-triangle">+</span>
+      </button>
+    </div>
+  </div>`;
+}
+
 function legacyAiSection(ai, note = '', legacy = false) {
   const identity = ai.elder_identity || {};
   const relevance = ai.service_relevance || {};
@@ -1921,23 +1884,15 @@ function legacyAiSection(ai, note = '', legacy = false) {
     start_face_visibility: '开始阶段人脸清晰度', end_face_visibility: '结束阶段人脸清晰度',
     identity_comparison: '身份比对结论',
   };
-  const statusRow = (field, label, status, detail, refs) => `<div class="analysis-status-row">
-    <span class="analysis-status-label">${label}</span>${aiPanelBadge(field, status, legacy)}
-    <div class="analysis-status-detail">
-      <button type="button" class="analysis-toggle-line" aria-expanded="false" data-detail-label="${esc(label)}" aria-label="展开${esc(label)}详情">
-        <span class="analysis-one-line">${esc(detail || '未提供独立依据')}${detail && Array.isArray(refs) && refs.length ? '（' + esc(refs.join('、')) + '）' : ''}</span><span class="analysis-triangle">+</span>
-      </button>
-    </div>
-  </div>`;
   const first = (items) => items && items.length ? items[0] : '';
   return `
     <div class="analysis-report">
       <div class="analysis-status-list">
-        ${statusRow('identity', '老人身份', identity.status, identity.basis, identity.photo_ids)}
-        ${statusRow('scene', '场景关联', scene.level, first(scene.evidence), scene.photo_ids)}
-        ${statusRow('evidence', '服务证据', evidence.level, evidence.basis, evidence.photo_ids)}
-        ${statusRow('relevance', '服务相关性', relevance.level, relevance.basis, relevance.photo_ids)}
-        ${statusRow('authenticity', '可见篡改迹象', auth.status, auth.basis, auth.photo_ids)}
+        ${statusRow('identity', '老人身份', identity.status, identity.basis, identity.photo_ids, legacy)}
+        ${statusRow('scene', '场景关联', scene.level, first(scene.evidence), scene.photo_ids, legacy)}
+        ${statusRow('evidence', '服务证据', evidence.level, evidence.basis, evidence.photo_ids, legacy)}
+        ${statusRow('relevance', '服务相关性', relevance.level, relevance.basis, relevance.photo_ids, legacy)}
+        ${statusRow('authenticity', '可见篡改迹象', auth.status, auth.basis, auth.photo_ids, legacy)}
       </div>
       ${note}
       <div class="analysis-focus-grid">
@@ -1992,14 +1947,6 @@ function aiSection(ai, rule = '') {
   const recommendation = review.recommendation || '';
   const recommendationRef = review.recommendation_reference || null;
   const needsMaterial = recommendationRef?.kind === '补充材料';
-  const statusRow = (field, label, status, detail, refs) => `<div class="analysis-status-row">
-    <span class="analysis-status-label">${label}</span>${aiPanelBadge(field, status, false)}
-    <div class="analysis-status-detail">
-      <button type="button" class="analysis-toggle-line" aria-expanded="false" data-detail-label="${esc(label)}" aria-label="展开${esc(label)}详情">
-        <span class="analysis-one-line">${esc(detail || '未提供独立依据')}${detail && Array.isArray(refs) && refs.length ? '（' + esc(refs.join('、')) + '）' : ''}</span><span class="analysis-triangle">+</span>
-      </button>
-    </div>
-  </div>`;
   const sceneDetail = [
     scene.basis || '',
     scene.change_level ? `前后变化：${scene.change_level}` : ''
@@ -2044,10 +1991,11 @@ function aiSection(ai, rule = '') {
 
 function versionPanel(detail, viewKey) {
   const versions = detail.versions || [];
+  const action = historyPreview ? '' : `<button class="btn primary" id="auditBtn">${versions.length ? '重新审核' : '开始审核'}</button>`;
   if (!versions.length) {
     return `<div class="version-bar"><span class="badge">未审核</span>
       <span class="sub">该订单还没有审核版本</span>
-      <button class="btn primary" id="auditBtn">开始审核</button></div>`;
+      ${action}</div>`;
   }
   const options = versions.map(v => {
     const outcome = v.status === 'success' ? '成功' : (v.status === 'insufficient' ? '证据不足' : '失败');
@@ -2058,7 +2006,7 @@ function versionPanel(detail, viewKey) {
     <b>审核历史</b>
     <select id="versionSelect" aria-label="选择审核历史版本"><option value="" ${viewKey === 'latest' ? 'selected' : ''}>当前 / 最新审核</option>${options}</select>
     <span style="flex:1"></span>
-    <button class="btn primary" id="auditBtn">重新审核</button>
+    ${action}
   </div>
   ${detail.viewing_history ? '<div class="banner warn">历史审次只读，切回当前审次后可复核。</div>' : ''}`;
 }
@@ -2301,7 +2249,7 @@ async function renderDetail(orderId, versionNo = null) {
       <div class="detail-top">
         <section class="detail-basic">
           <div class="crumb"><a class="btn small" href="${esc(orderReturn?.route || '#/orders')}">返回订单处理</a>
-            ${!versionNo && !detail.archived && !detail.viewing_history && !document.getElementById('importOrders').hidden ? '<button class="btn small" id="addOrderPhotos">补充照片</button>' : ''}</div>
+            ${!versionNo && !detail.archived && !detail.viewing_history && canImport ? '<button class="btn small" id="addOrderPhotos">补充照片</button>' : ''}</div>
           <div class="detail-head">
             <div>
               <h1 style="margin-bottom:7px">${esc(detail.elder_name || '订单详情')} ${detail.elder_age ? `<span class="sub">${esc(detail.elder_age)}岁</span>` : ''}</h1>
@@ -2325,11 +2273,11 @@ async function renderDetail(orderId, versionNo = null) {
       </div>
       <div class="detail-bottom">
         <section class="card detail-panel detail-photo-panel">
-          <div class="panel-title"><h2>${document.body.classList.contains('offline-demo') ? '合成材料' : '照片'}</h2><span class="sub">人工复核时查看</span></div>
+          <div class="panel-title"><h2>${offlineDemo ? '合成材料' : '照片'}</h2><span class="sub">人工复核时查看</span></div>
           ${photoViewer(imgs, detail.missing_snapshot)}
         </section>
         <section class="card detail-panel detail-ai-panel">
-          <div class="panel-title"><h2>AI 分析</h2><span class="sub">${document.body.classList.contains('offline-demo') ? '预设回执 · ' : ''}${esc(detail.screening?.recipe || 'R3')}</span></div>
+          <div class="panel-title"><h2>AI 分析</h2><span class="sub">${offlineDemo ? '预设回执 · ' : ''}${esc(detail.screening?.recipe || 'R3')}</span></div>
           <div class="ai-fixed-head">
             ${versionPanel(detail, viewKey)}
             <p class="detail-version-loading sub" id="detailVersionLoading" role="status" hidden></p>
@@ -2629,7 +2577,26 @@ function bindDetailEvents(detail, imgs, priorPhoto) {
 /* ---------- 任务抽屉 ---------- */
 function openDrawer() {
   document.getElementById('drawer').classList.add('open');
-  showTaskTab('live');
+  if (historyPreview) void showHistoryTasks();
+  else showTaskTab('live');
+}
+
+async function showHistoryTasks() {
+  const hint = document.getElementById('drawerHint');
+  const body = document.getElementById('liveJobRows');
+  setText(hint, '队列已暂停 · 仅展示已核对的最新审次');
+  try {
+    const rows = (await getOrders()).filter(o => o.history_state === '已匹配' || o.history_state === '审核失败')
+      .sort((a,b) => (b.version_at || '').localeCompare(a.version_at || ''));
+    const failed = rows.filter(o => o.history_state === '审核失败').length;
+    setText(hint, `队列已暂停 · 历史审次已完成 ${rows.length - failed} 笔，失败 ${failed} 笔`);
+    setMarkup(body, rows.map(o => `<div class="job">
+      <div class="row"><a class="mono" href="#/order/${encodeURIComponent(o.order_id)}">${esc(o.order_id)}</a>
+        ${stateBadge(o.history_state === '审核失败' ? 'failed' : 'succeeded')}</div>
+      <div class="sub">${esc(o.category)} · 第 ${esc(o.version_no)} 次审核 · ${esc(o.version_at || '')}</div>
+    </div>`).join('') || '<div class="empty">暂无可核对的历史审次</div>');
+    body.onclick = ev => { if (ev.target.closest('a')) closeDrawer(); };
+  } catch (e) { setText(body, e.message); }
 }
 function closeDrawer() { document.getElementById('drawer').classList.remove('open'); }
 
@@ -2698,7 +2665,7 @@ async function stopReviewBatch(batch, btn) {
   } finally {
     stoppingBatches.delete(id);
     batchStopSignature = '';
-    void loadJobs();
+    if (activeJobTab === 'live') void refreshTaskTab();
   }
 }
 
@@ -2765,50 +2732,26 @@ document.addEventListener('click', async event => {
     finally { closeButton.disabled=false; if (document.getElementById('drawer').classList.contains('open')) refreshTaskTab(); }
     return;
   }
-  const directButton = event.target.closest('button[data-retry-direct]');
-  if (directButton) {
-    const id = directButton.dataset.retryDirect;
-    const verify = directButton.dataset.directVerify === 'true';
-    const evidence = verify ? prompt('请先核对 GB10 请求记录，确认远端未受理，并填写核实依据：') : '';
-    if (verify && (evidence === null || evidence.trim().length < 12)) {
-      if (evidence !== null) toast('核实依据至少填写 12 个字');
-      return;
-    }
-    if (pendingResubmits.has(id)) return;
-    pendingResubmits.add(id);
-    directButton.disabled = true;
-    try {
-      const result = await api('/api/jobs/' + encodeURIComponent(id) + '/retry-direct', {
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({verification_note:evidence || ''}),
-      });
-      ordersCache = null;
-      toast('已恢复原审核任务');
-      const refresh = () => {
-        if (location.hash === '#/order/' + encodeURIComponent(result.order_id)) return refreshLatestDetail(result.order_id);
-      };
-      watchJob(result.job_id, refresh);
-      void refresh();
-      void refreshChrome();
-    } catch (e) {
-      toast(e.message);
-    } finally {
-      pendingResubmits.delete(id);
-      directButton.disabled = false;
-      if (document.getElementById('drawer').classList.contains('open')) refreshTaskTab();
-    }
-    return;
-  }
-  const button = event.target.closest('button[data-retry-held]');
+  const button = event.target.closest('button[data-retry-direct], button[data-retry-held]');
   if (!button) return;
-  const id = button.dataset.retryHeld;
-  if (pendingResubmits.has(id) || !confirm('确认重新提交该订单？将按当前提示词再次发送本单照片，原任务及回执保留。')) return;
+  const {retryDirect, retryHeld, directVerify} = button.dataset;
+  const id = retryDirect || retryHeld;
+  if (pendingResubmits.has(id)) return;
+  const options = {method:'POST'};
+  if (retryDirect) {
+    const evidence = directVerify === 'true' ? prompt('请先核对 GB10 请求记录，确认远端未受理，并填写核实依据：') : '';
+    if (evidence === null) return;
+    if (directVerify === 'true' && evidence.trim().length < 12) return toast('核实依据至少填写 12 个字');
+    options.headers = {'Content-Type':'application/json'};
+    options.body = JSON.stringify({verification_note:evidence});
+  } else if (!confirm('确认重新提交该订单？将按当前提示词再次发送本单照片，原任务及回执保留。')) return;
   pendingResubmits.add(id);
   button.disabled = true;
   try {
-    const result = await api('/api/jobs/' + encodeURIComponent(id) + '/resubmit', {method:'POST'});
+    const action = retryDirect ? '/retry-direct' : '/resubmit';
+    const result = await api('/api/jobs/' + encodeURIComponent(id) + action, options);
     ordersCache = null;
-    toast('已重新提交审核');
+    toast(retryDirect ? '已恢复原审核任务' : '已重新提交审核');
     const refresh = () => {
       if (location.hash === '#/order/' + encodeURIComponent(result.order_id)) return refreshLatestDetail(result.order_id);
     };
@@ -2849,69 +2792,42 @@ document.getElementById('directRestoreForm').onsubmit=async event=>{
   finally{pendingResubmits.delete(id);button.disabled=false;if(document.getElementById('drawer').classList.contains('open'))refreshTaskTab();}
 };
 
-async function loadJobs() {
-  if (activeJobTab !== 'live') return;
+function jobRow(j, index, tab) {
+  const prefix = tab === 'archive' ? '#' + j.id + ' · ' :
+    tab === 'live' ? (bridgeHold(j.state) ? '挂起' : '序号 ' + (index + 1)) + ' · ' : '';
+  return `<div class="job">
+      <div class="row"><a href="#/order/${encodeURIComponent(j.order_id)}" class="mono">${esc(j.order_id)}</a>${stateBadge(j.state)}</div>
+      <div class="sub">${prefix}${esc(SOURCE_LABEL[j.reason] || j.reason)} · ${esc(j.created_at)}</div>
+      ${(j.message || j.state === 'dispatch_unknown') ? `<div class="msg ${j.state === 'failed' ? 'err' : ''}">${esc(jobHint(j))}</div>` : ''}
+        ${tab !== 'archive' && (j.direct_retry || j.direct_verify_retry) ? `<button class="btn small" type="button" data-retry-direct="${j.id}" data-direct-verify="${j.direct_verify_retry ? 'true' : 'false'}">${j.direct_verify_retry ? '核实后重试' : '安全重试'}</button>` : ''}
+        ${tab !== 'archive' && j.direct_restore_receipt ? `<button class="btn small" type="button" data-restore-direct="${j.id}">提交原始回执</button>` : ''}
+        ${tab !== 'archive' && j.direct_close ? `<button class="btn small" type="button" data-close-direct="${j.id}">关闭挂起</button>` : ''}
+        ${tab === 'live' && j.can_resubmit && !j.direct_retry && !j.direct_verify_retry ? `<button class="btn small" type="button" data-retry-held="${j.id}">重新提交审核</button>` : ''}
+        ${tab === 'live' && j.state === 'queued' && !j.started_at ? `<button class="btn small" type="button" data-cancel-job="${j.id}">取消未开始任务</button>` : ''}
+    </div>`;
+}
+
+async function refreshTaskTab() {
+  const tab = activeJobTab;
+  const live = tab === 'live', archive = tab === 'archive';
+  const body = document.getElementById(live ? 'liveJobRows' : archive ? 'archiveBody' : 'completedBody');
   const request = ++drawerRequest;
   try {
-    const [jobs, stats] = await Promise.all([api('/api/jobs?active_only=true'), api('/api/stats'), refreshReviewBatches()]);
-    if (request !== drawerRequest || activeJobTab !== 'live') return;
-    renderDrawerHint(stats.jobs);
-    const body = document.getElementById('liveJobRows');
-    const active = jobs.filter(j => j.state === 'running' || j.state === 'queued' || bridgeHold(j.state))
+    const path = archive ? '/api/job-archive?limit=100' : live ? '/api/jobs?active_only=true'
+      : '/api/jobs?limit=100&completed=' + encodeURIComponent(document.getElementById('completedJobFilter').value);
+    const [data, stats] = await Promise.all([api(path), !archive && api('/api/stats'), live && refreshReviewBatches()]);
+    if (request !== drawerRequest || activeJobTab !== tab) return;
+    if (archive) setText(document.getElementById('drawerHint'), '已存档 ' + data.count + ' 条');
+    else renderDrawerHint(stats.jobs);
+    let jobs = archive ? data.jobs : data;
+    if (live) jobs = jobs.filter(j => j.state === 'running' || j.state === 'queued' || bridgeHold(j.state))
       .sort((a, b) => Number(bridgeHold(a.state)) - Number(bridgeHold(b.state)) ||
         Number(b.state === 'running') - Number(a.state === 'running') || a.id - b.id);
-    if (!active.length) { setMarkup(body, '<div class="empty">暂无正在进行的任务</div>'); return; }
-    setMarkup(body, active.map((j, index) => `<div class="job">
-      <div class="row"><a href="#/order/${encodeURIComponent(j.order_id)}" class="mono">${esc(j.order_id)}</a>${stateBadge(j.state)}</div>
-      <div class="sub">${bridgeHold(j.state) ? '挂起' : '序号 ' + (index + 1)} · ${esc(SOURCE_LABEL[j.reason] || j.reason)} · ${esc(j.created_at)}</div>
-      ${(j.message || j.state === 'dispatch_unknown') ? `<div class="msg ${j.state === 'failed' ? 'err' : ''}">${esc(jobHint(j))}</div>` : ''}
-        ${j.direct_retry || j.direct_verify_retry ? `<button class="btn small" type="button" data-retry-direct="${j.id}" data-direct-verify="${j.direct_verify_retry ? 'true' : 'false'}">${j.direct_verify_retry ? '核实后重试' : '安全重试'}</button>` : ''}
-        ${j.direct_restore_receipt ? `<button class="btn small" type="button" data-restore-direct="${j.id}">提交原始回执</button>` : ''}
-        ${j.direct_close ? `<button class="btn small" type="button" data-close-direct="${j.id}">关闭挂起</button>` : ''}
-        ${j.can_resubmit && !j.direct_retry && !j.direct_verify_retry ? `<button class="btn small" type="button" data-retry-held="${j.id}">重新提交审核</button>` : ''}
-         ${j.state === 'queued' && !j.started_at ? `<button class="btn small" type="button" data-cancel-job="${j.id}">取消未开始任务</button>` : ''}
-      </div>`).join(''));
-  } catch (e) { if (request !== drawerRequest || activeJobTab !== 'live') return;
-    setMarkup(document.getElementById('liveJobRows'), `<div class="empty">${esc(e.message)}</div>`);
+    const empty = live ? '暂无正在进行的任务' : archive ? '暂无归档记录' : '暂无已完成任务';
+    setMarkup(body, jobs.length ? jobs.map((job,i) => jobRow(job,i,tab)).join('') : `<div class="empty">${empty}</div>`);
+  } catch (e) {
+    if (request === drawerRequest && activeJobTab === tab) setMarkup(body, `<div class="empty">${esc(e.message)}</div>`);
   }
-}
-
-async function loadCompletedJobs() {
-  const request = ++drawerRequest;
-  try {
-    const filter = document.getElementById('completedJobFilter').value;
-    const [jobs, stats] = await Promise.all([api('/api/jobs?limit=100&completed=' + encodeURIComponent(filter)), api('/api/stats')]);
-    if (request !== drawerRequest || activeJobTab !== 'completed') return;
-    renderDrawerHint(stats.jobs);
-    const completed = jobs;
-    const body = document.getElementById('completedBody');
-    if (!completed.length) { setMarkup(body, '<div class="empty">暂无已完成任务</div>'); return; }
-    setMarkup(body, completed.map(j => `<div class="job">
-      <div class="row"><a href="#/order/${encodeURIComponent(j.order_id)}" class="mono">${esc(j.order_id)}</a>${stateBadge(j.state)}</div>
-      <div class="sub">${esc(SOURCE_LABEL[j.reason] || j.reason)} · ${esc(j.created_at)}</div>
-      ${(j.message || j.state === 'dispatch_unknown') ? `<div class="msg ${j.state === 'failed' ? 'err' : ''}">${esc(jobHint(j))}</div>` : ''}
-      ${j.direct_retry || j.direct_verify_retry ? `<button class="btn small" type="button" data-retry-direct="${j.id}" data-direct-verify="${j.direct_verify_retry ? 'true' : 'false'}">${j.direct_verify_retry ? '核实后重试' : '安全重试'}</button>` : ''}
-      ${j.direct_restore_receipt ? `<button class="btn small" type="button" data-restore-direct="${j.id}">提交原始回执</button>` : ''}
-      ${j.direct_close ? `<button class="btn small" type="button" data-close-direct="${j.id}">关闭挂起</button>` : ''}
-    </div>`).join(''));
-  } catch (e) { if (request !== drawerRequest || activeJobTab !== 'completed') return;
-    setMarkup(document.getElementById('completedBody'), `<div class="empty">${esc(e.message)}</div>`);
-  }
-}
-
-async function loadArchivedJobs() {
-  const body = document.getElementById('archiveBody');
-  const request = ++drawerRequest;
-  try {
-    const data = await api('/api/job-archive?limit=100');
-    if (request !== drawerRequest || activeJobTab !== 'archive') return;
-    setMarkup(body, data.jobs.length ? data.jobs.map(j => `<div class="job">
-      <div class="row"><a href="#/order/${encodeURIComponent(j.order_id)}" class="mono">${esc(j.order_id)}</a>${stateBadge(j.state)}</div>
-      <div class="sub">#${j.id} · ${esc(SOURCE_LABEL[j.reason] || j.reason)} · ${esc(j.created_at)}</div>
-      ${(j.message || j.state === 'dispatch_unknown') ? `<div class="msg ${j.state === 'failed' ? 'err' : ''}">${esc(jobHint(j))}</div>` : ''}
-    </div>`).join('') : '<div class="empty">暂无归档记录</div>');
-    setText(document.getElementById('drawerHint'), '已存档 ' + data.count + ' 条');
-  } catch (e) { if (request !== drawerRequest || activeJobTab !== 'archive') return; setMarkup(body, `<div class="empty">${esc(e.message)}</div>`); }
 }
 
 function showTaskTab(tab) {
@@ -2924,12 +2840,6 @@ function showTaskTab(tab) {
   document.getElementById('completedJobsTab').classList.toggle('active', tab === 'completed');
   document.getElementById('archivedJobsTab').classList.toggle('active', tab === 'archive');
   refreshTaskTab();
-}
-
-function refreshTaskTab() {
-  if (activeJobTab === 'live') loadJobs();
-  else if (activeJobTab === 'completed') loadCompletedJobs();
-  else loadArchivedJobs();
 }
 
 let jobWatchSerial = 0;
@@ -2961,7 +2871,7 @@ async function watchJob(jobId, onDone) {
 /* ---------- 全局 ---------- */
 document.getElementById('exportBtn').onclick = () => { location.href = '/api/export/reviews.csv'; };
 document.getElementById('tasksBtn').onclick = openDrawer;
-document.getElementById('completedJobFilter').onchange = () => { if (activeJobTab === 'completed') void loadCompletedJobs(); };
+document.getElementById('completedJobFilter').onchange = () => { if (activeJobTab === 'completed') void refreshTaskTab(); };
 document.getElementById('drawerClose').onclick = closeDrawer;
 document.getElementById('liveJobsTab').onclick = () => showTaskTab('live');
 document.getElementById('completedJobsTab').onclick = () => showTaskTab('completed');
@@ -3035,11 +2945,9 @@ async function route() {
 
 window.addEventListener('hashchange', route);
 
-if (!historyPreview) setInterval(refreshChrome, 3000);
-setInterval(() => {
-  if (document.getElementById('drawer').classList.contains('open')) {
-    refreshTaskTab();
-  }
+if (!historyPreview) setInterval(() => {
+  void refreshChrome();
+  if (document.getElementById('drawer').classList.contains('open')) refreshTaskTab();
 }, 3000);
 route();
 </script>

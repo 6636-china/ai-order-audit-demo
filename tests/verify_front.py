@@ -40,13 +40,15 @@ assert home_markup.count('id="homeAnalysis"')==1
 assert 'AI 全部订单分析' in home_markup[analysis_start:analysis_close]
 assert 'grid-template-columns: 112px 128px minmax(0, 1fr)' in html
 assert 'white-space: nowrap; }' in html[html.index('.analysis-status-label'):html.index('.analysis-status-detail')]
-assert '.home-screen { height: calc(100dvh - 34px); min-height: 0; }' in html
+assert 'height: calc(100dvh - 34px); min-height: 0; }' in html
+assert html.count('main:has(> .home-screen)') == 1
+assert '.history-preview :is(.sidebar-tools' not in html
 assert 'category-grid { flex: 1 1 0; min-height: 0; overflow: auto;' in html
 assert 'home-review-preview h3 { margin: 0 0 8px; font-size: 20px;' in html
 assert 'home-review-preview:not([hidden]) { display: flex; flex: 1 1 0;' in html
 assert 'class="priority-table"' in html and '<thead><tr><th>订单编号</th>' in html
 assert '.home-review-preview .priority-table th, .home-review-preview .priority-table td { padding: 8px 10px; border: 0;' in html
-assert '.home-review-preview .priority-table thead th { text-align: center; }' in html
+assert 'text-align: center;' in html.split('.home-review-preview .priority-table th {', 1)[1].split('}', 1)[0]
 assert '.home-review-preview .priority-scroll::-webkit-scrollbar { display: none; }' in html
 assert '.orders-screen #tableWrap table { table-layout: fixed; min-width: 880px; border-collapse: separate;' in html
 assert '.orders-screen #tableWrap thead th { text-align: center; }' in html
@@ -73,4 +75,13 @@ for(const row of rows){
 }
 """
 subprocess.run(['node','-e',js],input=json.dumps(rows).encode(),check=True)
+job_js = html[html.index('function jobRow('):html.index('async function refreshTaskTab(')]
+subprocess.run(['node', '-e', job_js + """
+const assert = require('node:assert'), esc = String, stateBadge = String, bridgeHold = () => false, SOURCE_LABEL = {};
+const job = {id:1, order_id:'TEST', state:'queued', direct_retry:true};
+assert(jobRow(job,0,'live').includes('data-cancel-job'));
+assert(jobRow(job,0,'completed').includes('data-retry-direct'));
+assert(!jobRow(job,0,'completed').includes('data-cancel-job'));
+assert(!jobRow(job,0,'archive').includes('<button'));
+"""], check=True)
 print('PASS list, filter and dashboard parity',len(rows))

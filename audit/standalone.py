@@ -256,7 +256,7 @@ def validate(path):
             img.verify()
 
 
-def publish(files, times, *, supplement=False, selected=None):
+def publish(files, times, *, supplement=False, selected=None, protected=()):
     inbox = ROOT / "pending"
     inbox.mkdir(parents=True, exist_ok=True)
     try:
@@ -300,7 +300,8 @@ def publish(files, times, *, supplement=False, selected=None):
                 book = next(p for p in folder.iterdir() if p.suffix.lower() == ".xlsx" and p.is_file())
                 people = tables((book,), (book.stat().st_mtime_ns,), upload=True, profiles_only=True)
             with _lock:
-                return supplements.publish(folder, checks, people, scan(), selected=selected)
+                local = {oid: o for oid, o in scan().items() if oid not in protected}
+                return supplements.publish(folder, checks, people, local, selected=selected)
         batch, _ = read_batch(folder, upload=True)
         if not batch or sum(len(photo_ids(o)) for o in batch.values()) != sum("/" in k for k, _ in checks):
             raise HTTPException(422, "请检查订单号、照片目录，且每批只放一份订单表")
@@ -311,6 +312,8 @@ def publish(files, times, *, supplement=False, selected=None):
             added = updated = 0
             if not target.exists():
                 for oid, order in batch.items():
+                    if oid in protected:
+                        continue
                     old = existing.get(oid)
                     if not old:
                         added += 1
