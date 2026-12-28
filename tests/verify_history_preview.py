@@ -91,7 +91,53 @@ def verify(root):
     merged = standalone.scan() | view
     assert merged['GOOD'] is view['GOOD'] and not merged['LOCAL']['archived']
     assert db.read_bytes() == before and not sum(store.job_counts().values())
-    print('PASS verified preview, stage and content mismatches, V7, failure precedence, source unchanged')
+    # From here use the real application lifecycle with an isolated local queue.
+    import asyncio
+    from types import SimpleNamespace
+    from unittest.mock import patch
+    import app
+    from audit import audit_core
+    app._preview = True
+    app.history_preview = history_preview
+    app.args = SimpleNamespace(history_preview=db, batch=[folder])
+    package(uploads / 'pending' / 'complete', ['FRESH'])
+
+    async def exercise():
+        for run in range(2):
+            store.DB = root / str(run) / 'view.sqlite3'
+            async with app.lifespan(app.app):
+                worker = app._worker
+                assert not app.get_auto()['enabled'] and store.setting_get(store.QUEUE_PAUSED) == '1'
+                assert not set(view).intersection(worker.refresh_orders())
+                assert store.version_latest('GOOD')['result'] == v7_example()
+                assert store.review_for('GOOD', 1, key)['note'] == 'local test'
+                config = dict(audit_core.load_config(), quiet_seconds=0)
+                worker.scan(config)
+                if run:
+                    assert store.job_counts()['queued'] == 1
+                    assert store.version_latest('SAVED')['status'] == 'failed'
+                    break
+                assert not sum(store.job_counts().values())
+                app.set_auto(app.AutoInput(enabled=True))
+                worker.scan(config)
+                assert store.job_counts()['queued'] == 1
+                assert store.jobs_list()[0]['order_id'] == 'FRESH'
+                assert not worker.process_next(config) and worker.waiting_reason
+                app.set_auto(app.AutoInput(enabled=False))
+                assert store.job_claim() is None
+                store.version_add('SAVED', source='auto', status='failed', fingerprint='local')
+                app.set_auto(app.AutoInput(enabled=True))
+
+    with patch.object(app.AuditWorker, 'start'), patch.object(app.AuditWorker, 'join'), \
+         patch.object(audit_core,'api_key',side_effect=RuntimeError('offline')), \
+         patch.object(audit_core,'call_api',side_effect=AssertionError) as call:
+        from audit import bridge_recovery
+        with bridge_recovery.lane() as active:
+            assert active
+            asyncio.run(exercise())
+        call.assert_not_called()
+    assert db.read_bytes() == before
+    print('PASS history isolation, manual switch, durable local queue and paused restart')
 
 
 with TemporaryDirectory() as temp:
