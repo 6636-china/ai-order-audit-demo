@@ -35,7 +35,8 @@
   .btn.ghost-dark:hover { background: #1b2c45; }
   .btn.small { padding: 5px 10px; font-size: 13px; }
   .switch { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #c7d3e4; cursor: pointer; user-select: none; }
-  .switch input { display: none; }
+  .switch input { position:absolute; width:1px; height:1px; opacity:0; }
+  .switch input:focus-visible + .track { outline:2px solid #fff; outline-offset:3px; }
   .track { width: 38px; height: 21px; border-radius: 999px; background: #3a4c68; position: relative; transition: background .15s; }
   .track::after { content: ""; position: absolute; width: 17px; height: 17px; border-radius: 50%; background: #fff; top: 2px; left: 2px; transition: left .15s; }
   .switch input:checked + .track { background: #2ea56f; }
@@ -703,7 +704,7 @@
   #countHint { flex-shrink:0; }
   #importReceipt { color:#225c49; font-size:13px; }
   #importReceipt a { margin-left:8px; }
-  .history-preview .switch { cursor:default; }
+  .history-preview .switch:has(:checked)::after { content:"已开启"; }
   .history-preview .switch::after { content:"已暂停"; margin-left:auto; font-size:12px; color:#a0e4d5; }
   .history-preview .job .mono { overflow-wrap:anywhere; }
   .drawer-tabs[hidden], #queuePause[hidden] { display:none; }
@@ -811,7 +812,7 @@ const offlineDemo = mode === 'offline-demo';
 const canImport = mode === 'standalone' || historyPreview;
 document.getElementById('importOrders').hidden = !canImport;
 if (historyPreview) {
-  document.querySelector('.switch').title = '历史复核模式不启动模型，自动审核已暂停';
+  document.querySelector('.switch').title = '仅自动审核本机导入的订单。关闭后不再领取新任务，已执行的任务继续完成。';
   document.querySelector('.drawer-tabs').hidden = true;
   document.getElementById('queuePause').hidden = true;
 }
@@ -824,7 +825,7 @@ const bridgeHold = state => state === 'dispatch_unknown' || state === 'return_pe
 let ordersCache = null;
 let recentImport = null;
 let statsCache = null;
-let queuePauseBusy = false;
+let queuePauseBusy = false, autoBusy = false;
 let selectedPhoto = { phase: '开始', index: 0 };
 let activeJobTab = 'live';
 let currentDetail = null;
@@ -904,7 +905,7 @@ async function api(url, options) {
 (() => {
   const dialog = document.getElementById('orderImport');
   const info = dialog.querySelector('#importMessage');
-  const hint = historyPreview ? '仅保存到本机。历史同号订单会跳过，新订单不会自动送审。' : info.textContent;
+  const hint = historyPreview ? '历史同号订单会跳过。仅在你开启自动审核后，本机新订单才会送审。' : info.textContent;
   const submit = dialog.querySelector('#importSubmit');
   const pickers = dialog.querySelectorAll('[data-picker]');
   let selected = [], busy = false, supplement = false, target = null;
@@ -1068,8 +1069,7 @@ function setMarkup(el, html) {
 function applyChrome(stats) {
   statsCache = stats;
   const pause = document.getElementById('queuePause');
-  if (historyPreview) return;
-  if (pause) {
+  if (!historyPreview && pause) {
     pause.textContent = stats.queue_paused ? '继续队列' : '暂停队列';
     pause.disabled = queuePauseBusy;
     pause.title = stats.queue_paused ? '允许领取排队任务' : '暂停领取新任务，已执行的任务继续完成';
@@ -1082,8 +1082,10 @@ function applyChrome(stats) {
   if (badge.style.display !== display) badge.style.display = display;
   setText(badge, active);
   const toggle = document.getElementById('autoSwitch');
-  if (toggle.checked !== !!stats.auto_enabled) toggle.checked = !!stats.auto_enabled;
-  toggle.disabled = false;
+  if (!autoBusy) {
+    toggle.checked = !!stats.auto_enabled;
+    toggle.disabled = historyPreview && !stats.local_auto;
+  }
 }
 let chromeBusy = false;
 async function refreshChrome() {
@@ -1433,8 +1435,9 @@ function renderHomeStats(stats, frame, request) {
   setText(item('statReviewed'), stats.reviewed);
   setText(item('homeAuto'), '自动审核 ' + (stats.auto_enabled ? '开' : '关'));
   const status = item('queueStatus');
-  setText(status, stats.queue_paused ? '队列已暂停' : status.dataset.active);
-  status.previousElementSibling.className = 'dot ' + (stats.queue_paused ? '' : status.dataset.active === '未连接' ? 'err' : 'on');
+  const active = historyPreview ? (stats.executor?.waiting_reason || '自动审核已开启') : status.dataset.active;
+  setText(status, stats.queue_paused ? '队列已暂停' : active);
+  status.previousElementSibling.className = 'dot ' + (stats.queue_paused ? '' : active === '未连接' || stats.executor?.waiting_reason ? 'err' : 'on');
   setText(item('categoryCount'), stats.total + ' 笔订单');
   if (frame) {
     setText(item('statAudited'), frame.progress.done);
@@ -2584,17 +2587,22 @@ function openDrawer() {
 async function showHistoryTasks() {
   const hint = document.getElementById('drawerHint');
   const body = document.getElementById('liveJobRows');
-  setText(hint, '队列已暂停 · 仅展示已核对的最新审次');
+  const request = ++drawerRequest;
   try {
-    const rows = (await getOrders()).filter(o => o.history_state === '已匹配' || o.history_state === '审核失败')
+    const [orders, jobs] = await Promise.all([getOrders(), api('/api/jobs?limit=200')]);
+    if (request !== drawerRequest) return;
+    const rows = orders.filter(o => o.history_state === '已匹配' || o.history_state === '审核失败')
       .sort((a,b) => (b.version_at || '').localeCompare(a.version_at || ''));
     const failed = rows.filter(o => o.history_state === '审核失败').length;
-    setText(hint, `队列已暂停 · 历史审次已完成 ${rows.length - failed} 笔，失败 ${failed} 笔`);
-    setMarkup(body, rows.map(o => `<div class="job">
+    const state = statsCache?.auto_enabled ? statsCache.executor?.waiting_reason || '自动审核已开启' : '队列已暂停';
+    setText(hint, `${state} · 历史审次已完成 ${rows.length - failed} 笔，失败 ${failed} 笔`);
+    const local = jobs.map((job,i) => jobRow(job,i,'archive')).join('');
+    const history = rows.map(o => `<div class="job">
       <div class="row"><a class="mono" href="#/order/${encodeURIComponent(o.order_id)}">${esc(o.order_id)}</a>
         ${stateBadge(o.history_state === '审核失败' ? 'failed' : 'succeeded')}</div>
       <div class="sub">${esc(o.category)} · 第 ${esc(o.version_no)} 次审核 · ${esc(o.version_at || '')}</div>
-    </div>`).join('') || '<div class="empty">暂无可核对的历史审次</div>');
+    </div>`).join('');
+    setMarkup(body, (local + history) || '<div class="empty">暂无审核任务</div>');
     body.onclick = ev => { if (ev.target.closest('a')) closeDrawer(); };
   } catch (e) { setText(body, e.message); }
 }
@@ -2885,12 +2893,21 @@ document.getElementById('archiveJobsBtn').onclick = async () => {
   } catch (e) { toast('归档失败：' + e.message); }
 };
 document.getElementById('autoSwitch').onchange = async ev => {
-  const enabled = ev.target.checked;
+  const toggle = ev.target, enabled = toggle.checked;
+  autoBusy = toggle.disabled = true;
   try {
-    await api('/api/settings/auto', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled }) });
-    toast(enabled ? '自动审核已开启' : '自动审核已关闭');
+    const result = await api('/api/settings/auto', {method:'PUT',
+      headers:{'Content-Type':'application/json','X-Audit-Action':'1'}, body:JSON.stringify({enabled})});
+    toggle.checked = result.enabled;
+    toast(result.enabled ? '自动审核已开启' : '自动审核已关闭');
+  } catch (e) {
+    toggle.checked = !enabled;
+    toast('设置失败：' + e.message);
+  } finally {
+    autoBusy = toggle.disabled = false;
+    ++homeSummaryRequest;
     void refreshChrome();
-  } catch (e) { toast('设置失败：' + e.message); ev.target.checked = !enabled; }
+  }
 };
 
 document.getElementById('queuePause').onclick = async () => {
@@ -2945,9 +2962,12 @@ async function route() {
 
 window.addEventListener('hashchange', route);
 
-if (!historyPreview) setInterval(() => {
+setInterval(() => {
   void refreshChrome();
-  if (document.getElementById('drawer').classList.contains('open')) refreshTaskTab();
+  if (document.getElementById('drawer').classList.contains('open')) {
+    if (historyPreview) void showHistoryTasks();
+    else void refreshTaskTab();
+  }
 }, 3000);
 route();
 </script>

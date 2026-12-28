@@ -35,15 +35,15 @@ def local_reviews(source):
 
 
 async def guard(request, call_next):
-    # Only isolated imports and local manual reviews are writable.
+    # Never expose manual enqueue, retry, batch or independent queue controls.
     host = request.headers.get('host', '').split(':')[0].lower()
-    review = (request.method == 'PUT' and request.headers.get('x-audit-action') == '1'
-              and re.fullmatch(r'/api/orders/[A-Za-z0-9_-]{1,80}/review', request.url.path))
-    upload = (request.method == 'POST' and request.url.path == '/api/import'
-              and request.headers.get('x-audit-action') == '1')
-    if ((request.method != 'GET' and not (review or upload)) or host not in ('127.0.0.1', 'localhost')
+    path = request.url.path
+    allowed = (request.method == 'POST' and path == '/api/import') or (
+        request.method == 'PUT' and (path == '/api/settings/auto'
+                                    or re.fullmatch(r'/api/orders/[A-Za-z0-9_-]{1,80}/review', path)))
+    if ((request.method != 'GET' and not (allowed and request.headers.get('x-audit-action') == '1')) or host not in ('127.0.0.1', 'localhost')
             or request.headers.get('sec-fetch-site') in ('cross-site', 'same-site')):
-        return PlainTextResponse('历史模式仅允许本机同源查看、导入和复核', status_code=403)
+        return PlainTextResponse('历史订单只读，请从本机审单页操作', status_code=403)
     response = await call_next(request)
     response.headers['Cache-Control'] = 'no-store'
     response.headers['Cross-Origin-Resource-Policy'] = 'same-origin'
@@ -120,6 +120,8 @@ def load(db, batches):
             closing(store.connect()) as target, target:
         source.row_factory = sqlite3.Row
         source.execute('PRAGMA query_only=ON')
+        target.execute('CREATE TABLE protected(order_id TEXT PRIMARY KEY)')
+        target.executemany('INSERT INTO protected VALUES (?)', ((oid,) for oid in orders))
         for i, (oid, order) in enumerate(orders.items()):
             # Never fall back to an older success when the newest review failed or no longer matches.
             row = source.execute(sql, (oid,)).fetchone()

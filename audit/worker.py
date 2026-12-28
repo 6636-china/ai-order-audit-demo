@@ -172,6 +172,9 @@ class AuditWorker(threading.Thread):
         self.stop_event = threading.Event()
         self.lock = threading.Lock()
         self.scan_while_paused = False
+        self.wait_for_direct = False
+        self.waiting_reason = ''
+        self.runs = RUNS
         self.last_scan = 0.0
         self.last_error = ''
         self.current_job = None
@@ -201,6 +204,18 @@ class AuditWorker(threading.Thread):
             return False
         if not recovery.lane_ready():
             return False
+        if self.wait_for_direct:
+            self.waiting_reason = ''
+            try:
+                audit_core.api_key(config)
+            except (RuntimeError, OSError, IndexError):
+                self.waiting_reason = '等待配置模型密钥'
+                return False
+            if not store.job_counts().get('queued'):
+                return False
+            if not audit_core.api_reachable(config):
+                self.waiting_reason = '等待模型服务连接'
+                return False
         job = store.job_claim()
         if job:
             try:
@@ -211,7 +226,7 @@ class AuditWorker(threading.Thread):
                 self.current_job = None
                 raise
             return True
-        return recovery.recover_one(config, RUNS, self.refresh_orders)
+        return recovery.recover_one(config, self.runs, self.refresh_orders)
 
     def stop(self) -> None:
         self.stop_event.set()
@@ -434,7 +449,7 @@ class AuditWorker(threading.Thread):
         self.executor_mode = mode
         if mode == 'direct':
             if job_id is not None:
-                direct_dir = RUNS / 'direct'
+                direct_dir = self.runs / 'direct'
                 direct_dir.mkdir(parents=True, exist_ok=True)
                 attempt_no = int(store.direct_attempt(job_id).get('attempt_no',0))+1
                 receipt_path = direct_dir / f'{job_id}-{attempt_no}.body'
@@ -569,7 +584,8 @@ class AuditWorker(threading.Thread):
             'last_finished': self.last_finished,
             'last_scan_epoch': self.last_scan,
             'executor': self.executor_mode or config.get('executor', 'auto'),
-            'api_reachable': (None if store.setting_get(store.QUEUE_PAUSED, '0') == '1'
+            'waiting_reason': self.waiting_reason,
+            'api_reachable': (None if self.wait_for_direct or store.setting_get(store.QUEUE_PAUSED, '0') == '1'
                               else audit_core.api_reachable(config, timeout=0.5)),
             'bridge_enabled': bool((config.get('bridge') or {}).get('enabled')),
             'counts': counts,

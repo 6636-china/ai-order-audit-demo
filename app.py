@@ -36,9 +36,8 @@ if __name__ == '__main__':
         _preview = tempfile.TemporaryDirectory(prefix='audit-history-')
         temp = Path(_preview.name)
         os.environ.update(DEMO_DB=str(temp / 'view.sqlite3'), AUDIT_DATA_ROOT=str(temp / 'datas'),
-                          DEMO_RUNS=str(temp / 'runs'), DEMO_CONFIG=str(temp / 'config.json'),
-                          DEMO_ARCHIVE=str(temp / 'archive'), AUDIT_EXECUTOR='direct',
-                          AUDIT_API_URL='http://127.0.0.1:1/v1/chat/completions', VLLM_API_KEY='')
+                          DEMO_RUNS=str(temp / 'runs'), DEMO_ARCHIVE=str(temp / 'archive'),
+                          AUDIT_EXECUTOR='direct')
 
 from audit import (
     bridge_recovery, audit_core, home_summary, screening, screening_legacy,
@@ -130,22 +129,17 @@ async def lifespan(_: FastAPI):
     app.state.standalone = batch_flow.STANDALONE and not offline_demo() and not hasattr(app.state, 'order_source')
     if app.state.standalone:
         audit_core.DEFAULT_CONFIG.update(executor='direct', json_mode='audit.v7')
-    store.init()
-    if app.state.standalone:
-        # A restart must never resume an old queue or arm automatic review.
-        store.queue_pause_set(True)
-        store.setting_set('auto_enabled', '0')
     if _preview:
+        store.init()
         app.state.history = history_preview.load(args.history_preview, args.batch)
         original_root = standalone.ROOT
         standalone.ROOT = history_preview.local_reviews(args.history_preview)
-        try:
-            refresh_orders()
-            yield
-        finally:
-            standalone.ROOT = original_root
-            app.state.history = {}
-        return
+        store.SNAPSHOT_DB = store.DB
+        store.DB = standalone.ROOT.parent / 'audit.sqlite3'
+    store.init()
+    if app.state.standalone:
+        # One explicit user action is required on every start.
+        store.queue_pause_set(True, sync_auto=True)
     refresh_orders()
     if offline_demo():
         store.setting_set('auto_enabled','0')
@@ -161,8 +155,14 @@ async def lifespan(_: FastAPI):
     if batch_flow.ROOT is None and not app.state.standalone:
         import_initial_versions()
         migrate_fingerprints()
-    _worker = AuditWorker(current_orders, refresh_orders)
+    def local_orders():
+        return {oid: order for oid, order in refresh_orders().items() if oid not in app.state.history}
+
+    _worker = AuditWorker(current_orders, local_orders if _preview else refresh_orders)
     _worker.scan_while_paused = app.state.standalone
+    if _preview:
+        _worker.wait_for_direct = True
+        _worker.runs = store.DB.parent / 'runs'
     _worker.start()
     if not app.state.standalone:
         _home.start()
@@ -172,7 +172,12 @@ async def lifespan(_: FastAPI):
         _home.stop()
         _worker.stop()
         if app.state.standalone:
-            _worker.join(timeout=5)
+            _worker.join(timeout=None if _preview else 5)
+        if _preview:
+            standalone.ROOT = original_root
+            store.DB, store.SNAPSHOT_DB, store.REVIEW_DB = store.SNAPSHOT_DB, None, None
+            app.state.history = {}
+            _worker = None
 
 
 app = FastAPI(title='AI养老服务订单辅助审单', lifespan=lifespan)
@@ -467,6 +472,7 @@ def stats():
     numbers,grouped=_overview()
     numbers['intake'] = standalone.intake_status() if app.state.standalone else batch_flow.intake_status()
     numbers['executor']=_worker.status() if _worker else {}
+    numbers['local_auto'] = bool(_preview)
     numbers['home_summary']=summary_view(grouped.values)
     numbers['home_processing']=grouped.local
     numbers['home_counts']=grouped.values
@@ -935,7 +941,10 @@ def get_auto():
 def set_auto(value: AutoInput):
     if offline_demo():
         raise HTTPException(409,'离线演示仅支持手动审核')
-    store.setting_set('auto_enabled', '1' if value.enabled else '0')
+    if _preview:
+        store.queue_pause_set(not value.enabled, sync_auto=True)
+    else:
+        store.setting_set('auto_enabled', '1' if value.enabled else '0')
     return {'enabled': value.enabled}
 
 

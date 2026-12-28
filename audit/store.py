@@ -14,6 +14,7 @@ DB = Path(os.environ.get('DEMO_DB', HERE / 'reviews.sqlite3'))
 _lock = threading.RLock()
 
 REVIEW_DB: Path | None = None
+SNAPSHOT_DB: Path | None = None
 REVIEW_SCHEMA = """
 CREATE TABLE IF NOT EXISTS reviews (
     order_id TEXT PRIMARY KEY,
@@ -171,11 +172,22 @@ def restore_deleted_order(order_id: str) -> bool:
 
 # ---------- 人工复核 ----------
 
+def version_connect(*, review=False) -> sqlite3.Connection:
+    """Read the disposable history and persistent local results without copying either."""
+    conn = review_connect() if review else connect()
+    if SNAPSHOT_DB is not None:
+        conn.execute('ATTACH DATABASE ? AS history', (str(SNAPSHOT_DB),))
+        local = 'snapshot' if review else 'main'
+        conn.execute(f"""CREATE TEMP VIEW versions AS
+            SELECT * FROM history.versions UNION ALL
+            SELECT * FROM {local}.versions WHERE order_id NOT IN (SELECT order_id FROM history.protected)""")
+    return conn
+
+
 def review_connect() -> sqlite3.Connection:
     if REVIEW_DB is None:
         return connect()
-    # History mode stores manual decisions separately. Only the disposable version
-    # snapshot is attached for the optimistic check in the same transaction.
+    # Attach the local version store for the optimistic check in the same transaction.
     conn = sqlite3.connect(REVIEW_DB, timeout=20)
     conn.row_factory = sqlite3.Row
     conn.execute('ATTACH DATABASE ? AS snapshot', (str(DB),))
@@ -223,9 +235,9 @@ def review_upsert(order_id: str, status: str, note: str, *, version_no: int | No
                   material_fingerprint: str, expected_latest_version_no: int | None) -> dict | None:
     if not isinstance(material_fingerprint, str) or not material_fingerprint:
         raise ValueError('人工复核缺少材料指纹')
-    with _lock, closing(review_connect()) as conn, conn:
+    with _lock, closing(version_connect(review=True)) as conn, conn:
         conn.execute('BEGIN IMMEDIATE')
-        versions = 'snapshot.versions' if REVIEW_DB is not None else 'versions'
+        versions = 'snapshot.versions' if REVIEW_DB is not None and SNAPSHOT_DB is None else 'versions'
         current = conn.execute(f'SELECT MAX(version_no) FROM {versions} WHERE order_id=?', (order_id,)).fetchone()[0]
         if current != expected_latest_version_no:
             return None
@@ -357,7 +369,7 @@ def job_fail_with_version(job_id: int, *, order_id: str, source: str, fingerprin
 
 
 def version_latest(order_id: str) -> dict | None:
-    with closing(connect()) as conn:
+    with closing(version_connect()) as conn:
         row = conn.execute('SELECT * FROM versions WHERE order_id=? ORDER BY version_no DESC LIMIT 1', (order_id,)).fetchone()
         return _version_row(row) if row else None
 
@@ -374,13 +386,13 @@ def version_has_job(order_id: str, version_no: int, fingerprint: str, state: str
 
 
 def version_get(order_id: str, version_no: int) -> dict | None:
-    with closing(connect()) as conn:
+    with closing(version_connect()) as conn:
         row = conn.execute('SELECT * FROM versions WHERE order_id=? AND version_no=?', (order_id, version_no)).fetchone()
         return _version_row(row) if row else None
 
 
 def versions_list(order_id: str) -> list[dict]:
-    with closing(connect()) as conn:
+    with closing(version_connect()) as conn:
         rows = conn.execute(
             'SELECT version_no,source,status,created_at,finished_at,error,result_json FROM versions '
             'WHERE order_id=? ORDER BY version_no DESC', (order_id,)
@@ -417,12 +429,12 @@ def has_version(order_id: str, fingerprint: str) -> bool:
 
 
 def version_count() -> int:
-    with closing(connect()) as conn:
+    with closing(version_connect()) as conn:
         return int(conn.execute('SELECT COUNT(*) FROM versions').fetchone()[0])
 
 
 def latest_success_versions() -> dict[str, dict]:
-    with closing(connect()) as conn:
+    with closing(version_connect()) as conn:
         rows = conn.execute(
             "SELECT v.* FROM versions v JOIN (SELECT order_id, MAX(version_no) AS m FROM versions "
             "WHERE status='success' GROUP BY order_id) t ON v.order_id=t.order_id AND v.version_no=t.m"
@@ -431,7 +443,7 @@ def latest_success_versions() -> dict[str, dict]:
 
 
 def latest_versions() -> dict[str, dict]:
-    with closing(connect()) as conn:
+    with closing(version_connect()) as conn:
         rows = conn.execute(
             'SELECT v.* FROM versions v JOIN (SELECT order_id, MAX(version_no) AS m FROM versions GROUP BY order_id) t '
             'ON v.order_id=t.order_id AND v.version_no=t.m'
@@ -631,12 +643,15 @@ def job_claim() -> dict | None:
         return job
 
 
-def queue_pause_set(paused: bool) -> dict:
+def queue_pause_set(paused: bool, *, sync_auto=False) -> dict:
     with _lock, closing(connect()) as conn, conn:
         conn.execute('BEGIN IMMEDIATE')
         conn.execute('INSERT INTO settings(key,value) VALUES (?,?) '
                      'ON CONFLICT(key) DO UPDATE SET value=excluded.value',
                      (QUEUE_PAUSED, '1' if paused else '0'))
+        if sync_auto:
+            conn.execute("INSERT OR REPLACE INTO settings(key,value) VALUES ('auto_enabled',?)",
+                         ('0' if paused else '1',))
         counts = dict(conn.execute("SELECT state, COUNT(*) FROM jobs WHERE state IN ('queued','running') GROUP BY state"))
         return {'paused': paused, 'queued': counts.get('queued', 0), 'running': counts.get('running', 0)}
 
